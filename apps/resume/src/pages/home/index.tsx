@@ -147,10 +147,12 @@ function ResumeHome() {
         {workExperience.map((job, index) => (
           <React.Fragment key={job.company}>
             {index > 0 ? <Divider className="resume-divider" /> : null}
-            <Title level={5} className="resume-project-title">
-              {job.company}
-            </Title>
-            <Text className="resume-work-role">{job.role}</Text>
+            <div className="resume-work-head">
+              <Title level={5} className="resume-project-title">
+                {job.company}
+              </Title>
+              <Text className="resume-work-role">{job.role}</Text>
+            </div>
             <Paragraph className="resume-work-body">{job.summary}</Paragraph>
             <ul className="resume-work-highlight-list" aria-label="工作亮点">
               {job.highlights.map((line) => (

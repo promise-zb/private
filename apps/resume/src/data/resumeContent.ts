@@ -228,6 +228,35 @@ export const projects: ResumeProject[] = [
       },
     ],
   },
+  {
+    title: 'UMI intl Hover(编辑器插件)',
+    blocks: [
+      {
+        type: 'link',
+        text: '项目地址:https://open-vsx.org/extension/umiintlhover/umi-intl-hover',
+        href: 'https://open-vsx.org/extension/umiintlhover/umi-intl-hover',
+      },
+      {
+        type: 'paragraph',
+        label: '项目描述:',
+        text: '面向 Umi 国际化的 VS Code / Cursor 插件,为 formatMessage 及 t、useTranslate 等封装提供 Hover 与转到定义。文案从 src/locales 静态读取,已上架 VS Code Marketplace 与 Open VSX。',
+      },
+      {
+        type: 'paragraph',
+        label: '技术栈:',
+        text: 'TypeScript、VS Code Extension API',
+      },
+      {
+        type: 'bullets',
+        label: '项目职责:',
+        items: [
+          '·  从 0 实现 Hover 与 F12,识别 formatMessage 及封装调用,沿 import 追溯到文案 key。',
+          '·  静态扫描独立项目、Monorepo 与 UMI pack;保存后自动刷新,状态栏展示文案条数。',
+          '·  发布至 VS Code Marketplace 与 Open VSX,v1.5.1,安装量 1,800。',
+        ],
+      },
+    ],
+  },
 ];
 
 export type ResumeEducationItem = {

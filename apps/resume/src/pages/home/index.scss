@@ -18,7 +18,9 @@
 
   box-sizing: border-box;
   width: 100%;
-  max-width: $sub-app-content-max-width;
+
+  /* 简历段落偏长，网页版版心宽于全站 0.618 栏，减少描述折行 */
+  max-width: clamp(320px, 84vw, 1440px);
   margin: 0 auto;
   padding: $sub-app-shell-padding;
   display: flex;
@@ -215,12 +217,32 @@
       }
     }
 
+    .resume-work-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      column-gap: 24px;
+      row-gap: 4px;
+      margin-bottom: 12px;
+    }
+
+    .resume-work-head .resume-project-title.ant-typography {
+      margin: 0 !important;
+      color: var(--sc-home-hero-title) !important;
+      font-size: var(--resume-fs-card-title) !important;
+      font-weight: 600 !important;
+      line-height: 1.4 !important;
+    }
+
     .resume-work-role.ant-typography {
       display: block;
-      margin: 6px 0 12px !important;
+      margin: 0 0 0 auto !important;
       font-size: var(--resume-fs-body);
+      line-height: 1.4;
       color: var(--sc-home-hero-lead-strong) !important;
       font-weight: 600;
+      text-align: right;
     }
 
     .resume-work-body.ant-typography {
@@ -235,14 +257,6 @@
       font-size: var(--resume-fs-body);
       line-height: 1.55;
       color: var(--sc-home-hero-tech-label) !important;
-    }
-
-    .resume-project-title.ant-typography {
-      margin: 0 0 12px !important;
-      color: var(--sc-home-hero-title) !important;
-      font-size: var(--resume-fs-card-title) !important;
-      font-weight: 600 !important;
-      line-height: 1.4 !important;
     }
 
     .resume-divider.ant-divider-horizontal {
@@ -487,6 +501,16 @@
 
     .resume-projects-panel .resume-projects-panel__sheet {
       padding: 8px 0 12px;
+    }
+
+    .resume-work-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .dash-panel.ant-card .resume-work-role.ant-typography {
+      margin-left: 0 !important;
+      text-align: left;
     }
   }
 }
