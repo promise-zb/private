@@ -1,3 +1,4 @@
+import { recordSiteVisit } from '@/api/recordSiteVisit';
 import {
   microAppBlogSurfaceKeys,
   microAppMenuEntries,
@@ -51,6 +52,10 @@ function Layouts() {
     const seg = location.pathname.split('/')[1] || 'home';
     setCurrentMenu(MENU_KEYS.includes(seg as (typeof MENU_KEYS)[number]) ? seg : 'home');
   }, [location.pathname]);
+  /** 全站一次会话记一次访问；首页徽章订阅同一份总数 */
+  useEffect(() => {
+    void recordSiteVisit();
+  }, []);
   /** 控制台首页：同步宿主文档 SEO；子路由由各子应用在 mount 时写入 */
   useEffect(() => {
     const seg = location.pathname.split('/').filter(Boolean)[0] || 'home';

@@ -6,6 +6,7 @@ import { blogRoutes } from "./blog/routes.ts";
 import { getCorsAllowedOriginsExtra } from "./core/env.ts";
 import { stockRoutes } from "./stock/routes.ts";
 import { systemRoutes } from "./system/routes.ts";
+import { visitRoutes } from "./visit/routes.ts";
 
 const corsExtraOriginSet = new Set(getCorsAllowedOriginsExtra());
 
@@ -40,5 +41,6 @@ app.use(
 app.route("/", systemRoutes);
 app.route("/", blogRoutes);
 app.route("/", stockRoutes);
+app.route("/", visitRoutes);
 
 export { app };

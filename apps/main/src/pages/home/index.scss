@@ -4,15 +4,17 @@
 .main-home-shell {
   box-sizing: border-box;
   width: 100%;
-  max-width: $sub-app-content-max-width;
+
+  /* 与简历页同一版心与区块间距 */
+  max-width: clamp(320px, 84vw, 1440px);
   margin: 0 auto;
   padding: $sub-app-shell-padding;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 
   @include m.respond-down($bp-sm) {
-    gap: 12px;
+    gap: 16px;
   }
 }
 
@@ -23,9 +25,30 @@
   background: var(--sc-home-hero-bg) !important;
   box-shadow: var(--sc-home-hero-shadow);
 
+  .dash-hero-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+
   .dash-hero-title {
-    margin: 0 0 12px !important;
+    margin: 0 !important;
     color: var(--sc-home-hero-title) !important;
+  }
+
+  .dash-hero-visits {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 10px;
+    border: 1px solid var(--sc-home-hero-border);
+    border-radius: 999px;
+    color: var(--sc-home-hero-lead-strong);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 22px;
+    white-space: nowrap;
   }
 
   .dash-hero-lead {

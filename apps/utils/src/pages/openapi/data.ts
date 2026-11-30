@@ -63,7 +63,7 @@ export const MONOREPO_INTRO = [
 /** 仅展示 OpenAPI 链路相关目录，非完整仓库树。 */
 export const REPO_DIR_TREE = `private/                          # Monorepo 根（pnpm workspace）
 ├── api/                          # ★ OpenAPI / Swagger 文档（输入）
-│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock）
+│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock + Visit）
 │   ├── blog.yaml                 #     其它业务 API 文档
 │   └── login.yaml
 ├── packages/
@@ -164,7 +164,7 @@ export async function createStock(body: CreateStockRequest) {
 }`;
 
 export type ApiOperationDemo = {
-  tag: 'Blog' | 'Stock';
+  tag: 'Blog' | 'Stock' | 'Visit';
   operationId: string;
   method: 'GET' | 'POST';
   path: string;
@@ -257,5 +257,23 @@ export const API_OPERATIONS: ApiOperationDemo[] = [
   body: { id: 1 },
 });
 // data: { ok: true, id: number }`,
+  },
+  {
+    tag: 'Visit',
+    operationId: 'getVisitTotal',
+    method: 'GET',
+    path: '/getVisitTotal',
+    summary: '网站总访问次数（不计数，初始 987）',
+    callSnippet: `const { data } = await apiServer.getVisitTotal();
+// data: { total: number }`,
+  },
+  {
+    tag: 'Visit',
+    operationId: 'recordVisit',
+    method: 'POST',
+    path: '/recordVisit',
+    summary: '记录一次访问（服务端取 IP，总数与该 IP 次数各 +1）',
+    callSnippet: `const { data } = await apiServer.recordVisit();
+// data: { total: number }`,
   },
 ];

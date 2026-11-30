@@ -21,3 +21,13 @@ export function getStockTableName(): string {
   const raw = Deno.env.get("STOCK_TABLE")?.trim() ?? "stock";
   return raw.length > 0 ? raw : "stock";
 }
+
+export function getVisitTotalTableName(): string {
+  const raw = Deno.env.get("VISIT_TOTAL_TABLE")?.trim() ?? "visit_total";
+  return raw.length > 0 ? raw : "visit_total";
+}
+
+export function getVisitIpTableName(): string {
+  const raw = Deno.env.get("VISIT_IP_TABLE")?.trim() ?? "visit_ip";
+  return raw.length > 0 ? raw : "visit_ip";
+}

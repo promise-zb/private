@@ -31,6 +31,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | `src/core/` | `env` `db` `pagination` `http` `validate` |
 | `src/blog/` | `routes.ts` + `store.ts` |
 | `src/stock/` | `routes.ts` + `store.ts` + `price.ts`（公式与舍入） |
+| `src/visit/` | `routes.ts` + `store.ts` + `ip.ts`（访问次数与 IP） |
 | `src/system/` | `/`、`/health`、`/robots.txt` |
 | `sql/console/` | 在 Prisma / Deno Deploy **SQL 控制台**手动执行的迁移 |
 | `tools/` | 本地辅助脚本 |
@@ -41,6 +42,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 |------|------|----------------|
 | Blog | `GET /getBlogList` `GET /getBlog` `POST /updateBlogName` | `blogs`（`BLOG_TABLE`） |
 | Stock | `GET /getStockList` `GET /getStock` `POST /createStock` `POST /deleteStock` | `stock`（`STOCK_TABLE`） |
+| Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
 
 前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promisezhangbo.deno.net`）。
 
@@ -58,12 +60,23 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 2. 若曾为 4 位小数：`migrate-stock-price-numeric-4-to-3.sql`
 3. 佣金改小数：`migrate-stock-commission-to-numeric.sql`
 
+### 访问统计表
+
+在 Prisma / Deno Deploy 的 **SQL 控制台**执行 `sql/console/create-visit-tables.sql`（整段一次）。运行时不会自动建表。
+
+| 表 | 作用 |
+|----|------|
+| `visit_total` | 只保留 `id = 1` 一行，`total` 从 **987** 起，每次 `POST /recordVisit` 加 1 |
+| `visit_ip` | 每个客户端 IP 一行，`hit_count` 为该 IP 的次数 |
+
+`GET /getVisitTotal` 只读总数，不计数。无记录或无库时接口与首页都显示 987。
+
 ## 环境变量
 
 复制 `.env.example` → `.env.local`：
 
 - `DATABASE_URL` — PostgreSQL 连接串（必填才连库）
-- `BLOG_TABLE` / `STOCK_TABLE` — 可选，覆盖默认表名
+- `BLOG_TABLE` / `STOCK_TABLE` / `VISIT_TOTAL_TABLE` / `VISIT_IP_TABLE` — 可选，覆盖默认表名
 - `CORS_ALLOWED_ORIGINS` — 额外允许的浏览器 Origin
 
 ## Deno Deploy

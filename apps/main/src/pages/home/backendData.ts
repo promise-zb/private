@@ -17,6 +17,7 @@ export const BACKEND_DIR_TREE = `backend/
     │   ├── core/               # env、db、http、validate、pagination
     │   ├── blog/               # Blog 路由 + store
     │   ├── stock/              # Stock 路由 + store + price
+    │   ├── visit/              # 访问次数 + IP
     │   └── system/             # /health 等
     ├── sql/console/            # 在 Prisma / Deploy SQL 控制台手动执行的 DDL
     ├── tools/                  # 本地调试（如 inspect-stock-table.ts）
@@ -59,6 +60,11 @@ export const BACKEND_API_ROWS = [
     routes: 'GET /getStockList · GET /getStock · POST /createStock · POST /deleteStock',
     table: 'stock（STOCK_TABLE）',
   },
+  {
+    module: 'Visit',
+    routes: 'GET /getVisitTotal · POST /recordVisit',
+    table: 'visit_total（VISIT_TOTAL_TABLE）、visit_ip（VISIT_IP_TABLE）',
+  },
   { module: 'System', routes: 'GET / · GET /health', table: '—' },
 ] as const;
 
@@ -66,5 +72,7 @@ export const BACKEND_ENV_ROWS = [
   { name: 'DATABASE_URL', desc: 'PostgreSQL 连接串；Deploy 由平台注入' },
   { name: 'BLOG_TABLE', desc: '可选，默认 blogs' },
   { name: 'STOCK_TABLE', desc: '可选，默认 stock' },
+  { name: 'VISIT_TOTAL_TABLE', desc: '可选，默认 visit_total；总数从 987 起' },
+  { name: 'VISIT_IP_TABLE', desc: '可选，默认 visit_ip；按 IP 记次数' },
   { name: 'CORS_ALLOWED_ORIGINS', desc: '额外允许的浏览器 Origin（完整 URL）' },
 ] as const;

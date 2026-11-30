@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: api-server API
   version: 1.0.0
-  description: Blog 后端服务接口文档，适配 Swagger / OpenAPI。
+  description: api-server 接口文档（Blog、Stock、访问统计），适配 Swagger / OpenAPI。
 servers:
   - url: http://localhost:8000
     description: 本地 Node.js 或 Deno 开发环境
@@ -290,6 +290,49 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /getVisitTotal:
+    get:
+      tags:
+        - Visit
+      summary: 获取网站总访问次数（不计数）
+      operationId: getVisitTotal
+      responses:
+        '200':
+          description: 当前总访问次数；尚无记录时为 987
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitTotal'
+              example:
+                total: 987
+        '503':
+          description: 数据库错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /recordVisit:
+    post:
+      tags:
+        - Visit
+      summary: 记录一次访问（按请求 IP 累加，并返回总次数）
+      description: 无请求体。服务端从 x-real-ip 或 x-forwarded-for 取客户端 IP，同一 IP 的次数与全站总次数各加 1。
+      operationId: recordVisit
+      responses:
+        '200':
+          description: 记录成功，返回累加后的总次数
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitTotal'
+              example:
+                total: 988
+        '503':
+          description: 数据库错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     BlogListPage:
@@ -463,6 +506,18 @@ components:
       required:
         - id
         - name
+    VisitTotal:
+      type: object
+      description: 网站累计访问次数。建表时写入 987，之后每次 recordVisit 加 1。
+      properties:
+        total:
+          type: integer
+          format: int64
+          minimum: 0
+          description: 全站累计访问次数
+          example: 987
+      required:
+        - total
     ErrorResponse:
       type: object
       properties:
