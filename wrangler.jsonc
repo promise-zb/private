@@ -1,5 +1,6 @@
 {
   "name": "private",
+  "account_id": "a2acab7af41e60ac8fe8ab544761b65d",
   "compatibility_date": "2026-12-10",
   "assets": {
     "directory": "./dist",
