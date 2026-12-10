@@ -1,6 +1,7 @@
 /** 根据静态配置创建企业微信机器人（路由 + 定时 + health）。 */
 import { Hono } from 'hono';
 import { jsonBad, jsonUpstreamErr } from '../../../utils/http.ts';
+import { readEnv } from '../../../utils/runtime-env.ts';
 import { requireWecomTriggerToken } from './auth.ts';
 import { sendWecomText, type WecomSendResult } from './client.ts';
 import { getSupportedCalendarYears } from './holidays-calendar.ts';
@@ -24,7 +25,7 @@ interface ResolvedConfig {
 }
 
 function getConfig(settings: WecomBotSettings): ResolvedConfig {
-  const webhookUrl = Deno.env.get(settings.webhookEnv)?.trim() || undefined;
+  const webhookUrl = readEnv(settings.webhookEnv) || undefined;
   return {
     webhookUrl,
     cron: settings.cron,
@@ -78,35 +79,47 @@ export function createWecomBot(settings: WecomBotSettings): WecomBotDefinition {
     }
   });
 
+  async function runOnce(): Promise<void> {
+    const cfg = getConfig(settings);
+    if (!cfg.webhookUrl) {
+      console.warn(`[wecom/${settings.jobName}] 跳过：未配置 ${settings.webhookEnv}`);
+      return;
+    }
+    if (!isWorkdayInShanghai(new Date())) {
+      console.log(`[wecom/${settings.jobName}] 非工作日，跳过发送`);
+      return;
+    }
+
+    try {
+      const result = await sendNotice();
+      if (!result.ok) {
+        console.error(
+          `[wecom/${settings.jobName}] 发送失败 status=${result.status} errcode=${result.errcode ?? '-'} errmsg=${result.errmsg ?? '-'}`,
+        );
+        return;
+      }
+      console.log(`[wecom/${settings.jobName}] 已发送：${cfg.text}`);
+    } catch (e) {
+      console.error(`[wecom/${settings.jobName}] 异常`, e);
+    }
+  }
+
   return {
     jobName: settings.jobName,
+    cron: settings.cron,
     routes,
+    async runScheduled() {
+      await runOnce();
+    },
     registerJob() {
       const cfg = getConfig(settings);
       if (!cfg.webhookUrl) {
         console.warn(`[wecom/${settings.jobName}] 跳过：未配置 ${settings.webhookEnv}`);
         return;
       }
+      if (typeof Deno === 'undefined' || typeof Deno.cron !== 'function') return;
 
-      Deno.cron(settings.jobName, cfg.cron, async () => {
-        if (!isWorkdayInShanghai(new Date())) {
-          console.log(`[wecom/${settings.jobName}] 非工作日，跳过发送`);
-          return;
-        }
-
-        try {
-          const result = await sendNotice();
-          if (!result.ok) {
-            console.error(
-              `[wecom/${settings.jobName}] 发送失败 status=${result.status} errcode=${result.errcode ?? '-'} errmsg=${result.errmsg ?? '-'}`,
-            );
-            return;
-          }
-          console.log(`[wecom/${settings.jobName}] 已发送：${cfg.text}`);
-        } catch (e) {
-          console.error(`[wecom/${settings.jobName}] 异常`, e);
-        }
-      });
+      Deno.cron(settings.jobName, cfg.cron, () => runOnce());
 
       console.log(
         `[wecom/${settings.jobName}] 已注册 cron="${cfg.cron}"（UTC），内置节假日 ${getSupportedCalendarYears().join('/')}，仅工作日发送`,

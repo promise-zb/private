@@ -1,9 +1,10 @@
 /** 企业微信渠道的手动触发鉴权。 */
 import type { Context } from "hono";
 import { jsonBad } from "../../../utils/http.ts";
+import { readEnv } from "../../../utils/runtime-env.ts";
 
 function getTriggerToken(): string | undefined {
-  const raw = Deno.env.get("BOT_TRIGGER_TOKEN")?.trim() ?? "";
+  const raw = readEnv("BOT_TRIGGER_TOKEN");
   return raw.length > 0 ? raw : undefined;
 }
 
