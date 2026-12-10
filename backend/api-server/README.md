@@ -43,6 +43,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | Blog | `GET /getBlogList` `GET /getBlog` `POST /updateBlogName` | `blogs`（`BLOG_TABLE`） |
 | Stock | `GET /getStockList` `GET /getStock` `POST /createStock` `POST /deleteStock` | `stock`（`STOCK_TABLE`） |
 | Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
+| Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
 
 前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promisezhangbo.deno.net`）。
 
@@ -67,9 +68,13 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | 表 | 作用 |
 |----|------|
 | `visit_total` | 只保留 `id = 1` 一行，`total` 从 **987** 起，每次 `POST /recordVisit` 加 1 |
-| `visit_ip` | 每个客户端 IP 一行，`hit_count` 为该 IP 的次数 |
+| `visit_ip` | 每个客户端 IP 一行：`hit_count`、`city`、`first_seen_at`、`last_seen_at` |
 
-`GET /getVisitTotal` 只读总数，不计数。无记录或无库时接口与首页都显示 987。
+已有 `visit_ip`、只是没有城市列时，执行 `sql/console/migrate-visit-ip-add-city.sql`。没跑这条之前，计数仍可用，管理后台里的城市为空。
+
+`GET /getVisitTotal` 只读总数，不计数。工作台不再展示这个数字，改在管理后台展示。无记录或无库时总数仍从 987 起。
+
+`POST /admin/login` 只比对接口里的账号密码。`GET /admin/visitors` 要带登录返回的 `Authorization: Bearer`。
 
 ## 环境变量
 

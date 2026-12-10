@@ -27,9 +27,9 @@ on:
         options:
           # deploy-workflow-options:begin
           - all
+          - admin
           - agent
           - blog
-          - login
           - main
           - resume
           - skill

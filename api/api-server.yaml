@@ -333,6 +333,70 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/login:
+    post:
+      tags:
+        - Admin
+      summary: 管理后台登录（不访问数据库）
+      description: 服务端比对用户名和密码，成功后返回 7 天有效的令牌。账号密码不入库。
+      operationId: adminLogin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AdminLoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLoginResponse'
+        '400':
+          description: 缺少用户名或密码
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /admin/visitors:
+    get:
+      tags:
+        - Admin
+      summary: 访客列表（需登录）
+      description: 请求头 Authorization 为 Bearer 令牌。返回全站总次数，以及每个 IP 的城市、访问时间和次数。
+      operationId: adminVisitors
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 访客统计
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitorList'
+        '401':
+          description: 未登录或令牌失效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 数据库错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     BlogListPage:
@@ -506,6 +570,68 @@ components:
       required:
         - id
         - name
+    AdminLoginRequest:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+    AdminLoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+      required:
+        - token
+        - expiresAt
+    VisitorRow:
+      type: object
+      properties:
+        ip:
+          type: string
+        city:
+          type: string
+          nullable: true
+          description: 国家、省、市；查不到时为空
+        hit_count:
+          type: integer
+          description: 该 IP 的访问次数
+        first_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+        last_seen_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+        - ip
+        - hit_count
+    VisitorList:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+          description: 全站累计访问次数
+        ip_count:
+          type: integer
+          description: 独立 IP 数
+        visitors:
+          type: array
+          items:
+            $ref: '#/components/schemas/VisitorRow'
+      required:
+        - total
+        - ip_count
+        - visitors
     VisitTotal:
       type: object
       description: 网站累计访问次数。建表时写入 987，之后每次 recordVisit 加 1。

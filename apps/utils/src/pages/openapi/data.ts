@@ -164,7 +164,7 @@ export async function createStock(body: CreateStockRequest) {
 }`;
 
 export type ApiOperationDemo = {
-  tag: 'Blog' | 'Stock' | 'Visit';
+  tag: 'Blog' | 'Stock' | 'Visit' | 'Admin';
   operationId: string;
   method: 'GET' | 'POST';
   path: string;
@@ -275,5 +275,25 @@ export const API_OPERATIONS: ApiOperationDemo[] = [
     summary: '记录一次访问（服务端取 IP，总数与该 IP 次数各 +1）',
     callSnippet: `const { data } = await apiServer.recordVisit();
 // data: { total: number }`,
+  },
+  {
+    tag: 'Admin',
+    operationId: 'adminLogin',
+    method: 'POST',
+    path: '/admin/login',
+    summary: '管理后台登录（不访问数据库）',
+    callSnippet: `const { data } = await apiServer.adminLogin({
+  body: { username: 'admin', password: '***' },
+});
+// data: { token: string, expiresAt: string }`,
+  },
+  {
+    tag: 'Admin',
+    operationId: 'adminVisitors',
+    method: 'GET',
+    path: '/admin/visitors',
+    summary: '访客列表（需 Bearer 令牌）',
+    callSnippet: `const { data } = await apiServer.adminVisitors();
+// data: { total, ip_count, visitors: [{ ip, city, hit_count, first_seen_at, last_seen_at }] }`,
   },
 ];

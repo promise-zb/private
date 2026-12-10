@@ -71,17 +71,17 @@
       }
     },
     {
-      "name": "login",
+      "name": "admin",
       "port": 9003,
       "menuOrder": 60,
-      "menuLabel": "登录",
+      "menuLabel": "管理后台",
       "entryPath": "root",
       "blogSurface": false,
-      "description": "登录与注册:独立构建与部署入口,qiankun 场景下开发期通过固定 publicPath 保证静态资源指向子应用 origin。",
+      "description": "管理后台：未登录时进入登录页，登录后查看访客 IP、城市与访问次数。",
       "seo": {
-        "title": "登录与注册 | 张博",
-        "description": "账户登录与注册入口。",
-        "keywords": "zhangbo, 张博, 登录, 注册",
+        "title": "管理后台 | 张博",
+        "description": "登录后查看访客统计。",
+        "keywords": "zhangbo, 张博, 管理后台, 登录, 访客",
         "robots": "noindex, nofollow"
       }
     }

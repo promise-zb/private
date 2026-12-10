@@ -63,6 +63,49 @@ importers:
         specifier: ^8.0.1
         version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(yaml@2.8.3)
 
+  apps/admin:
+    dependencies:
+      '@packages/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@packages/seo':
+        specifier: workspace:*
+        version: link:../../packages/seo
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      oxlint:
+        specifier: ^1.57.0
+        version: 1.57.0
+      react:
+        specifier: ^19.2.0
+        version: 19.2.4
+      react-dom:
+        specifier: ^19.2.0
+        version: 19.2.4(react@19.2.4)
+      react-router-dom:
+        specifier: ^7.13.0
+        version: 7.13.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      sass:
+        specifier: ^1.93.3
+        version: 1.98.0
+      vite-plugin-qiankun:
+        specifier: ^1.0.15
+        version: 1.0.15(typescript@5.9.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(yaml@2.8.3))
+    devDependencies:
+      '@packages/openapi':
+        specifier: workspace:*
+        version: link:../../packages/openapi
+      '@packages/style-config':
+        specifier: workspace:*
+        version: link:../../packages/style-config
+      '@packages/ts-config':
+        specifier: workspace:*
+        version: link:../../packages/ts-config
+      '@packages/vite-build-utils':
+        specifier: workspace:*
+        version: link:../../packages/vite-build-utils
+
   apps/agent:
     dependencies:
       '@ant-design/icons':
@@ -153,49 +196,6 @@ importers:
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1
-      sass:
-        specifier: ^1.93.3
-        version: 1.98.0
-      vite-plugin-qiankun:
-        specifier: ^1.0.15
-        version: 1.0.15(typescript@5.9.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.9.1)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(yaml@2.8.3))
-    devDependencies:
-      '@packages/openapi':
-        specifier: workspace:*
-        version: link:../../packages/openapi
-      '@packages/style-config':
-        specifier: workspace:*
-        version: link:../../packages/style-config
-      '@packages/ts-config':
-        specifier: workspace:*
-        version: link:../../packages/ts-config
-      '@packages/vite-build-utils':
-        specifier: workspace:*
-        version: link:../../packages/vite-build-utils
-
-  apps/login:
-    dependencies:
-      '@packages/i18n':
-        specifier: workspace:*
-        version: link:../../packages/i18n
-      '@packages/seo':
-        specifier: workspace:*
-        version: link:../../packages/seo
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      oxlint:
-        specifier: ^1.57.0
-        version: 1.57.0
-      react:
-        specifier: ^19.2.0
-        version: 19.2.4
-      react-dom:
-        specifier: ^19.2.0
-        version: 19.2.4(react@19.2.4)
-      react-router-dom:
-        specifier: ^7.13.0
-        version: 7.13.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       sass:
         specifier: ^1.93.3
         version: 1.98.0

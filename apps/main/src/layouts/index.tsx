@@ -16,8 +16,6 @@ const { Content, Header } = Layout;
 
 const menuMap = [{ key: 'home', label: '首页', sub: false }, ...microAppMenuEntries];
 
-const MENU_KEYS = menuMap.map((k) => k.key);
-
 /** 与各子应用 router 默认页对齐，减少一次 in-app Navigate */
 const MENU_PATH: Record<string, string> = {
   home: '/home',
@@ -36,10 +34,10 @@ function Layouts() {
     () => menuMap.map((k) => ({ key: k.key, label: k.label })),
     [],
   );
-  /** 登录子应用全屏展示时不渲染主应用顶栏 */
-  const showHeader = currentMenu !== 'login';
   /** 微前端子应用路由：内容区去 padding，背景铺满主应用可视区域 */
   const segment = location.pathname.split('/')[1] || 'home';
+  /** 登录页全屏；管理页仍显示顶栏 */
+  const showHeader = !(segment === 'admin' && !location.pathname.startsWith('/admin/console'));
   const isMicroShell = menuMap
     .filter((k) => k.sub)
     .map((t) => t.key)
@@ -50,9 +48,10 @@ function Layouts() {
   /** 从 URL 第一段同步当前选中的菜单 */
   useEffect(() => {
     const seg = location.pathname.split('/')[1] || 'home';
-    setCurrentMenu(MENU_KEYS.includes(seg as (typeof MENU_KEYS)[number]) ? seg : 'home');
-  }, [location.pathname]);
-  /** 全站一次会话记一次访问；首页徽章订阅同一份总数 */
+    const known = menuItems.some((item) => item.key === seg);
+    setCurrentMenu(known ? seg : 'home');
+  }, [location.pathname, menuItems]);
+  /** 全站一次会话记一次访问。总数只在管理后台展示。 */
   useEffect(() => {
     void recordSiteVisit();
   }, []);

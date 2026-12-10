@@ -1,7 +1,5 @@
-import { getVisitTotalSnapshot, subscribeVisitTotal } from '@/api/recordSiteVisit';
 import { Card, Descriptions, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   API_SERVER_PROD_URL,
@@ -17,9 +15,6 @@ import './index.scss';
 import { ARCHITECTURE, OVERVIEW, PACKAGES, SUB_APPS, TECH_STACK } from './preset';
 
 function Home() {
-  const [visitTotal, setVisitTotal] = useState(getVisitTotalSnapshot);
-  useEffect(() => subscribeVisitTotal(setVisitTotal), []);
-
   const backendCmdColumns: ColumnsType<BackendCommandRow> = [
     { title: '位置', dataIndex: 'where', width: 140 },
     {
@@ -34,12 +29,9 @@ function Home() {
   return (
     <div className="main-home-shell">
       <Card className="dash-hero dash-hero--intro" variant="outlined">
-        <div className="dash-hero-title-row">
-          <Typography.Title level={3} className="dash-hero-title">
-            {OVERVIEW.title}
-          </Typography.Title>
-          <span className="dash-hero-visits">总访问次数 {visitTotal.toLocaleString('zh-CN')}</span>
-        </div>
+        <Typography.Title level={3} className="dash-hero-title">
+          {OVERVIEW.title}
+        </Typography.Title>
         <Typography.Paragraph className="dash-hero-lead">{OVERVIEW.subtitle}</Typography.Paragraph>
       </Card>
 
@@ -103,13 +95,14 @@ function Home() {
         <Typography.Title level={5} className="dash-backend-subtitle">
           环境变量（backend/api-server/.env.local）
         </Typography.Title>
-        <Descriptions column={1} size="small" className="dash-desc">
+        <ul className="dash-env-list">
           {BACKEND_ENV_ROWS.map((row) => (
-            <Descriptions.Item key={row.name} label={<Typography.Text code>{row.name}</Typography.Text>}>
-              {row.desc}
-            </Descriptions.Item>
+            <li key={row.name}>
+              <Typography.Text code>{row.name}</Typography.Text>
+              <span>{row.desc}</span>
+            </li>
           ))}
-        </Descriptions>
+        </ul>
       </Card>
 
       <Card className="dash-panel dash-panel--full" variant="outlined" title="架构说明">

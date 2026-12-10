@@ -18,7 +18,7 @@ export default defineConfig((config) => {
     /* 开发环境也必须启用 @vitejs/plugin-react，否则与预构建/TS 不一致；此前 isDev 下关闭会导致依赖预打包异常偏大 */
     plugins: [
       ...(isDev ? [] : [react()]),
-      qiankun('login', {
+      qiankun('admin', {
         useDevMode: true,
       }),
     ],
@@ -26,7 +26,7 @@ export default defineConfig((config) => {
       include: ['react', 'react-dom', 'react-router-dom', 'antd'],
     },
     build: {
-      outDir: '../../dist/login',
+      outDir: '../../dist/admin',
       chunkSizeWarningLimit: 1600,
       rolldownOptions: {
         output: {
@@ -45,8 +45,8 @@ export default defineConfig((config) => {
         '@style-config': path.resolve(__dirname, '../../packages/style-config/scss'),
       },
     },
-    /* 与生产一致；开发时经 main:9000 代理访问 /login/ */
-    base: '/login/',
+    /* 与生产一致；开发时经 main:9000 代理访问 /admin/ */
+    base: '/admin/',
     server: {
       port: 9003,
       host: true,

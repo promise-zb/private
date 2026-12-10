@@ -6,7 +6,7 @@ export const microAppMenuEntries = [
   { key: 'agent', label: 'AI工作台', sub: true },
   { key: 'blog', label: '博客', sub: true },
   { key: 'utils', label: '工具', sub: true },
-  { key: 'login', label: '登录', sub: true },
+  { key: 'admin', label: '管理后台', sub: true },
 ] as const;
 
 export const microAppMenuPaths: Record<string, string> = {
@@ -15,7 +15,7 @@ export const microAppMenuPaths: Record<string, string> = {
   agent: '/agent/home',
   blog: '/blog',
   utils: '/utils/list',
-  login: '/login',
+  admin: '/admin',
 };
 
 export const microAppBlogSurfaceKeys = ['skill', 'resume', 'blog', 'utils'] as const;

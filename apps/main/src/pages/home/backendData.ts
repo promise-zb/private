@@ -17,7 +17,8 @@ export const BACKEND_DIR_TREE = `backend/
     │   ├── core/               # env、db、http、validate、pagination
     │   ├── blog/               # Blog 路由 + store
     │   ├── stock/              # Stock 路由 + store + price
-    │   ├── visit/              # 访问次数 + IP
+    │   ├── visit/              # 访问次数 + IP + 城市
+    │   ├── admin/              # 登录校验与访客列表
     │   └── system/             # /health 等
     ├── sql/console/            # 在 Prisma / Deploy SQL 控制台手动执行的 DDL
     ├── tools/                  # 本地调试（如 inspect-stock-table.ts）
@@ -63,7 +64,12 @@ export const BACKEND_API_ROWS = [
   {
     module: 'Visit',
     routes: 'GET /getVisitTotal · POST /recordVisit',
-    table: 'visit_total（VISIT_TOTAL_TABLE）、visit_ip（VISIT_IP_TABLE）',
+    table: 'visit_total（VISIT_TOTAL_TABLE）、visit_ip（VISIT_IP_TABLE，含 city）',
+  },
+  {
+    module: 'Admin',
+    routes: 'POST /admin/login · GET /admin/visitors',
+    table: '登录不入库；列表读 visit_total / visit_ip',
   },
   { module: 'System', routes: 'GET / · GET /health', table: '—' },
 ] as const;

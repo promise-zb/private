@@ -27,4 +27,16 @@
     background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
     background-size: 24px 24px;
   }
+
+  /* 管理页跟主应用内容区走：高度扣掉顶栏，表格在这一层滚动 */
+  &.login-app--console {
+    height: calc(100dvh - #{$header-height-main});
+    min-height: 0;
+    overflow: auto;
+    background: transparent;
+
+    &::after {
+      display: none;
+    }
+  }
 }

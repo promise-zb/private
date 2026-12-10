@@ -18,6 +18,7 @@ ON CONFLICT (id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS visit_ip (
   ip varchar(64) PRIMARY KEY,
   hit_count integer NOT NULL,
+  city text,
   first_seen_at timestamptz NOT NULL DEFAULT now(),
   last_seen_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT visit_ip_hit_count_positive CHECK (hit_count >= 1)

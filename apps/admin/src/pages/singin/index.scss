@@ -37,17 +37,4 @@
   }
 
   @include login-primary-submit;
-
-  .login-form-row {
-    margin-block: 4px 10px;
-
-    .ant-btn-link {
-      padding-inline: 8px;
-      color: $c-mint;
-
-      &:hover {
-        color: #0d9488;
-      }
-    }
-  }
 }

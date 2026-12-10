@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { logger } from "hono/logger";
+import { adminRoutes } from "./admin/routes.ts";
 import { blogRoutes } from "./blog/routes.ts";
 import { getCorsAllowedOriginsExtra } from "./core/env.ts";
 import { stockRoutes } from "./stock/routes.ts";
@@ -36,11 +37,13 @@ app.use(
     origin: (origin) => corsReflectOrigin(origin) ?? "",
     credentials: true,
     allowMethods: ["GET", "POST", "OPTIONS"],
+    allowHeaders: ["Content-Type", "Authorization"],
   }),
 );
 app.route("/", systemRoutes);
 app.route("/", blogRoutes);
 app.route("/", stockRoutes);
 app.route("/", visitRoutes);
+app.route("/", adminRoutes);
 
 export { app };

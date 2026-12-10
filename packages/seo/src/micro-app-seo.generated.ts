@@ -26,10 +26,10 @@ export const microAppSeoPresets = {
     description: "实用小工具：股票持仓成本计算等。",
     keywords: "zhangbo, 张博, utils, 工具, 股票, 成本",
   },
-  login: {
-    title: "登录与注册 | 张博",
-    description: "账户登录与注册入口。",
-    keywords: "zhangbo, 张博, 登录, 注册",
+  admin: {
+    title: "管理后台 | 张博",
+    description: "登录后查看访客统计。",
+    keywords: "zhangbo, 张博, 管理后台, 登录, 访客",
     robots: "noindex, nofollow",
   },
 } as const;

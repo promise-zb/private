@@ -8,7 +8,7 @@
 export const microAppsDev = [
   { name: 'agent', port: 9001, prodBase: '/agent/', activeRule: '/agent' },
   { name: 'blog', port: 9002, prodBase: '/blog/', activeRule: '/blog' },
-  { name: 'login', port: 9003, prodBase: '/login/', activeRule: '/login' },
+  { name: 'admin', port: 9003, prodBase: '/admin/', activeRule: '/admin' },
   { name: 'skill', port: 9004, prodBase: '/skill/', activeRule: '/skill' },
   { name: 'resume', port: 9005, prodBase: '/resume/', activeRule: '/resume' },
   { name: 'utils', port: 9006, prodBase: '/utils/', activeRule: '/utils' },

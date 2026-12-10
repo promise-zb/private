@@ -1,24 +1,28 @@
 import logo from '@/assets/logo.png';
+import { adminLogin, readAdminToken, saveAdminToken } from '@/api/adminAuth';
 import { useT } from '@packages/i18n';
-import { useNavigate } from 'react-router-dom';
-import { message, Button, Flex, Form, Input, Checkbox, Image, Typography } from 'antd';
-import { delay } from '@/utils/delay';
+import { message, Button, Form, Input, Checkbox, Image, Typography } from 'antd';
+import { useEffect } from 'react';
 import './index.scss';
 
 function Singin() {
-  const navigate = useNavigate();
   const { t } = useT('login');
 
-  const onFinish = async () => {
+  useEffect(() => {
+    if (readAdminToken()) window.location.replace('/admin/console');
+  }, []);
+
+  const onFinish = async (values: { username: string; password: string; remember?: boolean }) => {
     const hide = message.loading({ content: t('signin.loading'), key: 'login' });
     try {
-      await delay(800);
+      const token = await adminLogin(values.username.trim(), values.password);
+      saveAdminToken(token, values.remember !== false);
       hide();
       message.success({ content: t('signin.success'), key: 'login' });
-      navigate('/home');
-    } catch {
+      window.location.assign('/admin/console');
+    } catch (error) {
       hide();
-      message.error(t('signin.failed'));
+      message.error(error instanceof Error ? error.message : t('signin.failed'));
     }
   };
 
@@ -46,14 +50,9 @@ function Singin() {
           >
             <Input.Password placeholder={t('signin.passwordPlaceholder')} autoComplete="current-password" />
           </Form.Item>
-          <Flex justify="space-between" align="center" className="login-form-row">
-            <Form.Item name="remember" valuePropName="checked" noStyle>
-              <Checkbox>{t('signin.remember')}</Checkbox>
-            </Form.Item>
-            <Button type="link" onClick={() => navigate('/login/register')}>
-              {t('signin.goRegister')}
-            </Button>
-          </Flex>
+          <Form.Item name="remember" valuePropName="checked">
+            <Checkbox>{t('signin.remember')}</Checkbox>
+          </Form.Item>
           <Form.Item>
             <Button type="primary" htmlType="submit" size="large" block>
               {t('signin.submit')}

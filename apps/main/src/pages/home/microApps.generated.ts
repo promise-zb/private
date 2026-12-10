@@ -42,11 +42,11 @@ export const MICRO_APP_SUB_APPS = [
     desc: "工具箱：股票持仓成本、OpenAPI SDK 使用说明（基于 api-server.yaml 的静态演示）等页面。",
   },
   {
-    key: 'login',
-    name: 'login',
-    path: '/login',
+    key: 'admin',
+    name: 'admin',
+    path: '/admin',
     devPort: '9003',
     role: '子应用',
-    desc: "登录与注册:独立构建与部署入口,qiankun 场景下开发期通过固定 publicPath 保证静态资源指向子应用 origin。",
+    desc: "管理后台：未登录时进入登录页，登录后查看访客 IP、城市与访问次数。",
   },
 ] as const;

@@ -6,7 +6,7 @@
 export const profile = {
   name: '张博',
   /** 求职意向 + 基本信息 */
-  meta: '前端开发 · 5 年经验 | 28 岁 | 深圳 | 15270882756@163.com(同号) | 本科',
+  meta: '前端开发 · 5 年经验 | 28 岁 | 深圳 | 15270882756@163.com（微信同号） | 本科',
   /** 个人主页/作品集 */
   portfolio: 'https://promisezhangbo.github.io',
   /** GitHub */

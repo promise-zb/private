@@ -25,30 +25,9 @@
   background: var(--sc-home-hero-bg) !important;
   box-shadow: var(--sc-home-hero-shadow);
 
-  .dash-hero-title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px;
-    margin: 0 0 12px;
-  }
-
   .dash-hero-title {
-    margin: 0 !important;
+    margin: 0 0 12px !important;
     color: var(--sc-home-hero-title) !important;
-  }
-
-  .dash-hero-visits {
-    display: inline-flex;
-    align-items: center;
-    padding: 1px 10px;
-    border: 1px solid var(--sc-home-hero-border);
-    border-radius: 999px;
-    color: var(--sc-home-hero-lead-strong);
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 22px;
-    white-space: nowrap;
   }
 
   .dash-hero-lead {
@@ -104,6 +83,32 @@
   }
 
   .ant-descriptions-item-content {
+    color: var(--sc-home-hero-lead);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+}
+
+.dash-env-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 10px;
+  }
+
+  code {
+    white-space: nowrap;
+  }
+
+  span {
     color: var(--sc-home-hero-lead);
     font-size: 13px;
     line-height: 1.55;
