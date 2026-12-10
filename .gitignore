@@ -1,5 +1,6 @@
 **/node_modules/
 backend/api-server/.env.local
+**/.wrangler/
 .pnpm-store/
 packages/openapi/gen/
 .turbo/

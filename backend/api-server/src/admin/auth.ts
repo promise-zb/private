@@ -4,21 +4,22 @@
  * 令牌是 HMAC，服务重启后仍然有效，不需要会话表。
  */
 import type { Context } from "hono";
+import { readServerEnv } from "../core/env.ts";
 
 const TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function adminUsername(): string {
-  const raw = Deno.env.get("ADMIN_USERNAME")?.trim() ?? "";
+  const raw = readServerEnv("ADMIN_USERNAME");
   return raw.length > 0 ? raw : "admin";
 }
 
 function adminPassword(): string {
-  const raw = Deno.env.get("ADMIN_PASSWORD")?.trim() ?? "";
+  const raw = readServerEnv("ADMIN_PASSWORD");
   return raw.length > 0 ? raw : "Promise123";
 }
 
 function tokenSecret(): string {
-  const raw = Deno.env.get("ADMIN_TOKEN_SECRET")?.trim() ?? "";
+  const raw = readServerEnv("ADMIN_TOKEN_SECRET");
   return raw.length > 0 ? raw : "promise-zhangbo-admin-token";
 }
 

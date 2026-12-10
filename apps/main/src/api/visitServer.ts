@@ -5,7 +5,7 @@ import type { VisitTotal } from '@packages/openapi/api-server-gen-types';
 export const VISIT_TOTAL_BASELINE = 987;
 
 const visitApi = OpenApiApiServer({
-  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promisezhangbo.deno.net',
+  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zhangbo.workers.dev',
   errorHandling: { reporter: () => {}, debounceMs: 200 },
 });
 

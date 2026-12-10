@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "api-server",
+  "account_id": "a2acab7af41e60ac8fe8ab544761b65d",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "4e9a59be0d164e65bb85bed27191692c"
+    }
+  ]
+}

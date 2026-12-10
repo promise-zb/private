@@ -45,7 +45,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
 | Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
 
-前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promisezhangbo.deno.net`）。
+前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zhangbo.workers.dev`）。
 
 ### stock 表字段
 
@@ -88,4 +88,4 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 - **App directory**：`backend/api-server`
 - **Entry point**：`src/main.ts`
-- 生产 URL：<https://api-server.promisezhangbo.deno.net>
+- 生产 URL：<https://api-server.promise-zhangbo.workers.dev>

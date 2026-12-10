@@ -9,13 +9,15 @@
     "postgres": "3.4.5"
   },
   "devDependencies": {
-    "@packages/ts-config": "workspace:*"
+    "@packages/ts-config": "workspace:*",
+    "wrangler": "^4.172.1"
   },
   "scripts": {
     "dev": "deno task dev",
     "dev:db": "deno task dev:db",
     "start": "deno run --allow-net --allow-env --allow-read src/main.ts",
-    "build": "deno check src/main.ts",
+    "build": "deno check src/main.ts src/worker.ts",
+    "deploy:cf": "wrangler deploy",
     "typecheck:tsc": "tsc --noEmit",
     "lint": "oxlint --fix src",
     "deploy:dev": "deno task dev"

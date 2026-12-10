@@ -2,7 +2,7 @@ import { OpenApiApiServer } from '@packages/openapi';
 import type { BlogListItem, BlogListPage, UpdateBlogNameRequest } from '@packages/openapi/api-server-gen-types';
 
 const blogServerApi = OpenApiApiServer({
-  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promisezhangbo.deno.net',
+  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zhangbo.workers.dev',
   errorHandling: { reporter: () => {}, debounceMs: 200 },
 });
 

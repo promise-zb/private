@@ -9,13 +9,11 @@ import { stockRoutes } from "./stock/routes.ts";
 import { systemRoutes } from "./system/routes.ts";
 import { visitRoutes } from "./visit/routes.ts";
 
-const corsExtraOriginSet = new Set(getCorsAllowedOriginsExtra());
-
 function corsReflectOrigin(origin: string): string | undefined {
   if (!origin?.trim()) return undefined;
   try {
     const u = new URL(origin);
-    if (corsExtraOriginSet.has(origin)) return origin;
+    if (getCorsAllowedOriginsExtra().includes(origin)) return origin;
     if (u.protocol === "https:") {
       if (u.hostname === "promisezhangbo.github.io") return origin;
       if (u.hostname.endsWith(".netlify.app") || u.hostname === "netlify.app") return origin;
