@@ -1,17 +1,37 @@
 # 2. 核心思想与模板
 
-**版本：≥2.0（2016-09）。**
+**版本：≥2.0（2016-09）。** 这一章只讲 Vue 2 怎么把数据和页面绑在一起。你会 HTML，也写过几行 JS，就够用。
 
-## 2.1 Vue 2 是什么
+## 入门
 
-用 **声明式模板** 把数据和 DOM 绑在一起：改数据，视图更新。组件是带 Options 的 Vue 实例；根实例 `new Vue({ el, data, ... })`。
+Vue 2 用模板写出页面长什么样。你改的是数据，Vue 去改 DOM。一块界面就是一个带选项的实例，根上用 `new Vue` 挂到某个节点。
 
-和 React 的直觉差异：
+为什么要管：老项目里每个 `.vue` 都是这个形状。入口对不上，后面的指令和组件也读不懂。
 
-- 模板里用的是 **可变的 data**，不是每次 render 返回新元素树给你看。
-- 依赖收集：模板/`computed` 读过的属性才会触发更新（getter/setter），不是「整个函数重跑再 diff」那么简单（内部仍有 VNode + diff）。
+```vue
+<template>
+  <p>{{ title }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '你好' };
+  },
+};
+</script>
+```
 
-## 2.2 应用入口
+页面上会显示「你好」。`{{ title }}` 读的就是 `data` 返回的那个字段。
+
+双花括号会把内容当文本，`<` 不会变成标签。入口文件里是 `new Vue({ render: (h) => h(App) }).$mount('#app')`，`#app` 就是 HTML 里那个空节点。
+
+这一层可以先不管：`computed`、`watch`、`scoped` 的选择器细节、自己写 `render`。先记住数据在 `data` 函数里，模板用双花括号读它。`data` 为什么必须是函数，下一章再写。
+
+## 初级
+
+每天打开的文件分三块：`<template>` 是 HTML，`<script>` 里 `export default` 是选项，`<style>` 是样式。
+
+入口把根组件挂上去：
 
 ```js
 import Vue from 'vue';
@@ -22,47 +42,118 @@ new Vue({
 }).$mount('#app');
 ```
 
-- 2.x **没有** `createApp`，全局 `Vue.use` / `Vue.component` 是 **进程级单例**，多实例微前端容易互相污染。
-- `el` 或 `$mount` 指定挂载点；挂载后根实例是 `vm`。
+浏览器里 `#app` 的位置换成 `App` 的模板。2.x 的全局是同一个 `Vue`：`Vue.use`、`Vue.component` 对所有实例可见。
 
-## 2.3 单文件组件（SFC）
+模板上绑一个属性，用冒号：
 
 ```vue
 <template>
-  <div class="box">{{ title }}</div>
+  <img :src="url" :alt="name">
 </template>
-
 <script>
 export default {
-  name: 'Box',
   data() {
-    return { title: '你好' };
+    return { url: '/a.png', name: '封面' };
   },
 };
 </script>
-
-<style scoped>
-.box { padding: 8px; }
-</style>
 ```
 
-- `<template>` 在 2.x **必须单根节点**（3 才允许多根）。
-- `scoped`：属性选择器隔离；子组件根节点会吃父的 scoped 属性，用来写「子根样式」。
-- `lang="scss"` 等靠 webpack/vue-cli 加载器。
+图片地址是 `/a.png`，替代文本是「封面」。没有冒号的 `src="/a.png"` 是写死的字符串，不会读 `data`。
 
-## 2.4 模板表达式
-
-只能写 **表达式**（能放到 `return` 右边的），不能写 `if`/`for` 语句。用指令或 computed。
+模板里只写表达式，也就是能放在 `return` 右边的那种：
 
 ```vue
-{{ msg }}
-{{ ok ? '是' : '否' }}
-<div :title="tooltip"></div>
+<template>
+  <p>{{ ok ? '开' : '关' }}</p>
+</template>
+<script>
+export default {
+  data() { return { ok: true }; },
+};
+</script>
 ```
 
-`{{ }}` 会转义 HTML。真要插 HTML 用 `v-html`（XSS 风险，只信得过的字符串）。
+`ok` 为 true 时，段落是「开」。
 
-## 2.5 `h` / `createElement`
+2.x 的模板要有一个根节点。两个并列标签外面加一层：
 
-`render(h) { return h('div', { class: 'a' }, [this.title]); }`  
-jsx 在 2 里要 babel 插件，不是默认。绝大多数 2 项目写 template。
+```vue
+<template>
+  <div>
+    <h1>{{ title }}</h1>
+    <p>{{ note }}</p>
+  </div>
+</template>
+```
+
+标题和段落一起出现。根上只有这一层 `div`。
+
+最常见的一个错：在 `{{ }}` 里写 `if` 或 `for` 语句。分支用三元运算，或指令那一章的 `v-if`。循环用 `v-for`。
+
+## 中级
+
+一块真要放进页面的区域，做成单文件组件：自己的标题、自己的数据、样式只影响自己。
+
+```vue
+<template>
+  <section class="panel">
+    <h1>{{ title }}</h1>
+    <p>{{ note }}</p>
+  </section>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '公告', note: '今晚维护' };
+  },
+};
+</script>
+```
+
+页面上是一个标题「公告」和一行「今晚维护」。
+
+加上 `<style scoped>` 后，`.panel` 只会作用在这个组件里。编译结果是属性选择器，类名后面带一段 `data-v-` 开头的标记。子组件的根节点会带上父组件这份标记，所以父组件的 `scoped` 样式有时能选中子组件的根，选不中子组件更里面的节点。
+
+什么时候用：这块界面有自己的数据，或要在好几处出现。什么时候别用：只是设计稿上的一行静态字，普通 HTML 就够，不必包成组件。也不必改成 `render` 函数，那是后面的写法。`lang="scss"` 要项目里的加载器支持，构建还没配的话先写普通 CSS。
+
+内部仍然会生成虚拟节点再对比差异。你要做的是改 `title` 这种字段，不用自己 `querySelector` 再改文字。
+
+## 高级
+
+有的老文件没有 `<template>`，直接写 `render`：
+
+```js
+export default {
+  data() {
+    return { title: '公告' };
+  },
+  render(h) {
+    return h('h1', this.title);
+  },
+};
+```
+
+页面上是一行「公告」。`h` 就是 `createElement`：第一个参数是标签，后面是内容和数据。
+
+JSX 在 Vue 2 里要额外的 babel 插件，默认工程没有。表格单元格、按层级递归的节点，偶尔会看到 `h`。普通页面用模板。现在用不上 `render` 也没关系。
+
+另一件要认得的限制：模板写成两个并列根，2.x 编译会失败。
+
+```vue
+<template>
+  <h1>{{ title }}</h1>
+  <p>{{ note }}</p>
+</template>
+```
+
+构建会报需要单个根元素。外面包一个 `<div>` 或上一节的 `<section>` 即可。多根是 Vue 3 的能力，这份笔记的例子都保持一个根。
+
+真要往页面插 HTML 字符串，用 `v-html`，而且只放你信任的内容，因为它不会转义。日常展示用 `{{ }}`。
+
+## 看完你应该能
+
+- 写一个单文件组件，用 `data` 返回标题，模板用 `{{ }}` 显示出来。
+- 在入口用 `new Vue` 和 `$mount('#app')` 把这个组件挂上页面。
+- 用 `:src` 这种绑定，让属性跟着数据走。
+- 给两个并列标签包一个根元素，让 2.x 的模板能通过编译。

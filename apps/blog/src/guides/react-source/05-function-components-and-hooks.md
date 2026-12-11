@@ -1,104 +1,110 @@
 # 5. 函数组件与 `useState`
 
-对应原文 **Step VII–VIII**，也就是 **React 16.8** 那一层：函数也可以有状态，状态不在 class 实例上，而在 **fiber 上的 hooks 列表**。
+对应原文 **Step VII–VIII**，也就是 **React 16.8** 那一层：函数也可以有状态。状态不在 class 实例上，而在 fiber 上的 hooks 列表。
 
-## 5.1 函数组件和 host 差两点
+## 入门
+
+函数组件像一位不带抽屉的店员。他只负责报出下一层要摆什么（return 的元素）。钱和账本不能放在他口袋里，因为函数一返回，局部变量就没了。账本改挂在他工位的挂钩上，挂钩就是这个函数对应的 fiber。
+
+他每次上班，按固定顺序摸挂钩：第一次摸到的是第一个 `useState`，第二次是第二个。顺序乱了，就会把别人的账算到自己头上。
 
 ```jsx
 function App(props) {
   return <h1>Hi {props.name}</h1>
 }
-const element = <App name="foo" />
+// type 是 App 这个函数，不是字符串 'h1'
 ```
 
-编译后 `type` 是函数本身：
+和 `div` 相比，差两点：这个 fiber 没有 DOM；children 不是 `props.children`，而是把函数执行一遍的返回值。编译之后，`type` 就是函数本身：
 
 ```js
-function App(props) {
-  return Didact.createElement('h1', null, 'Hi ', props.name)
-}
 const element = Didact.createElement(App, { name: 'foo' })
+// element.type === App
+// 执行 App({ name: 'foo' }) 才得到 h1 那张元素
 ```
 
-和 `div` 相比：
-
-1. 这个 fiber **没有** DOM（`fiber.dom == null`）
-2. children **不是** `props.children`，而是 **执行这个函数** 的返回值
+`performUnitOfWork` 先看 type，再决定走哪条路。调和函数不用改，变的只是 children 从哪来：
 
 ```js
-function performUnitOfWork(fiber) {
-  const isFunctionComponent = fiber.type instanceof Function
-  if (isFunctionComponent) {
-    updateFunctionComponent(fiber)
-  } else {
-    updateHostComponent(fiber)
-  }
+const isFunctionComponent = fiber.type instanceof Function
+if (isFunctionComponent) updateFunctionComponent(fiber)
+else updateHostComponent(fiber)
+```
 
-  if (fiber.child) return fiber.child
-  let nextFiber = fiber
-  while (nextFiber) {
-    if (nextFiber.sibling) return nextFiber.sibling
-    nextFiber = nextFiber.parent
-  }
+## 初级
+
+**第 1 步，按 type 分成两条路。** 函数走 `updateFunctionComponent`，host 走 `updateHostComponent`。调和算法不用改，变的只是 children 从哪来。
+
+```js
+function updateFunctionComponent(fiber) {
+  const children = [fiber.type(fiber.props)]
+  reconcileChildren(fiber, children)
 }
 
 function updateHostComponent(fiber) {
-  if (!fiber.dom) {
-    fiber.dom = createDom(fiber)
-  }
+  if (!fiber.dom) fiber.dom = createDom(fiber)
   reconcileChildren(fiber, fiber.props.children)
 }
+```
 
+`fiber.type(fiber.props)` 就是你写的函数。官方在 `ReactFiberBeginWork.js` 里按 `fiber.tag` 分支，函数名和 Didact 对齐。在函数组件里打断点，调用栈里仍能看到 `performUnitOfWork` → `updateFunctionComponent`。
+
+**第 2 步，commit 时父节点可能没有 DOM。** 函数组件夹在中间，`fiber.parent.dom` 可能是空的。插入和删除都要向上找到最近的、有 DOM 的 fiber。删除时如果自己没有 DOM，就继续向下找真正的 host。
+
+```js
+let domParentFiber = fiber.parent
+while (!domParentFiber.dom) {
+  domParentFiber = domParentFiber.parent
+}
+const domParent = domParentFiber.dom
+```
+
+官方找 host 父节点会用一类辅助函数；删除还要处理 Fragment、Portal 等更多 tag。教学版先把「向上找到有 DOM 的父节点」说清。
+
+**第 3 步，`useState` 挂在当前 fiber 上。** 调用前先记下「现在是哪个 fiber、第几个 hook」。首次没有旧挂钩，state 用初始值。点击时 `setState` 不改当前 state，只把 action 推进队列，再排一次从根开始的工作。
+
+```js
 function updateFunctionComponent(fiber) {
+  wipFiber = fiber
+  hookIndex = 0
+  wipFiber.hooks = []
   const children = [fiber.type(fiber.props)]
   reconcileChildren(fiber, children)
 }
 ```
 
-`fiber.type(fiber.props)` 就是你写的 `function App`。调和算法不用改。
-
-官方对应 `ReactFiberBeginWork.js`：按 `fiber.tag` 分支到 `updateFunctionComponent`、`updateHostComponent`、`updateClassComponent` 等。函数名和 Didact **故意对齐**，所以在真实应用的函数组件里打断点，调用栈里仍能看到 `performUnitOfWork` → `updateFunctionComponent`。
-
-## 5.2 Commit：父节点可能没有 DOM
-
-函数组件夹在中间时，`fiber.parent.dom` 可能是 `null`。插入和删除都要向上（或向下）找到最近的 host fiber。
-
 ```js
-function commitWork(fiber) {
-  if (!fiber) return
-
-  let domParentFiber = fiber.parent
-  while (!domParentFiber.dom) {
-    domParentFiber = domParentFiber.parent
-  }
-  const domParent = domParentFiber.dom
-
-  if (fiber.effectTag === 'PLACEMENT' && fiber.dom != null) {
-    domParent.appendChild(fiber.dom)
-  } else if (fiber.effectTag === 'UPDATE' && fiber.dom != null) {
-    updateDom(fiber.dom, fiber.alternate.props, fiber.props)
-  } else if (fiber.effectTag === 'DELETION') {
-    commitDeletion(fiber, domParent)
-  }
-
-  commitWork(fiber.child)
-  commitWork(fiber.sibling)
-}
-
-function commitDeletion(fiber, domParent) {
-  if (fiber.dom) {
-    domParent.removeChild(fiber.dom)
-  } else {
-    commitDeletion(fiber.child, domParent)
-  }
-}
+const oldHook = wipFiber.alternate && wipFiber.alternate.hooks && wipFiber.alternate.hooks[hookIndex]
+const hook = { state: oldHook ? oldHook.state : initial, queue: [] }
+const actions = oldHook ? oldHook.queue : []
+actions.forEach((action) => {
+  hook.state = action(hook.state)
+})
 ```
 
-官方 host 父节点查找是 `getHostParentFiber` 一类辅助函数；删除要处理 Fragment、Portal 等更多 tag。
+```js
+const setState = (action) => {
+  hook.queue.push(action)
+  wipRoot = { dom: currentRoot.dom, props: currentRoot.props, alternate: currentRoot }
+  nextUnitOfWork = wipRoot
+  deletions = []
+}
+wipFiber.hooks.push(hook)
+hookIndex++
+return [hook.state, setState]
+```
 
-## 5.3 `useState`：挂在 fiber 上的数组
+按时间读：首次 render，没有 `alternate.hooks`，队列是空的。点击只入队并安排新的 `wipRoot`。下一次 `updateFunctionComponent` 用旧 hook 的 queue 算出新 state，再返回给组件。这就是「更新要等下一次渲染才看得见」的迷你版。
 
-经典计数器：
+**第 4 步，对上号靠的是顺序。** `hookIndex` 每次 render 从 0 数起。两次 render 的调用次数必须一样。`if` 里多一次 `useState`，后面的 state 会安到错误的挂钩上。规则来自实现。
+
+官方不用数组，用链表：`fiber.memoizedState` 指向第一个 hook，每个 hook 的 `next` 指向下一个。Didact 用数组更好读，语义相同。源码在 `ReactFiberHooks.js` 的 `updateWorkInProgressHook`。
+
+**最容易记混：** `setState` 的下一行还是旧值。action 进了队列，要等下一次执行函数组件时才 fold 进 state。另一处：函数组件的 fiber 没有 `dom`，别在它身上找页面节点。
+
+## 中级
+
+计数器把调度、Fiber、下次渲染连在一起。diff 仍是上一章的 `reconcileChildren`：`h1` 的 type 没变，就复用 DOM，commit 时改文本。
 
 ```jsx
 function Counter() {
@@ -107,164 +113,57 @@ function Counter() {
 }
 ```
 
-调用 `useState` 时，当前正在 `updateFunctionComponent` 里执行用户函数。需要在调用前准备好「现在这个 fiber 是谁、第几个 hook」。
+你点击标题时，发生的是这些事。`onClick` 调用的 `setState` 属于当前这次 render 里创建的那个 hook。它把 `(c) => c + 1` 推进队列，然后做一个新的 `wipRoot`，`alternate` 指向现在屏幕上的 `currentRoot`，`nextUnitOfWork` 从根开始。调度循环以后才进入 `updateFunctionComponent`：`hookIndex` 回到 0，从 alternate 上取出旧 hook，把队列里的函数应用到 state 上，函数返回新的 `<h1>`。调和发现 type 还是 `h1`，标更新。commit 找到有 DOM 的父节点，改文字。
+
+`Didact` 导出的是 `{ createElement, render, useState }`。组件里拿到的 `setState` 来自正在执行的那个 fiber，所以每个 `Counter` 实例的数字互不影响。两个计数器是两根 fiber，各自有自己的 `hooks` 数组。点击左边不会把 action 推进右边的队列。
+
+你在一次点击里写两次 `setState`，Didact 会排两次从根开始的工作，因为每次入队都改写 `wipRoot` 和 `nextUnitOfWork`。官方会把它们收成一次，那是 Lane 和批处理的事，见 [10](./10-state-update.md)。两边相同的部分是：队列先攒着，下次 render 再算。屏幕上的数字变化仍要等 `h1` 的 `UPDATE` 走到 commit。
+
+删除也要跟着「没有 DOM」走。函数组件自己 `removeChild` 不了，得沿着 child 找到真正的 host：
 
 ```js
-let wipFiber = null
-let hookIndex = null
-
-function updateFunctionComponent(fiber) {
-  wipFiber = fiber
-  hookIndex = 0
-  wipFiber.hooks = []
-  const children = [fiber.type(fiber.props)]
-  reconcileChildren(fiber, children)
-}
-
-function useState(initial) {
-  const oldHook =
-    wipFiber.alternate &&
-    wipFiber.alternate.hooks &&
-    wipFiber.alternate.hooks[hookIndex]
-
-  const hook = {
-    state: oldHook ? oldHook.state : initial,
-    queue: [],
-  }
-
-  const actions = oldHook ? oldHook.queue : []
-  actions.forEach((action) => {
-    hook.state = action(hook.state)
-  })
-
-  const setState = (action) => {
-    hook.queue.push(action)
-    wipRoot = {
-      dom: currentRoot.dom,
-      props: currentRoot.props,
-      alternate: currentRoot,
-    }
-    nextUnitOfWork = wipRoot
-    deletions = []
-  }
-
-  wipFiber.hooks.push(hook)
-  hookIndex++
-  return [hook.state, setState]
+function commitDeletion(fiber, domParent) {
+  if (fiber.dom) domParent.removeChild(fiber.dom)
+  else commitDeletion(fiber.child, domParent)
 }
 ```
 
-读这段时按时间顺序：
+## 高级
 
-1. **首次 render**：没有 `alternate.hooks`，`state = initial`，`queue` 空
-2. **点击**：`setState` 并不立刻改 `hook.state`，只把 action 推进 `queue`，然后像 `render()` 一样排一次从根开始的新工作
-3. **下一次 `updateFunctionComponent`**：用 **旧 hook 的 queue** 逐个 apply 到新 hook 的 state，再返回给组件
+读官方 Hooks 时再看两件事。现在记不住也能写页面。你遵守「每次 render 调用同一批 Hook、不要在条件里增减」就够用。
 
-这就是「更新是异步的、下次渲染才看到新值」的迷你版。官方 `enqueueConcurrentHookUpdate` 之后走 Lane，不会每次都从根无条件重做整棵树，但 **queue + 下次 render 再 fold** 这个模型一样。
-
-## 5.4 为什么 hooks 必须按顺序调用
-
-对齐靠的是 **`hookIndex`，不是 hook 的名字**。`if` 里调用 `useState` 会让两次 render 的 index 对不上，旧 state 会被安到错误的 hook 上。规则来自实现，不是风格偏好。
-
-官方不用数组而用 **链表**：`fiber.memoizedState` 指向第一个 hook，每个 hook 的 `next` 指向下一个。Didact 用数组更易读，语义相同。源码：`ReactFiberHooks.js` 的 `updateWorkInProgressHook`。
-
-## 5.4.1 真实 Hooks：dispatcher 与节点形状
-
-对齐 [卡颂 · Hooks 数据结构](https://react.iamkasong.com/hooks/structure.html)。
-
-Didact 用 `hookIndex` 区分第几次 `useState`。官方在 `renderWithHooks` 里先选 **dispatcher**，再让你写的 `useState` 其实是 `ReactCurrentDispatcher.current.useState`：
+第一，dispatcher。`renderWithHooks` 先选一份函数表，你写的 `useState` 实际是 `ReactCurrentDispatcher.current.useState`。
 
 | 时机 | dispatcher | 实际函数 |
 | --- | --- | --- |
-| `current === null` 或还没有 hooks | `HooksDispatcherOnMount` | `mountState` / `mountEffect` … |
-| 已有 current | `HooksDispatcherOnUpdate` | `updateState` / `updateEffect` … |
-| 在 `useEffect` 回调里又调 hook 等非法位置 | `ContextOnlyDispatcher` | 一律 `throwInvalidHookError` |
+| 还没有 current 或还没有 hooks | `HooksDispatcherOnMount` | `mountState` / `mountEffect` |
+| 已有 current | `HooksDispatcherOnUpdate` | `updateState` / `updateEffect` |
+| 在 `useEffect` 回调里再调 Hook | `ContextOnlyDispatcher` | `throwInvalidHookError` |
 
-所以「不能在循环/条件里改变 hook 数量」之外，还有「不能在 effect 里调 `useState`」——那时 dispatcher 已经换成会扔错的那份。
+所以除了「不能在条件里改变 Hook 数量」，还有「不能在 effect 里调 `useState`」。那时函数表已经换成会扔错的那份。对齐 [卡颂 · Hooks 数据结构](https://react.iamkasong.com/hooks/structure.html)。
 
-单个 hook 节点（不要和 fiber 的同名字段混）：
+第二，两个都叫 `memoizedState` 的字段。单个 hook 节点长这样，不要和 fiber 的同名字段混在一起：
 
 ```js
 const hook = {
-  memoizedState: null, // 这个 hook 自己的值
+  memoizedState: null, // 这一个 hook 自己的值
   baseState: null,
   baseQueue: null,
-  queue: null,         // 待处理的 Update 环
-  next: null,          // 下一个 hook
+  queue: null, // 待处理的 Update 环
+  next: null, // 下一个 hook
 }
 ```
 
-| 记在哪 | 是什么 |
-| --- | --- |
-| `fiber.memoizedState` | 该函数组件 **hooks 链表头** |
-| `hook.memoizedState` | **这一个** hook 的数据 |
+`fiber.memoizedState` 是这条函数组件的 hooks 链表头。`hook.memoizedState` 是这一个 hook 自己的数据。`useState` / `useReducer` 放当前 state。`useRef` 放 `{ current }`。`useMemo` 放 `[计算结果, deps]`，`useCallback` 放 `[函数本身, deps]`。`useEffect` / `useLayoutEffect` 放 effect 对象（create / destroy / deps），effect 链表同时还在 `fiber.updateQueue`。`useContext` 不占这份 memoizedState，走 `readContext`。`useState` 内部就是预设了 reducer 的 `useReducer`。Update 怎么按 Lane 筛选，见 [10](./10-state-update.md)。
 
-不同类型塞进 `hook.memoizedState` 的东西不一样：
+现在记不住 dispatcher 三张表，也能写页面。你遵守两条约定即可：每次 render 调用同一批 Hook；不要在 effect 里再调 `useState`。条件分支里增减 Hook 数量，会让 `hook.next` 和上一次对错位。
 
-| Hook | `hook.memoizedState` |
-| --- | --- |
-| `useState` / `useReducer` | 当前 state |
-| `useRef` | `{ current }` |
-| `useMemo` | `[计算结果, deps]` |
-| `useCallback` | `[函数本身, deps]` |
-| `useEffect` / `useLayoutEffect` | `effect` 对象（create / destroy / deps）；effect 链表同时挂在 `fiber.updateQueue` |
-| `useContext` | 没有这份 memoizedState，走 `readContext` |
+Pombo 文末的作业，官方都有：`style` 对象由 `react-dom` 展开；children 数组由 JSX 运行时打平；`useEffect` 放在 commit 之后的 passive effects；按 `key` 调和在 `ReactChildFiber.js`。
 
-`useState` 在内部就是预设好 reducer 的 `useReducer`。Update 怎么进 `queue`、按 Lane 筛，见 [10](./10-state-update.md)。
+## 看完你应该能
 
-## 5.5 Didact 完整实现（Step VIII）
-
-下面是 Pombo 文末那一版，可直接对照 [didact 仓库](https://github.com/pomber/didact)。省略 `createElement` / `updateDom` 时见前几章。
-
-```js
-function updateFunctionComponent(fiber) {
-  wipFiber = fiber
-  hookIndex = 0
-  wipFiber.hooks = []
-  const children = [fiber.type(fiber.props)]
-  reconcileChildren(fiber, children)
-}
-
-function useState(initial) {
-  const oldHook =
-    wipFiber.alternate &&
-    wipFiber.alternate.hooks &&
-    wipFiber.alternate.hooks[hookIndex]
-  const hook = {
-    state: oldHook ? oldHook.state : initial,
-    queue: [],
-  }
-  const actions = oldHook ? oldHook.queue : []
-  actions.forEach((action) => {
-    hook.state = action(hook.state)
-  })
-  const setState = (action) => {
-    hook.queue.push(action)
-    wipRoot = {
-      dom: currentRoot.dom,
-      props: currentRoot.props,
-      alternate: currentRoot,
-    }
-    nextUnitOfWork = wipRoot
-    deletions = []
-  }
-  wipFiber.hooks.push(hook)
-  hookIndex++
-  return [hook.state, setState]
-}
-
-const Didact = { createElement, render, useState }
-```
-
-## 5.6 原文没做、你可以接着加的
-
-Pombo 文末列的作业，官方都有：
-
-| 作业 | 官方对应 |
-| --- | --- |
-| `style` 对象 | `react-dom` 把对象展开成 CSS 文本 |
-| 打平 children 数组 | `React.Children` / JSX 运行时已处理 |
-| `useEffect` | commit 后的 passive effects |
-| 按 `key` 调和 | `ReactChildFiber.js` |
-
-下一章把 Didact 的名字一一钉到 **16.8–17** 的真实文件上，并列出官方多出来的优化。Diff 细节在 [09](./09-diff.md)，`setState` 全链路在 [10](./10-state-update.md)。18/19 的 Lane、`use`、RSC 在第 7、8 章。
+- 说明函数组件没有 DOM，子元素是把函数执行一遍的返回值。
+- 按时间讲清 `useState`：首次用初始值，点击只入队，下次 render 才算出新 state。
+- 说出 Hook 靠调用顺序对齐，条件里增减调用会把 state 安错位置。
+- 指出 commit 插入节点时，要向上找到真正有 DOM 的父 fiber。
+- 区分 fiber 上的 hooks 链表头，和单个 hook 自己保存的那份 state。

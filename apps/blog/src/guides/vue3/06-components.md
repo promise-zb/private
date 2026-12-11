@@ -1,80 +1,157 @@
 # 6. 组件、v-model、内置组件
 
-## 6.1 声明事件 `emits` ≥3.0
+组件之间只走几条路：父传 props，子用事件回话，父用 `v-model` 做双向，插槽把一块模板交给子组件摆放。弹层这类要贴在 `<body>` 上的，用内置的 `Teleport`。
 
-```js
-emits: ['save', 'update:modelValue']
-// 或校验
-emits: { save: (id) => typeof id === 'string' }
-```
+下面都按 `<script setup>` 写。≥3.4 的 `defineModel` 能缩短 `v-model`，下一章再收。这一章先把 3.0 就有的拼法写熟。
 
-声明过的事件 **不会** 落入 `$attrs`，避免落到根 DOM 上变成原生监听。2 没有这层，容易把自定义事件漏到根节点。
+## 入门
 
-## 6.2 `v-model` 变了
-
-3 默认：prop `modelValue` + 事件 `update:modelValue`。
+子组件要被父组件 `v-model` 绑住时，约定是：prop 名叫 `modelValue`，改动时抛出 `update:modelValue`。
 
 ```vue
-<!-- 父 -->
-<Child v-model="text" />
-<!-- 等价 -->
-<Child :modelValue="text" @update:modelValue="text = $event" />
+<script setup>
+defineProps({ modelValue: String });
+const emit = defineEmits(['update:modelValue']);
+function onInput(e) {
+  emit('update:modelValue', e.target.value);
+}
+</script>
+
+<template>
+  <input :value="modelValue" @input="onInput" />
+</template>
 ```
 
-多个：`v-model:title="x"` → `title` + `update:title`。**删除 `.sync`。**
+父组件写 `<Field v-model="name" />`。用户输入 Ada，父组件的 `name` 变成 Ada。
 
-自定义组件修饰符：`v-model.trim` 会出现在 `modelModifiers` prop 里。
+这一层可以先不管：多个 `v-model`、插槽、`Teleport`、`Suspense`。只有一个输入框时，上面这段就是全部。
 
-**≥3.4** 用 `defineModel()` 少写一大段（下一章）。
+## 初级
 
-## 6.3 插槽
-
-`v-slot` / `#name` 与 2.6 相同。作用域槽一样。`$slots` 在 3 里是函数（调用才渲染）。
-
-## 6.4 `inheritAttrs`
-
-默认非 prop 属性落到根节点。多根时必须自己 `v-bind="$attrs"` 绑到你想要的那一个，否则警告。
-
-## 6.5 `Teleport` ≥3.0
+**先声明事件，避免漏到根节点**
 
 ```vue
-<Teleport to="body">
-  <div class="modal">...</div>
-</Teleport>
+<script setup>
+const emit = defineEmits(['save']);
+function submit() {
+  emit('save', 'ok');
+}
+</script>
+
+<template>
+  <button @click="submit">保存</button>
+</template>
 ```
 
-对标 React Portal。`disabled` 可关。2 没有，只能手写 append。
+父组件 `@save` 收到 `'ok'`。声明过的事件不会进 `$attrs`，也就不会变成根 DOM 上的原生监听。
 
-## 6.6 `Suspense` ≥3.0
-
-等异步 `setup` / 异步组件：
+**一个组件上可以有多个 v-model**
 
 ```vue
-<Suspense>
-  <AsyncPage />
-  <template #fallback>加载中</template>
-</Suspense>
+<script setup>
+defineProps({ title: String, open: Boolean });
+const emit = defineEmits(['update:title', 'update:open']);
+</script>
 ```
 
-错误要用 `onErrorCaptured` 或外层错误边界组件。嵌套、SSR 行为要读文档，别当万能 loading。
+父组件写 `v-model:title="name"` 和 `v-model:open="show"`，对应两对 prop 和 `update:` 事件。Vue 2 的 `.sync` 在这里不要再用。
 
-## 6.7 异步组件
+**默认插槽：父组件塞进来的内容**
 
-```js
+```vue
+<template>
+  <section>
+    <h3>卡片</h3>
+    <slot />
+  </section>
+</template>
+```
+
+父组件写 `<Card>正文</Card>` 时，页面是标题「卡片」加上「正文」。
+
+**带数据的插槽：子组件把一行数据交出去**
+
+```vue
+<script setup>
+defineProps({ item: Object });
+</script>
+
+<template>
+  <slot name="row" :item="item">{{ item.name }}</slot>
+</template>
+```
+
+父组件可以用 `<template #row="{ item }">{{ item.name }}</template>` 自己决定怎么画。不写这个模板时，显示 `item.name`。
+
+最常见的错：自定义组件仍用 Vue 2 的 `value` + `input`。父组件写了 `v-model`，子组件却在听 `input`、读 `value`，输入框永远是空的，父组件变量也不变。3 的默认名字是 `modelValue` 和 `update:modelValue`。
+
+## 中级
+
+对话框要盖住整页，而且外层常常有 `overflow: hidden`。用 `Teleport` 把节点送到 `body` 下，数据仍然留在当前组件。
+
+```vue
+<script setup>
+import { ref } from 'vue';
+const open = ref(false);
+</script>
+
+<template>
+  <button @click="open = true">打开</button>
+  <Teleport to="body">
+    <div v-if="open" class="modal">
+      <p>对话框</p>
+      <button @click="open = false">关闭</button>
+    </div>
+  </Teleport>
+</template>
+```
+
+点「打开」，`body` 末尾出现对话框；点「关闭」，对话框消失。`open` 还是这个组件自己的 `ref`。
+
+什么时候用：模态框、全屏菜单、要逃离裁剪的提示。什么时候别用：页面正文里的卡片和表单，它们就该留在父布局里。`Teleport` 只搬 DOM，不代替 props。`disabled` 设为 true 时，内容留在原处，用来做「移动端才传送」之类的开关。
+
+组件有多个根时，没有唯一节点可接收 class、id。把要落在哪个根上写清楚：`v-bind="$attrs"`。只有一个根时，没声明成 props 的属性会自动落在那个根上，一般不用管。`inheritAttrs: false` 可以关掉这份自动绑定，3.3 起放在 `defineOptions` 里。
+
+## 高级
+
+异步组件和长列表跳过更新，是页面已经慢了或要拆包时才用的。现在用不上也没关系。
+
+子组件 `<script setup>` 里有顶层 `await` 时，父级用 `Suspense` 给一个等待画面：
+
+```vue
+<template>
+  <Suspense>
+    <AsyncPage />
+    <template #fallback>加载中</template>
+  </Suspense>
+</template>
+```
+
+`AsyncPage` 还在请求时，页面显示「加载中」；请求结束，换成那个页面。请求抛错时，这里不会自动变成错误页，要在外层用 `onErrorCaptured` 接住。普通列表的加载态用 `v-if` 就够，不必包 `Suspense`。
+
+路由级组件想拆包，用 `defineAsyncComponent`：
+
+```vue
+<script setup>
 import { defineAsyncComponent } from 'vue';
 const Book = defineAsyncComponent(() => import('./Book.vue'));
+</script>
+
+<template>
+  <Book />
+</template>
 ```
 
-可配 `loadingComponent`、`delay`、`errorComponent`。
+第一次渲染 `Book` 时才去下载那份 JS。可以再配 `loadingComponent` 和 `errorComponent`。
 
-## 6.8 `v-memo` ≥3.2
+`v-memo`（≥3.2）写在大列表的一行上：`<div v-memo="[item.id, selected]">`。依赖数组没变时，这一行跳过更新。依赖写漏了，该变的文字会卡住。列表不到明显卡顿，不要加。
 
-```vue
-<div v-memo="[item.id, selected]">...</div>
-```
+`Transition`、`KeepAlive`、`<component :is="...">` 仍在。`KeepAlive` 的 `include` 认的是组件 `name`，用 `defineOptions({ name: 'UserList' })` 写上，否则缓存对不上。
 
-依赖不变则 **跳过该块 VNode 更新**。大列表热点用，类似 React `memo` 的模板版。乱加会让该更新的不更新。
+## 看完你应该能
 
-## 6.9 `<Transition>` / `KeepAlive` / 动态 `component`
-
-仍在。KeepAlive 的 `include` 用 **组件 name**（`defineOptions({ name })` 或文件名推断）。
+- 写一个 `modelValue` 输入框，用父组件的 `v-model` 接住
+- 用 `defineEmits` 声明 `save`，确认它不会掉到根节点上
+- 写一个默认插槽卡片，并写一个把 `item` 交给父组件的具名插槽
+- 用 `Teleport to="body"` 做打开/关闭对话框
+- 说出多根组件要把 `$attrs` 绑到你指定的那个根上

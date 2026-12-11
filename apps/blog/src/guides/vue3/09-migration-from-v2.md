@@ -1,41 +1,175 @@
 # 9. 从 Vue 2 迁到 Vue 3
 
-官方有 [v3-migration.vuejs.org](https://v3-migration.vuejs.org/) 和 `vue-codemod`。这里列 **会让 2 代码跑不起来** 的点。
+官方说明在 [v3-migration.vuejs.org](https://v3-migration.vuejs.org/)，批量替换可以看 `vue-codemod`。这一章只写会让 Vue 2 代码跑不起来、或跑起来行为变了的点。
 
-## 9.1 必改
+3 允许 Options API 和 `<script setup>` 待在同一个仓库里。升级当天要换的是入口、依赖和几处已经删除的 API，不是把每个 `data()` 重写一遍。
 
-| 2 | 3 |
+## 入门
+
+先换启动方式。Vue 2 的全局 `Vue` 和 `new Vue().$mount` 在 3 里没有。一份应用用 `createApp` 创建，插件挂在这份应用上。
+
+```vue
+<script>
+import { createApp } from 'vue';
+import App from './App.vue';
+import router from './router';
+
+const app = createApp(App);
+app.use(router);
+app.mount('#app');
+</script>
+```
+
+页面挂到 `#app`，并且只有这个应用能用这次装上的路由。
+
+这一层可以先不管：过滤器怎么改、事件总线、函数式组件、`$children`。入口能起来之后，再按报错往下修。模板里的 `v-if`、`v-for`、`@click` 大多不用动。
+
+## 初级
+
+**自定义组件的 v-model 改名**
+
+Vue 2 默认是 prop `value`、事件 `input`。3 默认是 `modelValue` 和 `update:modelValue`。
+
+```vue
+<script setup>
+defineProps({ modelValue: String });
+const emit = defineEmits(['update:modelValue']);
+function onInput(e) {
+  emit('update:modelValue', e.target.value);
+}
+</script>
+
+<template>
+  <input :value="modelValue" @input="onInput" />
+</template>
+```
+
+父组件的 `<Field v-model="name" />` 又能写回 `name`。以前的 `.sync` 改成 `v-model:title` 这种带参数的写法。
+
+**生命周期改名**
+
+`beforeDestroy` 改成 `beforeUnmount`，`destroyed` 改成 `unmounted`。`<script setup>` 里写成：
+
+```vue
+<script setup>
+import { onBeforeUnmount, onUnmounted } from 'vue';
+onBeforeUnmount(() => console.log('要卸载'));
+onUnmounted(() => console.log('已卸载'));
+</script>
+```
+
+组件从页面拿掉时，先打印「要卸载」，再打印「已卸载」。旧名字的钩子不会被调用，定时器就会残留。
+
+**过滤器和 `$set` 换成普通函数、直接赋值**
+
+```vue
+<script setup>
+import { ref } from 'vue';
+const price = ref(1999);
+const state = ref({ tags: [] });
+function yuan(n) {
+  return '¥' + n;
+}
+function addTag() {
+  state.value.tags.push('新');
+}
+</script>
+
+<template>
+  <p>{{ yuan(price) }}</p>
+</template>
+```
+
+页面显示 ¥1999。`addTag` 之后数组里有「新」，界面会更新。不用 `Vue.set`，模板里也不再写 `{{ price | yuan }}`，过滤器已删除。
+
+**旧插槽属性换成 `v-slot`**
+
+`slot="header"` 和 `slot-scope` 换成 `<template #header>`、`<template #row="{ item }">`。2.6 就可以先改，和升级 Vue 3 分开做。
+
+必改对照（行为会直接变或直接报错）：
+
+| Vue 2 | Vue 3 |
 | --- | --- |
-| `new Vue({ render }).$mount` | `createApp(App).mount` |
-| 全局 `Vue.use(Router)` | `app.use(router)` |
-| 组件 **单根** | 可多根；注意 `$attrs` |
-| `v-model` 自定义组件 `value`/`input` | `modelValue` / `update:modelValue` |
+| `new Vue().$mount` | `createApp(App).mount` |
+| `Vue.use(Router)` | `app.use(router)` |
+| 自定义 `v-model` 的 `value` / `input` | `modelValue` / `update:modelValue` |
 | `.sync` | `v-model:foo` |
-| `.native` | 删掉；监听落到组件根 / 声明 `emits` |
-| `$listeners` | 用 `$attrs`（含 `onXxx`） |
-| `$on` `$off` `$once` | 删除；事件总线换 mitt/pinia |
-| `filters` | 方法/computed |
-| `destroyed` `beforeDestroy` | `unmounted` `beforeUnmount` |
-| 自定义指令 `inserted`/`unbind` | `mounted`/`unmounted` 等新名字 |
-| `Vue.set` `$set` | 直接赋值 |
-| `slot`/`slot-scope` 旧属性 | `v-slot`（2.6 已能先改） |
-| 函数式组件 `{ functional: true }` | 普通函数 `(props, { slots }) => ...` |
-| `$children` | 删除；用 provide 或显式 ref |
-| `v-if`+`v-for` 同节点 | 3 **明确禁止**（2 只是坑） |
+| `.native` | 删掉；用 `emits` 区分组件事件和原生事件 |
+| `$listeners` | 合并进 `$attrs`（含 `onXxx`） |
+| `$on` `$off` `$once` | 删除；跨组件通信用 props、Pinia 或 mitt |
+| `filters` | 函数或 `computed` |
+| `beforeDestroy` / `destroyed` | `beforeUnmount` / `unmounted` |
+| 指令 `inserted` / `unbind` | `mounted` / `unmounted` |
+| `Vue.set` / `$set` | 直接赋值 |
+| `slot` / `slot-scope` | `v-slot` |
+| `{ functional: true }` | 普通函数 `(props, { slots }) => ...` |
+| `$children` | 删除；用 provide 或模板 ref |
+| 同一节点 `v-if` + `v-for` | 明确禁止 |
 
-## 9.2 构建与周边
+最常见的错：`v-if` 和 `v-for` 写在同一个标签上。Vue 2 里它「有时能跑」，只是优先级容易看错。Vue 3 直接编译报错，列表出不来。把 `v-for` 放在 `<template>` 或外层，`v-if` 放在内层元素上。
 
-- webpack + vue-loader 15 → 建议 Vite + plugin-vue  
-- vue-router 3 → **4**  
-- vuex 3 → Pinia 或 vuex 4  
-- Element UI → Element Plus  
+## 中级
 
-## 9.3 建议节奏
+一个旧的选项式表单组件，如果这段逻辑你正在改，就顺手收成 `<script setup>`。仓库里没人动的页面可以继续留 Options API，3 能跑。
 
-1. 先升 **2.7**，把 mixin 改 composable、槽改 `v-slot`、去掉 filters/事件总线。  
-2. 再升 3：换入口、v-model、路由、UI 库。  
-3. 新文件用 `<script setup>`，旧 Options 可以留，3 **允许混用**。
+```vue
+<script setup>
+import { computed, ref } from 'vue';
+const props = defineProps({ modelValue: String });
+const emit = defineEmits(['update:modelValue']);
+const text = computed({
+  get: () => props.modelValue,
+  set: (v) => emit('update:modelValue', v),
+});
+</script>
 
-## 9.4 不必在升级当天做的
+<template>
+  <input v-model="text" />
+</template>
+```
 
-把所有 Options 改成 setup。行为对齐、依赖升完就能发版。Composition 是可读性重构，不是 3 的强制门槛。
+父组件 `<Field v-model="name" />` 输入时，`name` 跟着变。这就是旧 `value` + `input` 的替代。
+
+什么时候用：这个文件本来就要改需求，或者它用了过滤器、`$on`、`.sync`，不改就不能编译。什么时候别用：为了「全仓库一种风格」在升级当天改完所有 `data()`。行为对齐、依赖升完就可以发版。Composition API 是可读性上的整理，不是 3 的强制门槛。
+
+建议节奏：
+
+1. 先升到 Vue 2.7，把插槽改成 `v-slot`，去掉过滤器和事件总线，能抽的 mixin 改成函数。
+2. 再换 Vue 3：入口改 `createApp`，`v-model` 改名，路由换 4，UI 库换对应的 Vue 3 版。
+3. 新文件用 `<script setup>`。旧的 Options 组件留着，两边可以互相引用。
+
+构建也要换配套，否则入口改了仍然起不来：
+
+- webpack + vue-loader 15：新项目用 Vite 和 `@vitejs/plugin-vue`
+- vue-router 3 换成 4，`new VueRouter` 换成 `createRouter`
+- vuex 3 换成 Pinia，或临时用 vuex 4
+- Element UI 换成 Element Plus
+
+## 高级
+
+事件总线和 `$children` 是老代码里藏得比较深的两处。业务已经能用 props 说清时，现在用不上替代方案也没关系。
+
+Vue 2 里常见 `bus.$on` / `bus.$emit`。实例上的 `$on` 已经删除。两个组件确实不在一棵父子树上、又不值得进 Pinia 时，用一个很小的 mitt：
+
+```vue
+<script>
+import mitt from 'mitt';
+export const bus = mitt();
+</script>
+```
+
+发送方 `bus.emit('saved', id)`，接收方在 `onMounted` 里 `bus.on('saved', handler)`，并在 `onUnmounted` 里 `bus.off('saved', handler)`。只剩父子通信时，删掉总线，改回 props 和 emit。
+
+`$children` 也删除了。父组件要调用某个子组件的 `focus`，给那个子组件 `ref`，子组件用 `defineExpose` 露出方法。不要去遍历「所有子组件」来找。
+
+函数式组件 `{ functional: true }` 改成普通函数，参数是 props 和带 `slots` 的上下文。页面组件很少需要它。自定义指令如果还写着 `inserted`，改名为 `mounted`，否则指令不会执行。
+
+升级清单核对完、页面能完成主流程之后就可以停。剩下的 Options 组件等下次改到那个文件再动。
+
+## 看完你应该能
+
+- 把 `new Vue().$mount` 换成 `createApp`，并用 `app.use` 装上路由
+- 把自定义组件的 `value` / `input` 换成 `modelValue` / `update:modelValue`
+- 把 `beforeDestroy` 换成 `onBeforeUnmount`，把过滤器换成函数
+- 把写在同一节点上的 `v-if` 和 `v-for` 拆开，让列表重新编译通过
+- 决定哪个文件今天改成 `<script setup>`，哪个 Options 组件先留着

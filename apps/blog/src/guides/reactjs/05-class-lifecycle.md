@@ -1,20 +1,19 @@
 # 5. 类组件与生命周期
 
-**版本：** 类组件从 **0.13/0.14** 起就是主流；**16.3** 换了一批生命周期；**16.8** 之后新功能优先加在 Hooks 上。新项目可以不写 class，但排错、读 Antd 老示例、Error Boundary **仍然要认识**。
+**版本：** 类组件从 **0.13 / 0.14** 起就是当时的主流。**16.3（2018-03）** 换了一批生命周期。**16.8** 之后，新能力主要加在 Hooks 上。
 
-## 5.1 最小形态
+新页面用函数组件。这篇是为了读懂旧代码、旧的 Antd 示例，以及 Error Boundary。只有这一章的例子用 `class`。
+
+## 入门
+
+类组件是一个继承 `Component` 的类。`render` 返回界面。`this.props` 是外面传的。`this.state` 是自己记的。`setState` 之后会再 `render`。
 
 ```tsx
 import { Component } from 'react';
 
-type Props = { title: string };
-type State = { n: number };
-
-class Counter extends Component<Props, State> {
-  state: State = { n: 0 };
-
+class Counter extends Component<{ title: string }, { n: number }> {
+  state = { n: 0 };
   inc = () => this.setState((s) => ({ n: s.n + 1 }));
-
   render() {
     return (
       <button type="button" onClick={this.inc}>
@@ -25,66 +24,71 @@ class Counter extends Component<Props, State> {
 }
 ```
 
-要点：
+点按钮，标题旁边的数字加 1。
 
-- 必须 `render()` 返回元素。
-- `setState` 可传对象或函数；同样会批处理（18 后异步路径也批）。
-- 事件回调记得绑定 `this`（类字段箭头函数、`bind`，或在 JSX 里箭头——后者每次新函数）。
-- `this.props` / `this.state` 不要直接赋值；state 更新异步，读最新值用函数式 `setState`。
+`setState` 可以传对象，也可以传函数。传函数时，拿到的是已经排队的上一次 state。不要给 `this.state` 直接赋值。
 
-`PureComponent`（**≥15.3**）：`shouldComponentUpdate` 里浅比较 props 和 state。
+可以先不管：`getDerivedStateFromProps`、`UNSAFE_`、Error Boundary 怎么抓错误。新功能先写 Hook。
 
-## 5.2 生命周期全图（16.3 之后）
+## 初级
 
-挂载：
+读一个类时，按「挂上、更新、拿掉」三条线找。
 
-1. `constructor`
-2. `static getDerivedStateFromProps`（**≥16.3**，mount + update）
-3. `render`
-4. `componentDidMount`
+挂载：`constructor` → `static getDerivedStateFromProps`（**≥16.3**，更新时也会走）→ `render` → `componentDidMount`。
 
-更新：
+更新：`getDerivedStateFromProps` → `shouldComponentUpdate` → `render` → `getSnapshotBeforeUpdate`（**≥16.3**，DOM 改之前）→ `componentDidUpdate(prevProps, prevState, snapshot)`。
 
-1. `getDerivedStateFromProps`
-2. `shouldComponentUpdate`
-3. `render`
-4. `getSnapshotBeforeUpdate`（**≥16.3**，DOM 更新前读布局）
-5. `componentDidUpdate(prevProps, prevState, snapshot)`
+拿掉：`componentWillUnmount`。
 
-卸载：`componentWillUnmount`
+```tsx
+inc = () => this.setState((s) => ({ n: s.n + 1 }));
+```
 
-错误：`static getDerivedStateFromError` + `componentDidCatch`（**≥16.0** Error Boundary）
+连点也不会丢次数。同一次事件里写 `this.setState({ n: this.state.n + 1 })`，可能还是旧的 `n`。`setState` 不会马上改好 `this.state`。
 
-## 5.3 被废弃的「Will」系列
+```tsx
+componentDidMount() {
+  this.load(this.props.id);
+}
+```
 
-这些会在 render 之前同步跑，容易和异步渲染冲突，**16.9** 改名为 `UNSAFE_*`，新代码不要写：
+组件第一次出现在页面上之后再加载。不要在 `render` 里发请求。`render` 可能跑很多次。
 
-- `componentWillMount` → 用 `constructor` / `componentDidMount` / `getDerivedStateFromProps`
-- `componentWillReceiveProps` → `getDerivedStateFromProps` 或把派生数据放到 render
-- `componentWillUpdate` → `getSnapshotBeforeUpdate` / `componentDidUpdate`
+```tsx
+componentWillUnmount() {
+  if (this.timer) clearInterval(this.timer);
+}
+```
 
-**19** 仍可能在依赖里见到 `UNSAFE_`，不要在新文件里复制。
+组件被拿掉时清掉定时器。不清的话，卸掉以后还会 `setState`。
 
-## 5.4 `getDerivedStateFromProps` 慎用
+```tsx
+constructor(props: { title: string }) {
+  super(props);
+  this.state = { n: 0 };
+}
+```
 
-它是静态方法，**拿不到 `this`**，返回对象合并进 state，返回 `null` 表示不改。
+这和类字段 `state = { n: 0 }` 是同一件事，只在创建实例时记一次初值。`props` 要先交给 `super`。后面父组件传入的新 props 不会再跑构造函数。
 
-多数「props 变了要重置 state」用 **`key={id}`** 更干净。用 gDSFP 容易写出「props 和 state 双份真相」。
+`render` 只根据 `this.props` 和 `this.state` 返回元素。不要在 `render` 里 `setState`，也不要发请求。一次更新里它可能跑多次，写了就会循环或重复请求。
 
-## 5.5 Error Boundary 为什么还是 class
+`id` 变了要重新加载时，用 `componentDidUpdate`。先拿 `prevProps.id` 和 `this.props.id` 比较，不一样再 `this.load`。它不会在第一次挂载时跑，所以初次加载仍放在 `componentDidMount`。
+
+最常见的错：把普通方法交给 `onClick`，运行时 `this` 是 `undefined`。用上面这种类字段箭头函数，或者在构造函数里 `bind`。JSX 里写 `onClick={() => this.inc()}` 也能绑上 `this`，但每次 `render` 都是一个新函数。
+
+`PureComponent`（**≥15.3**）会浅比较 props 和 state，相等就跳过更新。函数组件里对应的是 `memo`。
+
+## 中级
+
+真正还要写 class 的地方，主要是包住一块可能渲染出错的子树。函数组件到现在没有官方的 `componentDidCatch`。
 
 ```tsx
 class ErrorBoundary extends Component<{ children: React.ReactNode }, { err: Error | null }> {
   state = { err: null as Error | null };
-
   static getDerivedStateFromError(err: Error) {
     return { err };
   }
-
-  componentDidCatch(err: Error, info: React.ErrorInfo) {
-    console.error(err, info.componentStack);
-  }
-
   render() {
     if (this.state.err) return <p>出错了</p>;
     return this.props.children;
@@ -92,17 +96,53 @@ class ErrorBoundary extends Component<{ children: React.ReactNode }, { err: Erro
 }
 ```
 
-Hooks **没有** `componentDidCatch` 等价物。生产里常用 `react-error-boundary` 包（内部仍是 class）。
+子组件渲染抛错时，这里改成显示「出错了」，页面其他部分还在。`componentDidCatch(err, info)` 里可以 `console.error(err, info.componentStack)`，用来上报。
 
-它 **抓不到**：事件处理器、异步 `setTimeout`、服务端、自身 render 错误的边界外层。事件错误请自己 `try/catch`。
+什么时候用：一整块页面、一个远程模块、一块你不信任的子树。生产里也常用 `react-error-boundary`，里面仍是 class。
 
-## 5.6 和函数组件怎么选
+什么时候别用：不要每个按钮包一层。它抓不到事件处理器、`setTimeout`、服务端渲染，也抓不到边界自己的渲染错误。点击里的异常用 `try/catch`。
 
-| | 类组件 | 函数 + Hooks |
-| --- | --- | --- |
-| 新功能（Transition、`use`） | 基本没有 | 官方主线 |
-| Error Boundary | 能 | 不能（要包一层 class） |
-| `this` 绑定 | 烦 | 无 |
-| 逻辑复用 | mixin/HOC 历史包袱 | 自定义 Hook |
+维护期碰到 class，用第 4 章的对照表翻译成 Hook 即可。不必先把文件全部改完再加功能。
 
-维护期：碰到 class 用对照表翻译成 Hook 即可，不必先「全部改完」再加功能。
+## 高级
+
+`Will` 系列会在 `render` 之前同步跑，容易和后来的异步渲染冲突。**16.9** 起改名为 `UNSAFE_*`。新文件不要写。19 的依赖里仍可能见到，不要复制。
+
+对应关系：
+
+- `componentWillMount`：放到 `constructor`、`componentDidMount`，或下面这个静态方法
+- `componentWillReceiveProps`：多半不该把 props 再存进 state
+- `componentWillUpdate`：改成 `getSnapshotBeforeUpdate` 或 `componentDidUpdate`
+
+`getDerivedStateFromProps` 是静态方法，没有 `this`。返回对象就合并进 state，返回 `null` 表示不改。它很容易变成「props 一份、state 又一份」。
+
+props 变了要重置内部输入时，用 `key`：
+
+```tsx
+function Page({ docId }: { docId: string }) {
+  return <Editor key={docId} docId={docId} />;
+}
+```
+
+换一篇文档，Editor 内部的 state 会清空重来。现在多数页面用函数组件加 `key`，这个静态方法可以不写。
+
+第二件是更新前读布局。业务里很少见，看到再查即可。
+
+```tsx
+getSnapshotBeforeUpdate() {
+  const el = this.listRef.current;
+  return el ? el.scrollHeight : null;
+}
+```
+
+浏览器改 DOM 之前，把列表高度交出去。`componentDidUpdate` 的第三个参数就是这个数。聊天记录想钉在底部时才会用。现在写函数组件的话，量高度放在 `useLayoutEffect` 里，这个方法可以不写。
+
+错误边界还有一条边界：子组件在渲染时抛错，它才接得住。你在 `onClick` 里抛错，它接不住，要自己 `try/catch`。异步回调、服务端渲染同样在它外面。
+
+## 看完你应该能
+
+- 读懂一个带 `render`、`this.props` 和 `setState` 的类组件
+- 指出请求放 `componentDidMount`，清理放 `componentWillUnmount`
+- 用类字段箭头函数避免 `this` 丢失
+- 写一个最小的 Error Boundary，包住一块子树
+- 用 `key={docId}` 重置子组件，而不是写 `getDerivedStateFromProps`

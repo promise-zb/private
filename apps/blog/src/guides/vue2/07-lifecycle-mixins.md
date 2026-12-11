@@ -1,71 +1,149 @@
 # 7. 生命周期、混入、内置组件
 
-## 7.1 钩子（2.x 名字）
+**版本：≥2.0。** `errorCaptured` **≥2.5**。组件从创建到销毁会按固定顺序调用钩子。请求、定时器、第三方 DOM 库，都要挂在对的钩子上，离开时拆掉。
 
-创建：`beforeCreate` → `created`（已有 data/props，**还没有** `$el`）  
-挂载：`beforeMount` → `mounted`（有 `$el`，子组件也 mounted）  
-更新：`beforeUpdate` → `updated`（DOM 已补丁）  
-销毁：`beforeDestroy` → `destroyed`（3 改名为 `beforeUnmount` / `unmounted`）
+## 入门
 
-另：
-
-- `activated` / `deactivated`：被 **`<keep-alive>`** 缓存时
-- `errorCaptured` **≥2.5**：子孙错误
-
-SSR：`serverPrefetch`（2.6 附近的 SSR 生态）。
-
-请求、订事件放 `created` 或 `mounted`（看要不要 DOM）。取消请求、`removeEventListener` 放 `beforeDestroy`。
-
-## 7.2 `keep-alive`
+`created` 时，`data` 和 `props` 已经能用，DOM 还没有。`mounted` 时，`$el` 已经在页面上。
 
 ```vue
-<keep-alive :include="['A']" :max="10">
-  <router-view />
-</keep-alive>
+<template>
+  <p>{{ text }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { text: '加载前' };
+  },
+  mounted() {
+    this.text = '已挂上页面';
+  },
+};
+</script>
 ```
 
-切走不销毁，状态还在。缓存组件用 `activated` 当「又显示了」，不要只靠 `mounted`。
+`mounted` 跑完后，这段话是「已挂上页面」，`this.$el` 就是这个 `<p>`。在 `created` 里访问 `this.$el` 还不行。
 
-## 7.3 `<transition>` / `<transition-group>`
+顺序可以先记四段：`beforeCreate` → `created` → `beforeMount` → `mounted`，更新是 `beforeUpdate` → `updated`，销毁是 `beforeDestroy` → `destroyed`。Vue 3 把最后两个改名为 `beforeUnmount` / `unmounted`，读 2.x 代码时认 2 的名字。
 
-给 `v-if`/`v-show`/动态组件加 CSS/JS 过渡。`transition-group` 要求子项有 `key`。3 的 API 大体还在，class 名策略类似。
+这一层可以先不管：`keep-alive`、mixin、过滤器、事件总线。先分清「要 DOM 的放 `mounted`，只碰数据的放 `created`」。
 
-## 7.4 `<component :is="comp">`
+## 初级
 
-动态组件。配合 keep-alive 做 tab。
+不用碰 DOM 的请求放 `created`，组件一创建就开始，不必等渲染。
 
-## 7.5 mixin / extends
+```js
+created() {
+  this.load();
+},
+methods: {
+  load() { console.log(this.title); },
+},
+```
+
+控制台能打出 `title`。此时还没有 `$el`，不要在 `load` 里量高度。
+
+定时器和 `window` 监听一定要拆。
+
+```js
+mounted() {
+  this.timer = setInterval(this.tick, 1000);
+},
+beforeDestroy() {
+  clearInterval(this.timer);
+},
+```
+
+组件留在页面上时，每秒调用一次 `tick`。路由离开、`v-if` 变成 false，定时器停。
+
+更新钩子用来观察「DOM 已经按新数据补好了」。
+
+```js
+updated() {
+  console.log(this.$el.textContent);
+},
+```
+
+数据引起的这次 DOM 更新结束后，日志是新文字。
+
+最常见的一个错：在 `updated` 里再改 `data`。改数据会再次更新，钩子又会改数据，页面卡死。同样，只在 `mounted` 里 `addEventListener` 或 `setInterval`，离开组件时不拆，下次进来会再绑一份。
+
+钩子不要写成箭头函数，否则没有组件的 `this`。`beforeCreate` 里也还没有 `data`，读 `this.title` 要等 `created`。
+
+## 中级
+
+标签页来回切、输入还要留着，用内置的 `<keep-alive>` 包住动态组件。
+
+```vue
+<template>
+  <div>
+    <button @click="cur = 'Draft'">草稿</button>
+    <button @click="cur = 'Sent'">已发送</button>
+    <keep-alive><component :is="cur" /></keep-alive>
+  </div>
+</template>
+<script>
+import Draft from './Draft.vue';
+import Sent from './Sent.vue';
+export default {
+  components: { Draft, Sent },
+  data() { return { cur: 'Draft' }; },
+};
+</script>
+```
+
+点「已发送」再点回「草稿」，草稿里的输入还在。切走时走 `deactivated`，不会走 `destroyed`。再显示时走 `activated`，不会再走 `mounted`。
+
+什么时候用：同一组面板反复出现，表单或滚动位置要保留。`:include` 可以只缓存列出的组件名，`:max` 限制个数。什么时候别用：每次进入都要重新请求、旧状态必须扔掉的页面。包了 `keep-alive` 却只在 `mounted` 里拉数，第二次打开不会再请求。拉数放到 `activated`，或在 `activated` 里按需要刷新。
+
+`<router-view>` 外包一层 `<keep-alive>` 是同一套规则。没有缓存时，不要用 `activated` 代替 `mounted`。
+
+## 高级
+
+旧项目用 mixin 把一段 `created` 和几个方法塞进很多组件。
 
 ```js
 const logger = {
-  created() { console.log('mix'); },
-  methods: { log() {} },
+  created() { console.log(this.$options.name); },
+  methods: { log(msg) { console.log(msg); } },
 };
-export default { mixins: [logger] };
+export default {
+  name: 'Editor',
+  mixins: [logger],
+};
 ```
 
-钩子会合并执行，**同名 methods/data 字段难排查**。2 的大型项目后期几乎都被 composable（2.7）或 3 取代。新代码不要再堆全局 mixin。
+这个组件创建时会打出 `Editor`，模板里也能调用 `log`。同名生命周期会都执行，同名方法是组件自己的那份生效，混入里的那份悄悄没了。新文件不要再加全局 mixin。你现在用不上也没关系，读到 `mixins: [...]` 时知道逻辑可能来自另一份对象。
 
-## 7.6 过滤器 `filters`（3 已删）
+2.x 还有过滤器和事件总线，Vue 3 都去掉了。
 
 ```vue
-{{ price | currency }}
+<template>
+  <p>{{ price | currency }}</p>
+</template>
+<script>
+export default {
+  filters: {
+    currency(v) { return '¥' + v; },
+  },
+};
+</script>
 ```
 
-```js
-filters: {
-  currency(v) { return '$' + v; },
-}
-```
-
-能 chained：`{{ x | a | b }}`。迁移：改 computed 或方法。
-
-## 7.7 实例事件总线（3 已删）
+`price` 为 12 时，页面显示「¥12」。可以串联：`{{ price | currency | bracket }}`。新代码改成 `computed` 或方法。现在用不上过滤器也没关系。
 
 ```js
+import Vue from 'vue';
 Vue.prototype.$bus = new Vue();
-this.$bus.$on('x', fn);
-this.$bus.$emit('x');
 ```
 
-2 里常见，卸载必须 `$off`。3 没有 `$on`，不要学成「官方推荐」。
+然后 `this.$bus.$on('refresh', this.load)`、`this.$bus.$emit('refresh')`。销毁时 `this.$bus.$off('refresh', this.load)`。这是旧代码的暗线，新的传递用 props、`$emit` 或 `provide`。
+
+`<transition>` 包住 `v-if` 可以做进入和离开的 CSS 动画，类名是 `v-enter`、`v-enter-active` 这一套。只做显隐时用不上也没关系。`errorCaptured`（≥2.5）能接住子孙组件的错误，用来上报，不必每个页面都写。
+
+## 看完你应该能
+
+- 把不依赖 DOM 的请求放进 `created`，把聚焦输入框放进 `mounted`。
+- 在 `beforeDestroy` 里清除自己启动的定时器。
+- 用 `<keep-alive>` 包一个动态组件，并在 `activated` 里补第二次打开要做的事。
+- 认出 `filters` 和 `$bus`，知道新代码不必再加。

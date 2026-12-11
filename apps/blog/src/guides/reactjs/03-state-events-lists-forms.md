@@ -1,10 +1,12 @@
 # 3. 交互：状态、事件、列表、表单
 
-**版本基线：** 事件系统和 `setState` 从早期就有；下列示例按 **≥16.8 函数组件 + Hooks** 写。事件委托挂载位置在 **17** 从 `document` 改到 **根容器**（微前端场景更重要）。
+**版本基线：** 事件和 `setState` 很早就有。下面按 **≥16.8** 的函数组件来写。**17** 起，事件委托挂在根容器上，不再挂在 `document`。微前端里多个 React 实例因此不容易抢同一个 `document`。本仓库的 qiankun 会碰到这件事。
 
-## 3.1 为什么需要 state
+## 入门
 
-`props` 来自父组件，组件自己要记住的东西（输入框内容、开没开弹窗、请求结果）放 **state**。改 state → 排队一次重渲染 → 再跑组件函数。
+`props` 是父组件给的。组件自己要记住的东西放 state：输入框里的字、弹窗开没开、请求结果。
+
+改 state 会排队重渲染。组件函数再跑一遍，界面用新的值画出来。
 
 ```tsx
 import { useState } from 'react';
@@ -15,53 +17,26 @@ function Counter() {
 }
 ```
 
-- `useState(0)` 的 `0` 只在 **首次挂载** 用；后面渲染忽略初始值。
-- 需要昂贵初始计算：`useState(() => compute())` **惰性初始化**（**≥16.8**）。
-- 更新若和新值 `Object.is` 相同，React **跳过** 重渲染（16.8+ Hook 行为）。
+点按钮，数字加 1。
 
-### 函数式更新
+`useState(0)` 里的 `0` 只在第一次挂载时用。后面的渲染不会再用它当当前值。贵的初始计算写成 `useState(() => compute())`，函数只跑一次。
 
-```tsx
-setN((v) => v + 1); // 基于上一次已排队的值，连点不会丢
-setN(n + 1);        // 闭包里的 n 可能是旧的
-```
+新 state 和旧值用 `Object.is` 比下来一样时，React 可以跳过这次重渲染。
 
-对象/数组要当 **不可变** 数据：复制后改，而不是 `state.push()`。
+可以先不管：批处理、`flushSync`、过期请求、19 的 form Action。
 
-## 3.2 事件
+## 初级
+
+每天就这几样：按上次的值更新、受控输入、列表、不要多存一份算得出来的数据。
 
 ```tsx
-<button type="button" onClick={(e) => { e.preventDefault(); save(); }}>
-  保存
-</button>
+function Counter() {
+  const [n, setN] = useState(0);
+  return <button onClick={() => setN((v) => v + 1)}>{n}</button>;
+}
 ```
 
-- 名称为 `on` + 大驼峰：`onClick`、`onChange`、`onMouseDown`。
-- 传入的是 **函数**，不是字符串；不要写成 `onClick={save()}`（那会立刻执行）。
-- `e` 是 **合成事件**（跨浏览器包装）。**≥17** 不再对所有事件做「事件池」复用，异步里读 `e.target` 是安全的（16 及以前要 `e.persist()`）。
-- **≥17** 原生监听挂在 **你 `createRoot` 的那个 DOM 节点** 上，而不是 `document`。qiankun 多实例并存时，这避免了互相抢 `document` 委托。
-
-捕获阶段：`onClickCapture`。
-
-## 3.3 列表渲染
-
-```tsx
-<ul>
-  {users.map((u) => (
-    <li key={u.id}>
-      {u.name}
-    </li>
-  ))}
-</ul>
-```
-
-`map` 必须有稳定 `key`（见上一章）。过滤用 `filter` 再 `map`。不要在 `map` 里用 index 去 `splice` 源数组。
-
-## 3.4 表单：受控 vs 非受控
-
-### 受控（推荐作为默认）
-
-值来自 state，每一次按键都走 React：
+连点也不会丢次数。`setN(n + 1)` 用的是这一轮函数里的 `n`，同一次点击里连续写两次，可能还是旧数字。
 
 ```tsx
 function Search() {
@@ -70,68 +45,71 @@ function Search() {
 }
 ```
 
-好处：一份真相、易做校验/禁用提交。坏处：输入也可被重渲染拖住（极少见，真热了再用 `useDeferredValue`，**≥18**）。
-
-### 非受控
-
-值活在 DOM 里，用 ref 读：
+打一个字，框里就是这个字，`q` 也是这个字。值在 React 里，后面好做校验、清空、禁用提交。
 
 ```tsx
-function FilePicker() {
-  const ref = useRef<HTMLInputElement>(null);
-  return <input ref={ref} type="file" />;
+function UserList({ users }: { users: { id: string; name: string }[] }) {
+  return (
+    <ul>
+      {users.map((u) => (
+        <li key={u.id}>{u.name}</li>
+      ))}
+    </ul>
+  );
 }
 ```
 
-文件选择、富文本、和非 React 库集成时常用。`defaultValue` / `defaultChecked` 只作用一次。
+每个用户一行。过滤先 `filter` 再 `map`。不要在 `map` 里 `splice` 原数组。
 
-**不要** `value` 和 `defaultValue` 混用同一控件。从非受控切到受控会报警。
+```tsx
+function Name({ first, last }: { first: string; last: string }) {
+  const fullName = `${first} ${last}`;
+  return <p>{fullName}</p>;
+}
+```
 
-### 常见控件
+传入名和姓，段落是拼好的全名。全名能算出来，就不要再 `useState` 一份，也不要在 `useEffect` 里 `setFullName`。
 
-| 元素 | 受控值 | 事件 |
-| --- | --- | --- |
-| `<input>` `<textarea>` | `value` | `onChange` |
-| checkbox / radio | `checked` | `onChange` |
-| `<select>` | `value`（可多选 `multiple`） | `onChange` |
+事件名是 `on` 加小驼峰：`onClick`、`onChange`。传入函数，不要传入调用结果。捕获阶段用 `onClickCapture`。要取消链接或表单的默认跳转，在处理函数里调用 `e.preventDefault()`，然后再 `save()`。`e` 是 React 的合成事件。**≥17** 不再回收事件对象，异步里读 `e.target` 是安全的。16 及以前才需要 `e.persist()`。
 
-**≥19** 还可以把函数传给 `<form action={fn}>` 当 Action（见第 8 章），SPA 里仍可用 `onSubmit`。
+最常见的错：改数组或对象时直接 `list.push(item)`。React 看到的还是原来那份引用，列表不更新。要复制一份再改：`setList([...list, item])`。
 
-## 3.5 状态提升（lifting state up）
+对象也一样，改副本，不要改原来的字段。
 
-两个子组件要同步同一份数据 → 把 state 放到 **最近的共同祖先**，通过 props 往下传、通过回调往上报。
+常见控件：文本和 textarea 用 `value` + `onChange`。checkbox 和 radio 用 `checked`。`select` 用 `value`。文件框让 DOM 自己存，用 ref 读，见高级里的边界。`value` 和 `defaultValue` 不要挂在同一个控件上。
+
+## 中级
+
+两个子块要看同一份数据时，把 state 放到最近的共同父组件。父组件用 props 传下去，用回调接上来。这就是状态提升。
 
 ```tsx
 function Page() {
-  const [temp, setTemp] = useState(20);
+  const [first, setFirst] = useState('Ada');
+  const [last, setLast] = useState('Lovelace');
+  const fullName = `${first} ${last}`;
   return (
     <>
-      <Celsius value={temp} onChange={setTemp} />
-      <Fahrenheit value={temp} onChange={setTemp} />
+      <input value={first} onChange={(e) => setFirst(e.target.value)} />
+      <input value={last} onChange={(e) => setLast(e.target.value)} />
+      <p>{fullName}</p>
     </>
   );
 }
 ```
 
-这是 React 最基本的共享方式。跨很多层再考虑 Context（第 6 章）或状态库（第 9 章）。
+改任意一个框，下面的全名马上变。全名没有第二份 state。
 
-## 3.6 派生值不要再开一份 state
+什么时候用：兄弟组件要同步，例如一个输入、一处预览。跨很多层再考虑第 6 章的 Context，或第 9 章的状态库。
 
-能从现有 state/props **算出来** 的，直接算，不要 `useEffect` 里 `setX` 同步：
+什么时候别用：数据只在一个组件里用，就留在那里。也别用 effect 把 `fullName` 再写进 state，那会多一次渲染，还容易短暂对不上。
 
-```tsx
-// 好
-const fullName = `${first} ${last}`;
+同一轮点击里多次 `setState`，React 会并成一次渲染。点一次保存，名称和状态一起变，通常只画一轮。**16** 在 React 事件里就会合并。**≥18** 在 `setTimeout`、Promise、原生监听里也会合并，见第 7 章。
 
-// 差：多一次渲染，还容易不同步
-useEffect(() => {
-  setFullName(`${first} ${last}`);
-}, [first, last]);
-```
+## 高级
 
-需要「上一次值」才用 effect 或在 event 里算。
+请求和「非受控」控件，等页面真的要接接口、接文件时再写。现在可以先不背。
 
-## 3.7 异步与过期闭包
+`id` 变得很快时，先发出的请求可能后返回。要丢掉过期结果：
 
 ```tsx
 useEffect(() => {
@@ -145,29 +123,29 @@ useEffect(() => {
 }, [id]);
 ```
 
-`id` 快速变化时，后发的请求可能先返回——必须忽略过期响应（或 `AbortController`）。这是 **16.8+ useEffect** 的标准模式，不是 18 才有。
+快速换 `id` 时，旧用户不会盖住新用户。这是 **16.8** 的 `useEffect` 写法，不是 18 才有。也可以用 `AbortController`。
 
-## 3.8 批处理（batching）
-
-同一事件处理器里多次 `setState`，React 会合并成一次渲染：
+文件选择活在 DOM 里，不适合每个瞬间都受控：
 
 ```tsx
-function onClick() {
-  setA((x) => x + 1);
-  setB((x) => x + 1); // 16 起在事件里就会批
+function FilePicker() {
+  const ref = useRef<HTMLInputElement>(null);
+  return <input ref={ref} type="file" />;
 }
 ```
 
-**≥18** 扩展为：timeout、promise、原生事件回调里也自动批（以前这些路径会渲染两次）。
+选完文件后，用 `ref.current.files` 去读。`defaultValue` 只在第一次生效。
 
-若必须读到中间 DOM：`flushSync`（少用，会打断并发）。
+非要在 `setState` 的下一行就读到新 DOM，才用 `flushSync`。它会打断并发，平时别用。输入非常卡、又确认是大列表时，再看第 7 章的 `useDeferredValue`（**≥18**）。
 
-## 3.9 组合优先于继承
+**≥19** 可以把函数交给 `<form action={fn}>`。纯 SPA 仍可以用 `onSubmit`。本仓库的 Antd 表单继续用 `onSubmit` 就对，见第 8 章。
 
-React **不推荐** 组件 class 继承来扩展 UI。用：
+扩展界面时用 `children`、具名属性，或把组件当 prop 传。自定义 Hook 抽逻辑（**≥16.8**）。不要用 class 继承去「扩展」一个按钮。HOC（`withRouter(Comp)`）是 16 时代留下的，现在多被 Hook 取代。
 
-- `children` / 具名 slot（`footer={...}`）
-- 把组件当 prop：`<Select renderOption={fn} />` 或 `asChild`
-- 自定义 Hook 抽逻辑（**≥16.8**）
+## 看完你应该能
 
-HOC（`withRouter(Comp)`）是 16 时代遗留，现在多被 Hook 取代。
+- 用 `useState` 做计数器，并用函数式更新连点不丢
+- 写一个 `value` + `onChange` 的受控输入框
+- 用 `map` 渲染列表，并带上稳定 `key`
+- 把两份输入的 state 放在父组件，下面直接算出全名
+- 在 effect 里用 `cancelled` 丢掉过期的请求结果
