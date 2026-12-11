@@ -1,7 +1,6 @@
 {
   "extends": "@packages/ts-config",
   "compilerOptions": {
-    "baseUrl": ".",
     "allowJs": true,
     "checkJs": false,
     "lib": ["ESNext"],

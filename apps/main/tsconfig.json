@@ -1,11 +1,10 @@
 {
   "extends": "@packages/ts-config",
   "compilerOptions": {
-    "baseUrl": ".",
     "allowJs": true,
     "checkJs": false,
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["./src/*"]
     }
   },
   "include": ["src", "vite.config.ts", "public/**/*.js", "types.d.ts"],

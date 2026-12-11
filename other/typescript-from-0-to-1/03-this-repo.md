@@ -1,8 +1,8 @@
 # 3. 本仓库的 TypeScript
 
-根 `package.json`：**`typescript: ~5.9.3`**（仍是 JS 版 `tsc`）。共享配置在 `packages/ts-config/`。
+根 `package.json` 和 `@packages/openapi`：**`typescript: ~6.0.3`**（仍是 JavaScript 版 `tsc`，带编译器接口）。共享配置在 `packages/ts-config/`。
 
-笔记按 **7.x 主线** 写；**本仓库还没升 6/7**。本仓库已经显式开了 `strict`、`module: ESNext`、`noUncheckedSideEffectImports`，和 6/7 新默认大部分对齐，升 6 时重点核对 `types` / `rootDir` 以及 6 的弃用列表。
+已经显式开了 `strict`、`module: ESNext`、`noUncheckedSideEffectImports`。别名只用 `paths`（`./src/*`）。6 把 `baseUrl` 标成弃用，7 会直接删掉，所以这里不再写。`@hey-api/openapi-ts` 直接使用这份 6.0.3。
 
 ## 3.1 `tsconfig.base.json`（摘）
 
@@ -23,9 +23,8 @@
 4. 别名 `@` 改 tsconfig **和** `vite.config.ts` 的 `resolve.alias`。
 5. `pnpm typecheck` → turbo 跑各 app 的 `tsc -b --noEmit`。
 
-## 3.3 以后若升 7
+## 3.3 停在 6.0.3
 
-1. 先升 **6.0**，看弃用警告，不要用 `ignoreDeprecations` 混过 7。
-2. 确认 `types` 里写了 `@types/node`、`vite/client` 等全局。
-3. `tsc -b` 可试 `--builders`；CI 核少时 `--checkers 1` 或 `--singleThreaded`。
-4. 在 7.1 提供新 API 之前，eslint / 需要 `typescript` 包 API 的工具继续走 **6**（`@typescript/typescript6`）。本仓库 lint 是 Oxlint，不依赖 TS compiler API，这一条压力较小。
+1. 不升 7。7.0 没有稳定的 `import 'typescript'`，`@hey-api/openapi-ts` 的稳定版还要这套接口。
+2. 删掉 `baseUrl`，`paths` 改成以 `./` 开头，避免 6 的弃用警告。
+3. `Deno.serve` 的声明补上「选项在前、处理函数在后」这一重载。

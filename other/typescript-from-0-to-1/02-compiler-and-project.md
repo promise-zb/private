@@ -21,7 +21,7 @@
 
 ## 2.2 路径与工程引用
 
-- `baseUrl` + `paths`：别名；Vite 里还要配一份 `resolve.alias`，**两边都要有**。
+- `paths`：别名，值写成 `./src/*`。**7.0 已删除 `baseUrl`**。Vite 里还要配一份 `resolve.alias`。
 - **Project References ≥3.0**：`{ "references": [{ "path": "./packages/foo" }] }` + 子项目 `composite`。本仓库用 `tsc -b`（build mode）做各 app 的 typecheck。
 
 ## 2.3 ESM / CJS 坑

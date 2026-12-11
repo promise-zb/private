@@ -42,7 +42,7 @@ Dockerfile / Dockerfile.cvm → OCI 镜像
 | [react-source-from-0-to-1/](./react-source-from-0-to-1/README.md) | React 源码：Didact + [卡颂](https://react.iamkasong.com/) 架构 + **19.2** |
 | [vue2-from-0-to-1/](./vue2-from-0-to-1/README.md) | Vue 2 |
 | [vue3-from-0-to-1/](./vue3-from-0-to-1/README.md) | Vue 3 |
-| [typescript-from-0-to-1/](./typescript-from-0-to-1/README.md) | TypeScript（笔记到 **7.0**；仓库锁 5.9） |
+| [typescript-from-0-to-1/](./typescript-from-0-to-1/README.md) | TypeScript（仓库 `tsc` 为 **6.0.3**） |
 | [webpack-from-0-to-1/](./webpack-from-0-to-1/README.md) | webpack 4/5 |
 | [vite-from-0-to-1/](./vite-from-0-to-1/README.md) | Vite **8** |
 | [rollup-from-0-to-1/](./rollup-from-0-to-1/README.md) | Rollup（库 / Vite≤7 生产） |

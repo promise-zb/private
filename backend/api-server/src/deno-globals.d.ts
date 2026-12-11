@@ -10,6 +10,9 @@ declare namespace Deno {
   }
   function serve(
     handler: (request: Request) => Response | Promise<Response>,
-    options?: { port?: number; hostname?: string },
+  ): { shutdown(): Promise<void> };
+  function serve(
+    options: { port?: number; hostname?: string },
+    handler: (request: Request) => Response | Promise<Response>,
   ): { shutdown(): Promise<void> };
 }
