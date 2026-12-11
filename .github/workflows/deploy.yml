@@ -78,7 +78,7 @@ jobs:
           DEPLOY_SCOPE: ${{ env.DEPLOY_SCOPE }}
         run: TZ='Asia/Shanghai' pnpm run build
 
-      - name: Post-build(根目录 index / 404 / _redirects)
+      - name: Post-build(根目录 index / 404)
         if: env.DEPLOY_SCOPE == 'all'
         run: pnpm run postbuild
 
@@ -89,7 +89,7 @@ jobs:
           DEPLOY_SCOPE: ${{ env.DEPLOY_SCOPE }}
         run: TZ='Asia/Shanghai' pnpm exec turbo run build --filter=${{ env.DEPLOY_SCOPE }}
 
-      - name: Post-build(仅单应用 main,生成根 index / 404 / _redirects)
+      - name: Post-build(仅单应用 main,生成根 index / 404)
         if: env.DEPLOY_SCOPE == 'main'
         run: pnpm run postbuild
 

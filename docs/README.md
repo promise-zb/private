@@ -17,16 +17,16 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [github-pages-deploy.md](./github-pages-deploy.md) | GitHub Pages 手动部署、`dist/` 与 `postbuild` |
-| [netlify-deploy.md](./netlify-deploy.md) | Netlify 部署约定 |
-| [tencent-cvm-docker.md](./tencent-cvm-docker.md) | 整站 Docker 镜像 → 腾讯云 CVM / 轻量（TCR + `Dockerfile.cvm`） |
+| [github-pages-deploy.md](./github-pages-deploy.md) | 可选：GitHub Pages 手动部署 |
+| [tencent-cvm-docker.md](./tencent-cvm-docker.md) | 可选：整站 Docker 镜像 → 腾讯云 CVM / 轻量 |
+| 根目录 `wrangler.jsonc` | 当前线上前端：Cloudflare Workers 静态资源 |
 
 ## 后端
 
 | 文档 | 说明 |
 | --- | --- |
 | [../backend/README.md](../backend/README.md) | 后端目录说明 |
-| [../backend/api-server/README.md](../backend/api-server/README.md) | Deno api-server：命令、环境变量、SQL 迁移与 Deploy |
+| [../backend/api-server/README.md](../backend/api-server/README.md) | api-server：本地 Deno、Workers、Neon |
 
 ## 共享包速查（`packages/`）
 

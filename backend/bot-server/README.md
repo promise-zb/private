@@ -7,7 +7,7 @@ Deno + TypeScript + [Hono](https://hono.dev/)，用于「定时通知 / Webhook 
 | 改什么 | 文件 |
 |--------|------|
 | **时间、文案、@ 谁** | `src/business/wecom/bots/settings.ts` |
-| **webhook** | `.env.local` / Deno Deploy 环境变量 |
+| **webhook** | `.env.local` / Workers Secret |
 | **手动触发鉴权** | `BOT_TRIGGER_TOKEN`（环境变量，可选） |
 
 ```ts
@@ -58,8 +58,9 @@ curl -X POST http://localhost:8787/wecom/on-work
 3. `bots/index.ts` 的 `wecomBots` 追加一行  
 4. `.env` 增加对应 `XXX_WEBHOOK_URL`
 
-## Deno Deploy
+## Cloudflare Workers
 
-- **App directory**：`backend/bot-server`
-- **Entry point**：`src/main.ts`
-- 环境变量只需配两个 webhook（及可选 `BOT_TRIGGER_TOKEN`）
+- 配置：`wrangler.jsonc`（Cron：`30 0 * * *`、`30 10 * * *`，UTC）
+- 入口：`src/worker.ts`；本地定时仍走 `src/main.ts` 里的 `Deno.cron`
+- 生产 URL：<https://bot-server.promise-zhangbo.workers.dev>
+- Secret：两个 webhook，以及可选的 `BOT_TRIGGER_TOKEN`

@@ -16,8 +16,6 @@ function corsReflectOrigin(origin: string): string | undefined {
     if (getCorsAllowedOriginsExtra().includes(origin)) return origin;
     if (u.protocol === "https:") {
       if (u.hostname === "promisezhangbo.github.io") return origin;
-      if (u.hostname.endsWith(".netlify.app") || u.hostname === "netlify.app") return origin;
-      if (u.hostname.endsWith(".pages.dev") || u.hostname === "pages.dev") return origin;
       if (u.hostname.endsWith(".workers.dev") || u.hostname === "workers.dev") return origin;
     }
     if (u.hostname === "localhost" || u.hostname === "127.0.0.1") {

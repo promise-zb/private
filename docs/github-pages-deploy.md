@@ -39,7 +39,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 | 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`.env.deploy.local`**。 |
 | 5 | Post-build(全量) | `scope == all`：`pnpm run postbuild`。 |
 | 6 | Build(单应用) | `scope != all`：**`pnpm exec turbo run build --filter=<scope>`**（同上 env；会先执行依赖的 **`^generate`**，如 **`@packages/openapi`**；勿用 `pnpm --filter` 直连 build，否则会缺 `gen/`）。 |
-| 7 | Post-build(仅 main) | `scope == main`：`postbuild`（根 `index.html` / `404.html` / `_redirects`）。 |
+| 7 | Post-build(仅 main) | `scope == main`：`postbuild`（根 `index.html` / `404.html`）。 |
 | 8 | 合并 gh-pages(单应用) | `scope != all`：`merge_app_dist_to_deploy.sh` 合并线上站点与本次子目录。 |
 | 9 | Deploy | `peaceiris/actions-gh-pages@v4` 发布 `./dist`。 |
 
@@ -50,14 +50,13 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 2. **Post-build**(`scripts/postbuild.sh`)：
    - `dist/404.html` ← 复制 `dist/main/index.html`(静态托管刷新子路由时的回退页)。
    - `dist/index.html` ← 复制 `dist/main/index.html`(站点根入口)。
-   - `dist/_redirects` ← Netlify 风格重写：`/*` → `/main/index.html` `200`(按托管平台是否支持而定)。
 
 ## 单应用部署(scope ≠ `all`)
 
 适用于只更新某一个子应用、缩短 CI 时间的场景。
 
 1. **构建**：**`pnpm exec turbo run build --filter=<scope>`**（与 CI 一致），产物在 **`dist/<scope>/`**。`turbo.json` 里 **`build` → `dependsOn: ["^generate", ...]`** 会在构建前对 workspace 依赖执行 **`generate`**；**`packages/openapi/gen/`** 在 **`.gitignore`** 中，检出后必须生成，否则 `tsc` 会报找不到 **`gen/index.ts`**、**`@packages/openapi/*-gen-types`** 等。若误用 **`pnpm --filter <app> build`**，会绕过 Turbo，**不会**跑 openapi 的 **`generate`**，从而报错。
-2. **Post-build**：仅当 **`scope == main`** 时执行 `postbuild`，以更新站点根 `index.html` / `404.html` / `_redirects`。
+2. **Post-build**：仅当 **`scope == main`** 时执行 `postbuild`，以更新站点根 `index.html` / `404.html`。
 3. **合并**(`scripts/deploy/merge_app_dist_to_deploy.sh`)：与此前一致（拉取 gh-pages、rsync 子目录、必要时更新根入口）。
 
 > **建议**：仓库从未发布过整站时，**第一次请使用 `all` 全量部署**，否则单应用合并时可能没有完整的其它子应用目录。
@@ -108,7 +107,7 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 | `packages/vite-build-utils/loadDeployEnv.mjs`     | 读取 `.env.deploy.local` 并生成 Vite `define`         |
 | `packages/vite-build-utils/logDeployTag.ts`       | 运行时打印 tag                                        |
 | `.lintstagedrc.mjs` / `.husky/pre-commit`         | 提交前 lint-staged；相关路径变更时同步 **deploy.yml** |
-| `scripts/postbuild.sh`                            | 全量/ main 单应用后的根入口与 `_redirects`            |
+| `scripts/postbuild.sh`                            | 全量/ main 单应用后的根入口与 `404.html`              |
 | `scripts/deploy/merge_app_dist_to_deploy.sh`      | 单应用部署时合并 gh-pages                             |
 | `package.json` → `build` / `postbuild`            | 全量构建与后处理入口                                  |
 
@@ -116,7 +115,3 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 
 - **`concurrency.group: pages-deploy`**：避免多次部署互相踩踏(`cancel-in-progress: false` 表示排队执行而非取消)。
 - **`permissions: contents: write`**：允许 `GITHUB_TOKEN` 推送 gh-pages(由 action 使用)。
-
-## 另见
-
-- [Netlify 部署说明](./netlify-deploy.md)：使用 Netlify 托管同一 `dist` 产物时的配置与注意点。

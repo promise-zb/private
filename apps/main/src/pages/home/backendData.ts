@@ -4,26 +4,29 @@ export const API_SERVER_PROD_URL = 'https://api-server.promise-zhangbo.workers.d
 export const API_SERVER_SPEC = 'api/api-server.yaml';
 
 export const BACKEND_INTRO = [
-  'Monorepo 后端位于 backend/，当前唯一服务为 api-server（Deno + Hono + PostgreSQL），契约由 api/api-server.yaml 描述，前端通过 @packages/openapi 生成的 OpenApiApiServer 调用。',
+  'Monorepo 后端在 backend/。api-server 提供业务接口（Deno + Hono + Neon），生产跑在 Cloudflare Workers；bot-server 负责企业微信定时通知。契约由 api/api-server.yaml 描述，前端通过 @packages/openapi 生成的 OpenApiApiServer 调用。',
   '无 DATABASE_URL 时 api-server 使用内存占位数据，便于本地无库开发；连库时在 backend/api-server/.env.local 配置连接串。SQL 控制台迁移脚本在 sql/console/，运行时不会自动建表。',
   'pnpm dev 仅启动 apps/* 微前端，api-server 需单独执行 pnpm --filter api-server dev 或 dev:db。',
 ] as const;
 
 export const BACKEND_DIR_TREE = `backend/
-└── api-server/                 # Deno Deploy App directory
-    ├── src/
-    │   ├── main.ts             # 入口 export { fetch }
-    │   ├── app.ts              # CORS、路由挂载
-    │   ├── core/               # env、db、http、validate、pagination
-    │   ├── blog/               # Blog 路由 + store
-    │   ├── stock/              # Stock 路由 + store + price
-    │   ├── visit/              # 访问次数 + IP + 城市
-    │   ├── admin/              # 登录校验与访客列表
-    │   └── system/             # /health 等
-    ├── sql/console/            # 在 Prisma / Deploy SQL 控制台手动执行的 DDL
-    ├── tools/                  # 本地调试（如 inspect-stock-table.ts）
-    ├── deno.json               # deno task dev / dev:db
-    └── .env.example            # 复制为 .env.local → DATABASE_URL`;
+├── api-server/                 # 业务接口，生产为 Cloudflare Workers
+│   ├── src/
+│   │   ├── main.ts             # 本地 Deno 入口
+│   │   ├── worker.ts           # Workers 入口（Hyperdrive → DATABASE_URL）
+│   │   ├── app.ts              # CORS、路由挂载
+│   │   ├── core/               # env、db、http、validate、pagination
+│   │   ├── blog/               # Blog 路由 + store
+│   │   ├── stock/              # Stock 路由 + store + price
+│   │   ├── visit/              # 访问次数 + IP + 城市
+│   │   ├── admin/              # 登录校验与访客列表
+│   │   └── system/             # /health 等
+│   ├── sql/console/            # 在 Neon SQL 编辑器手动执行的 DDL
+│   ├── tools/                  # 本地调试（如 inspect-stock-table.ts）
+│   ├── deno.json               # deno task dev / dev:db
+│   ├── wrangler.jsonc          # Workers 名称、Hyperdrive 绑定
+│   └── .env.example            # 复制为 .env.local → DATABASE_URL
+└── bot-server/                 # 企业微信定时通知，Cron Triggers`;
 
 export type BackendCommandRow = {
   where: string;
@@ -75,7 +78,7 @@ export const BACKEND_API_ROWS = [
 ] as const;
 
 export const BACKEND_ENV_ROWS = [
-  { name: 'DATABASE_URL', desc: 'PostgreSQL 连接串；Deploy 由平台注入' },
+  { name: 'DATABASE_URL', desc: 'PostgreSQL 连接串；本地写在 .env.local，生产由 Hyperdrive 注入' },
   { name: 'BLOG_TABLE', desc: '可选，默认 blogs' },
   { name: 'STOCK_TABLE', desc: '可选，默认 stock' },
   { name: 'VISIT_TOTAL_TABLE', desc: '可选，默认 visit_total；总数从 987 起' },

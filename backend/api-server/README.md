@@ -1,6 +1,6 @@
 # api-server
 
-Deno + TypeScript + [Hono](https://hono.dev/)，对接 PostgreSQL（Prisma Postgres / Deno Deploy）。OpenAPI：`api/api-server.yaml`。
+Deno + TypeScript + [Hono](https://hono.dev/)。本地用 Deno 启动；生产在 Cloudflare Workers，数据库是 Neon，经 Hyperdrive 连接。OpenAPI：`api/api-server.yaml`。
 
 ## 命令
 
@@ -26,14 +26,15 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 | 路径 | 说明 |
 |------|------|
-| `src/main.ts` | Deno / Deploy 入口 |
+| `src/main.ts` | 本地 Deno 入口 |
+| `src/worker.ts` | Cloudflare Workers 入口 |
 | `src/app.ts` | CORS、日志、挂载子路由 |
 | `src/core/` | `env` `db` `pagination` `http` `validate` |
 | `src/blog/` | `routes.ts` + `store.ts` |
 | `src/stock/` | `routes.ts` + `store.ts` + `price.ts`（公式与舍入） |
 | `src/visit/` | `routes.ts` + `store.ts` + `ip.ts`（访问次数与 IP） |
 | `src/system/` | `/`、`/health`、`/robots.txt` |
-| `sql/console/` | 在 Prisma / Deno Deploy **SQL 控制台**手动执行的迁移 |
+| `sql/console/` | 在 Neon **SQL 编辑器**手动执行的迁移 |
 | `tools/` | 本地辅助脚本 |
 
 ## API
@@ -63,7 +64,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 ### 访问统计表
 
-在 Prisma / Deno Deploy 的 **SQL 控制台**执行 `sql/console/create-visit-tables.sql`（整段一次）。运行时不会自动建表。
+在 Neon 的 **SQL 编辑器**执行 `sql/console/create-visit-tables.sql`（整段一次）。运行时不会自动建表。
 
 | 表 | 作用 |
 |----|------|
@@ -84,8 +85,9 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 - `BLOG_TABLE` / `STOCK_TABLE` / `VISIT_TOTAL_TABLE` / `VISIT_IP_TABLE` — 可选，覆盖默认表名
 - `CORS_ALLOWED_ORIGINS` — 额外允许的浏览器 Origin
 
-## Deno Deploy
+## Cloudflare Workers
 
-- **App directory**：`backend/api-server`
-- **Entry point**：`src/main.ts`
+- 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`）
+- 入口：`src/worker.ts`
 - 生产 URL：<https://api-server.promise-zhangbo.workers.dev>
+- 本地开发仍用上面的 `deno task`，不要卸 Deno

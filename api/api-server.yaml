@@ -5,9 +5,9 @@ info:
   description: api-server 接口文档（Blog、Stock、访问统计），适配 Swagger / OpenAPI。
 servers:
   - url: http://localhost:8000
-    description: 本地 Node.js 或 Deno 开发环境
-  - url: https://api-server.promisezhangbo.deno.net
-    description: Deno Deploy 生产环境
+    description: 本地 Deno 开发环境
+  - url: https://api-server.promise-zhangbo.workers.dev
+    description: Cloudflare Workers 生产环境
 paths:
   /getBlogList:
     get:

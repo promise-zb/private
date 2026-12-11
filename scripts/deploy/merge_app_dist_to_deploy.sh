@@ -38,9 +38,7 @@ rsync -a --delete "dist/$APP/" "$SITE/$APP/"
 if [[ "$APP" == "main" ]]; then
   cp -f "dist/$APP/index.html" "$SITE/index.html"
   cp -f "dist/$APP/index.html" "$SITE/404.html"
-  if [[ -f "dist/_redirects" ]]; then
-    cp -f "dist/_redirects" "$SITE/_redirects"
-  fi
+  rm -f "$SITE/_redirects"
   echo "✅ 已用 main 更新站点根 index / 404"
 fi
 

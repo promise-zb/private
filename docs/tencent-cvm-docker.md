@@ -3,7 +3,7 @@
 本文把本仓库 **整站静态资源**（`dist/`，含 qiankun 主应用 + 子应用）打成镜像，推到 **腾讯云容器镜像服务（TCR）**，在 **CVM / 轻量应用服务器** 上 `docker run`。  
 概念见 [Docker 从 0 到 1](../other/docker-from-0-to-1/)；集群编排见 [k3s](../other/k3s-from-0-to-1/) / [Kubernetes](../other/kubernetes-from-0-to-1/)。
 
-当前线上默认仍是 [GitHub Pages](./github-pages-deploy.md) / [Netlify](./netlify-deploy.md)（直接发布 `dist/`）。本条路径等价于：**同一份 `dist/`，换成 nginx 容器跑在你自己的机器上。**
+当前线上前端是 Cloudflare Workers（根目录 `wrangler.jsonc`，发布 `dist/`）。本条路径是同一份静态产物的自建机器方案。
 
 ## 和现有 `Dockerfile` 的差别
 
@@ -86,7 +86,7 @@ docker push "${NS}:${SHA}"
 docker push "${NS}:prod"
 ```
 
-`Dockerfile.cvm` 内是 `pnpm run build` + `pnpm run postbuild`，与 Netlify / 全量 Pages 产物布局相同。构建要能访问 npm（corepack 拉 pnpm）。单应用 **`pnpm --filter <app> build`** 不够：不会跑 workspace 的 `^generate`（OpenAPI），也不生成根 `index.html`。
+`Dockerfile.cvm` 内是 `pnpm run build` + `pnpm run postbuild`，产物布局与 Workers 静态资源相同。构建要能访问 npm（corepack 拉 pnpm）。单应用 **`pnpm --filter <app> build`** 不够：不会跑 workspace 的 `^generate`（OpenAPI），也不生成根 `index.html`。
 
 可选：把构建丢到 GitHub Actions，Secret 里放 TCR 密码，`docker/login-action` 后 buildx push。机器只 `pull` + `run`。
 
@@ -108,7 +108,7 @@ docker run -d \
 
 **必须** `-e PORT=80`：镜像沿用 `nginx.conf.template`，启动时 `envsubst` 写 `listen`。不设 `PORT` 时 nginx 配置是坏的。
 
-浏览器访问 `http://<公网IP>`。根路径是 postbuild 的 `dist/index.html`（主应用）；`/login/`、`/agent/` 等为子应用静态目录。未命中的路径 `try_files` 回 `/index.html`，行为接近 Pages/Netlify 的 SPA fallback。
+浏览器访问 `http://<公网IP>`。根路径是 postbuild 的 `dist/index.html`（主应用）；`/login/`、`/agent/` 等为子应用静态目录。未命中的路径 `try_files` 回 `/index.html`，和 Workers 的单页回退一样。
 
 用 Compose 也可以（机器上 `docker compose`，Compose **V2**）：
 
@@ -156,5 +156,5 @@ docker run -d --name web --restart unless-stopped -e PORT=80 -p 80:80 "${NS}:${�
 ## 9. 什么时候不要停在「一台机 + docker run」
 
 - 要滚动更新、多副本、证书自动进集群：同一镜像改上 **k3s** 或腾讯云 **TKE**，见 [k3s](../other/k3s-from-0-to-1/03-this-repo.md)。
-- 只要静态托管、不想管机器：继续 Pages / Netlify。
+- 只要静态托管、不想管机器：继续用 Cloudflare Workers。
 - 不要在 CVM 上装 Node 再 `pnpm build` 当生产（机器变构建机、产物不进镜像，回滚困难）。构建在本机或 CI，机器只跑 nginx 容器。

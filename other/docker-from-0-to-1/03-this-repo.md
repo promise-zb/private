@@ -27,7 +27,7 @@ docker build --build-arg APP=main -t private-main:dev .
 
 ## 3.4 腾讯云机器（整站）
 
-qiankun 生产 `base` 是 `/main/`、`/login/` 等，发布物是整棵 `dist/`（与 Pages / Netlify 相同）。根 `Dockerfile` 只拷 `dist/${APP}` 到站点根，**不能**当整站镜像。
+qiankun 生产 `base` 是 `/main/`、`/login/` 等，发布物是整棵 `dist/`（与 Workers 静态资源相同）。根 `Dockerfile` 只拷 `dist/${APP}` 到站点根，**不能**当整站镜像。
 
 整站用 [`Dockerfile.cvm`](../../Dockerfile.cvm)：`pnpm run build` + `postbuild`，拷贝 `/repo/dist`。推 TCR、CVM 上 `-e PORT=80 -p 80:80` 的步骤见 **[docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)**。
 

@@ -1,5 +1,5 @@
 # 腾讯云 CVM / 轻量：整站静态镜像（qiankun dist/）
-# 与根目录 Dockerfile 不同：全量 build + postbuild，拷贝整棵 dist，对齐 Pages/Netlify 的 /main/ /login/ …
+# 与根目录 Dockerfile 不同：全量 build + postbuild，拷贝整棵 dist，保留 /main/ /login/ 等前缀。
 # 用法：docker build -f Dockerfile.cvm -t <tcr>/web:<tag> .
 # 运行：docker run --rm -e PORT=80 -p 80:80 <image>
 
@@ -20,7 +20,7 @@ COPY scripts ./scripts
 
 RUN pnpm install --frozen-lockfile
 
-# 与 Netlify / 全量 GitHub Pages 同一条路径
+# 与线上 Workers 静态资源同一条构建路径
 ENV NODE_ENV=production
 RUN pnpm run build && pnpm run postbuild
 

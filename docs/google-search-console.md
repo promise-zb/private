@@ -2,17 +2,17 @@
 
 ## 重要说明：DNS 不在本仓库里配置
 
-`google-site-verification=...` 属于 **DNS TXT 记录**，只能在 **域名 DNS 服务商** 后台添加（注册商、Cloudflare、Netlify DNS、阿里云 DNS 等）。**本 Git 仓库没有 DNS 区域文件**，提交代码无法完成 DNS 验证。
+`google-site-verification=...` 属于 **DNS TXT 记录**，只能在 **域名 DNS 服务商** 后台添加（注册商、Cloudflare、阿里云 DNS 等）。**本 Git 仓库没有 DNS 区域文件**，提交代码无法完成 DNS 验证。
 
-当前线上站点主要为：
+当前站点：
 
 | 地址 | DNS 归属 | 能否在本项目里加 TXT |
 | --- | --- | --- |
+| `https://private.promise-zhangbo.workers.dev/` | Cloudflare | ❌ 用户无法改 `*.workers.dev` 的 DNS |
 | `https://promisezhangbo.github.io/` | GitHub | ❌ 用户无法改 `*.github.io` 的 DNS |
-| `https://promise-zhangbo.netlify.app/` | Netlify | ❌ 用户无法改 `*.netlify.app` 的 DNS |
 | **自备自定义域名**（如 `example.com`） | 你绑定的服务商 | ✅ 在对应面板加 TXT |
 
-对 **github.io / netlify.app 子域名**，Search Console 请改用 **HTML 标记** 或 **HTML 文件** 验证（见下节），不要用 DNS 方式。
+对 **workers.dev / github.io 子域名**，Search Console 请改用 **HTML 标记** 或 **HTML 文件** 验证（见下节），不要用 DNS 方式。
 
 ## 推荐：HTML 标记（已写入主应用）
 
@@ -32,8 +32,8 @@
 
 **操作步骤：**
 
-1. 合并并部署（GitHub Pages `scope=all` 或 Netlify 全量构建）。
-2. 浏览器打开 `https://promisezhangbo.github.io/`（或你的自定义域名根路径），查看网页源代码，确认存在上述 `meta`。
+1. 部署前端到 Cloudflare Workers（或 GitHub Pages 全量构建）。
+2. 浏览器打开 `https://private.promise-zhangbo.workers.dev/`（或你的自定义域名根路径），查看网页源代码，确认存在上述 `meta`。
 3. Search Console → 验证 → 选择 **HTML 标记** → 确认。
 
 ## 若你验证的是自定义域名（DNS 方式）
@@ -48,12 +48,6 @@
 | TTL | 默认（如 3600）即可 |
 
 每个 Search Console 资源对应 **一条** TXT；若两个域名/资源各有一条验证码，需在 DNS 里添加 **两条** TXT（或一条资源验证通过后删除未用的 TXT）。
-
-### Netlify 托管的自定义域名
-
-1. Netlify → 站点 → **Domain management** → **DNS**（或使用 Netlify DNS 的域名）。
-2. **Add new record** → Type: **TXT** → Name: `@` → Value: 上表完整字符串。
-3. 等待解析生效（几分钟到 48 小时），再在 Search Console 点验证。
 
 ### GitHub Pages 自定义域名
 
@@ -73,4 +67,3 @@
 
 - [SEO 说明](./seo.md)
 - [GitHub Pages 部署](./github-pages-deploy.md)
-- [Netlify 部署](./netlify-deploy.md)

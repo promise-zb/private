@@ -11,7 +11,7 @@ declare namespace Deno {
     handler: (request: Request) => Response | Promise<Response>,
     options?: { port?: number; hostname?: string },
   ): { shutdown(): Promise<void> };
-  /** 注册 cron 定时任务；Deno Deploy 平台亦支持。 */
+  /** 本地定时任务。生产由 Cloudflare Cron Triggers 调用 worker 的 scheduled。 */
   function cron(
     name: string,
     schedule: string,

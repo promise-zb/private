@@ -19,6 +19,7 @@
 | 任务调度 / 缓存   | Turborepo（`turbo.json`）                                                        |
 | 构建与开发        | Vite（apps 里 `vite`）、TypeScript、React 19                                     |
 | 微前端            | qiankun、`vite-plugin-qiankun`（子应用）                                         |
+| 线上              | Cloudflare Workers（前端、接口、定时机器人）+ Neon                               |
 | 接口类型 / SDK    | `@packages/openapi`：`openapi-axios-sdk`（`openapi-gen`）从 `api/*.yaml` → `packages/openapi/gen/**`    |
 | 静态检查          | Oxlint（各 app 自己的 `lint` 脚本）                                              |
 | 格式化            | Oxfmt（根 `pnpm format`）                                                        |
@@ -114,7 +115,7 @@ pnpm micro-app:remove
 | `pnpm generate`   | 仅执行 `@packages/openapi#generate`（OpenAPI 生成）                                       |
 | `pnpm typecheck`  | apps + `@packages/openapi` 的类型检查（Turbo 调度）                                       |
 | `pnpm build`      | 构建 apps（Turbo 调度），并清理/写入根 `dist/`                                            |
-| `pnpm postbuild`  | 复制主应用 `index.html` 为根 `index.html` / `404.html`，生成 `_redirects`（适配静态托管） |
+| `pnpm postbuild`  | 复制主应用 `index.html` 为根 `index.html` / `404.html`（Workers 用 SPA 回退，不写 `_redirects`） |
 | `pnpm lint`       | 所有子应用并行执行各自的 `lint`（当前为 `oxlint --fix`）                                  |
 | `pnpm lint:style` | 对仓库内 `css`/`scss` 执行 Stylelint 并尝试修复                                           |
 | `pnpm format`     | 根目录执行 `oxfmt`（对齐仓库统一格式）                                                    |

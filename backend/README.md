@@ -2,8 +2,8 @@
 
 | 项目 | 职责 | 文档 |
 |------|------|------|
-| `api-server` | Hono + PostgreSQL | [api-server/README.md](./api-server/README.md) |
-| `bot-server` | 定时通知 / 机器人 | [bot-server/README.md](./bot-server/README.md) |
+| `api-server` | Hono + Neon，生产在 Workers | [api-server/README.md](./api-server/README.md) |
+| `bot-server` | 企业微信定时通知，生产在 Workers | [bot-server/README.md](./bot-server/README.md) |
 
 ```text
 backend/bot-server/src/

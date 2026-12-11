@@ -13,7 +13,7 @@
 11. 单元测试
 12. 公共types抽包 ✅
 13. 后端接口类型生成 ✅
-14. 部署到github、netlify （现在是整体部署） ✅
+14. 部署到 Cloudflare Workers（前端、接口、定时机器人） ✅
 15. 样式优化，可以使用less或sass 【scss】 ✅
 16. 所有模块内容调整
     - main
