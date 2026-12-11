@@ -82,7 +82,7 @@ const label =
 什么时候不要两个都开：
 
 - 根 devDependencies 没有 prettier。不要再装一个，让保存时写两遍。
-- ESLint 若还开着 `indent`、`quotes`、`semi`，用 `eslint-config-prettier` 关掉。本仓库应用检查是 Oxlint，不要在 `.oxlintrc.json` 里再加一套引号和分号。配置里已有的 `eol-last` 和「文件末尾换行」重叠，排版仍以这份 Oxfmt 为准。
+- ESLint 若还开着 `indent`、`quotes`、`semi`，用 `eslint-config-prettier` 关掉。本仓库应用检查是 Oxlint，不要在 `.oxlintrc.json` 里再加一套引号和分号。`.oxlintrc.json` 里虽然写了 `eol-last`，当前 Oxlint 并不会因为少了末尾换行而失败，换行仍以这份 Oxfmt 为准。
 - CSS 继续 `pnpm lint:style`。Oxfmt 不代替 Stylelint。
 - Cursor / VS Code 只指定一个 defaultFormatter。本仓库用 Oxfmt 扩展或把默认格式化器指到 Oxfmt。Prettier 扩展 `esbenp.prettier-vscode` 不要同时 format on save。
 
@@ -113,6 +113,10 @@ const label =
 ```
 
 普通 JS 不必抄这段。没有 JSON5 时，用不上也没关系。
+
+`overrides` 只改命中的文件。`*.json5` 以外仍用上面的 `semi`、`singleQuote`、`printWidth`。想确认某文件吃到哪一组，改一处引号再跑 `pnpm format`，看只有 JSON5 的字符串变成单引号即可。
+
+普通 `.json` 仍是双引号。JSON 语法要求双引号，`singleQuote` 作用在 JS 和 TS 上，不会把 `.json` 收成单引号。
 
 忽略还有两条路。配置里的 `ignorePatterns` 已经写了 `/dist`。没有另外指定忽略文件时，oxfmt 还会读当前目录的 `.gitignore` 和 `.prettierignore`。锁文件、依赖目录因此通常不会被重排。要临时看某个路径，再加 `--ignore-path`。
 

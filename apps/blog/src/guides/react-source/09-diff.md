@@ -129,7 +129,7 @@ Fiber 上 current 是屏幕那排 `li`，WIP 是这次算出来的那排。`stat
 
 现在记不住 `lastPlacedIndex` 的左右规则，也能写页面。列表给稳定 `key`，同一位置不要无故更换 `type`。移动和插入的具体标记，等页面上出现「不该卸载的状态被卸了」再回来查。
 
-读源码时文件只有一个：`packages/react-reconciler/src/ReactChildFiber.js`。单节点搜 `reconcileSingleElement`，多节点搜 `reconcileChildrenArray`。mount 和 update 的差别搜 `shouldTrackSideEffects`。
+首屏那一次插入发生在根上。子节点在 complete 阶段已经在内存里拼成离屏 DOM，commit 只把这棵子树挂进容器一次。所以打开页面时，不会看见每个 `li` 各自插入一次。
 
 ## 看完你应该能
 

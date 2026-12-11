@@ -71,7 +71,7 @@ debugger;
 
 `plugins` 一旦写出来，就替换默认插件列表，空数组表示不用那一批内置插件。命令行帮助里，typescript、unicorn、oxc 默认是开的；写成 `[]` 之后按这份空列表来。核心 correctness 还在，所以你仍看得到未使用变量。要 hooks，把 `"react"` 放进数组。React 插件默认关闭，打开后是 `exhaustive-deps` 的一个子集，和 `eslint-plugin-react-hooks` 不是逐条相同。1.x 字段还在变，以当前版本文档为准。规则表在 [oxc linter rules](https://oxc.rs/docs/guide/usage/linter/rules.html)。从 ESLint 迁过来时，先保持 correctness，再按红了的规则名一条条对。
 
-`categories` 空对象表示不在这里改整组开关。帮助里的组有 correctness、suspicious、pedantic、perf、style、restriction、nursery。`style` 偏写法，容易和格式化重叠。本仓库没有把 `style` 打开。`eol-last` 写在 `rules` 里，管的是文件末尾有没有换行，和 Oxfmt 的换行重叠。引号、分号、缩进不要再加进 `rules`。每天终端里稳定出现的是 `no-console` 和 `no-unused-vars` 这类警告。排版以 `pnpm format` 为准。
+`categories` 空对象表示不在这里改整组开关。帮助里的组有 correctness、suspicious、pedantic、perf、style、restriction、nursery。`style` 偏写法，容易和格式化重叠。本仓库没有把 `style` 打开。`eol-last` 和 `no-empty-sequence` 写在 `rules` 里，当前这版 Oxlint 不会按这两个名字报错：文件末尾没有换行时命令仍是 0；`foo, bar;` 报的是 `no-unused-expressions` 警告，不是 `no-empty-sequence` 错误。换行、引号、分号、缩进交给 `pnpm format`。每天终端里稳定出现的是 `no-console` 和 `no-unused-vars` 这类警告。
 
 TypeScript 走 Oxc 的解析，不必再装 `@typescript-eslint/parser`。按类型信息的规则仍可能弱于 `typescript-eslint` 的 type-checked。本仓库这份文件没有开类型检查。
 
@@ -93,7 +93,7 @@ TypeScript 走 Oxc 的解析，不必再装 `@typescript-eslint/parser`。按类
 pnpm exec oxlint --print-config -c .oxlintrc.json src
 ```
 
-在对应的 app 目录执行。输出很长时，先找 `no-console` 和 `no-unused-vars`。打印结果里的名字可能不带 `eslint/` 前缀，和源文件里的 `eslint/no-unused-vars` 是同一条。`eol-last`、`no-empty-sequence` 写在源配置里，以打印出来的生效规则为准。看懂仓库即可，不必把每一条都改掉。
+在对应的 app 目录执行。输出很长时，先找 `no-console` 和 `no-unused-vars`。打印结果里的名字可能不带 `eslint/` 前缀，和源文件里的 `eslint/no-unused-vars` 是同一条。配置里的 `eol-last`、`no-empty-sequence` 如果打印结果里没有，就说明这条名字当前没生效，不要靠它们做门禁。看懂仓库即可，不必把每一条都改掉。
 
 `eqeqeq` 这类名字和 ESLint 相同。设成 `error` 之后，出现 `==` 会让 `pnpm lint` 失败。设成 `warn` 则只提示。本仓库点名的 `no-console` 和未使用变量是 warn，所以只有它们时，门禁仍然通过。
 

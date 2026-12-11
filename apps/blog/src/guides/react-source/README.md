@@ -1,4 +1,4 @@
-# React 源码从 0 到 1
+# React 源码
 
 这不是用法教程。用法在 [reactjs](../reactjs/README.md)。你已经会写组件。这套笔记只回答：你写下的 JSX、`setState`、列表，在源码里被哪一段接住。
 

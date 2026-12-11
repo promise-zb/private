@@ -87,6 +87,10 @@ const label =
 
 什么时候不要两个都开：本仓库根脚本 `pnpm format` 就是 oxfmt，根 devDependencies 里没有 prettier。`.oxfmtrc.json` 的键就是上面这几项，另外还有 `proseWrap: "never"` 和 `ignorePatterns`。再装 Prettier，保存时就会有两个格式化器抢同一份文件。
 
+`printWidth` 用 120 是本仓库的选择，不是 Prettier 的默认 80。已经按 120 排过的仓库，不要再改回 80，否则大量换行会进 diff，逻辑却一点没变。先把分号和引号锁住，行宽维持 120。
+
+改完配置再对 `src` 跑一次 `--write`，确认 diff 里只剩排版。
+
 ## 高级
 
 不参与格式化的路径写在 `.prettierignore`，一行一个路径。构建目录 `dist`、锁文件 `pnpm-lock.yaml` 都适合放进去。`#` 开头是注释。这个文件和 ESLint 的 `ignores` 各管各的：格式化跳过 `dist`，检查仍然扫 `src`。
