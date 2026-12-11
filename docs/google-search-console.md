@@ -8,7 +8,7 @@
 
 | 地址 | DNS 归属 | 能否在本项目里加 TXT |
 | --- | --- | --- |
-| `https://private.promise-zhangbo.workers.dev/` | Cloudflare | ❌ 用户无法改 `*.workers.dev` 的 DNS |
+| `https://private.promise-zhangbo-3ce.workers.dev/` | Cloudflare | ❌ 用户无法改 `*.workers.dev` 的 DNS |
 | `https://promisezhangbo.github.io/` | GitHub | ❌ 用户无法改 `*.github.io` 的 DNS |
 | **自备自定义域名**（如 `example.com`） | 你绑定的服务商 | ✅ 在对应面板加 TXT |
 
@@ -33,7 +33,7 @@
 **操作步骤：**
 
 1. 部署前端到 Cloudflare Workers（或 GitHub Pages 全量构建）。
-2. 浏览器打开 `https://private.promise-zhangbo.workers.dev/`（或你的自定义域名根路径），查看网页源代码，确认存在上述 `meta`。
+2. 浏览器打开 `https://private.promise-zhangbo-3ce.workers.dev/`（或你的自定义域名根路径），查看网页源代码，确认存在上述 `meta`。
 3. Search Console → 验证 → 选择 **HTML 标记** → 确认。
 
 ## 若你验证的是自定义域名（DNS 方式）

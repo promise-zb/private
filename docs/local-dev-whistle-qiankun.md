@@ -15,7 +15,7 @@
 ## 架构示意
 
 ```text
-浏览器  https://private.promise-zhangbo.workers.dev/agent/home
+浏览器  https://private.promise-zhangbo-3ce.workers.dev/agent/home
     │
     ▼ Whistle（整条 host 指到 9000）
     │
@@ -55,7 +55,7 @@
 目标统一为 **主应用** `9000`。`qiankun.ts` 在 `*.workers.dev` 和 `*.github.io` 上会用当前源拉子应用：
 
 ```text
-private.promise-zhangbo.workers.dev/ http://127.0.0.1:9000/
+private.promise-zhangbo-3ce.workers.dev/ http://127.0.0.1:9000/
 ```
 
 - 使用 **`http://127.0.0.1`** 而非 `localhost`，避免本机解析或 IPv6 差异。
@@ -67,7 +67,7 @@ private.promise-zhangbo.workers.dev/ http://127.0.0.1:9000/
 实现文件：**`apps/main/src/utils/qiankun.ts`**。
 
 - **非开发构建**：entry 为各子应用生产路径（如 `/agent/`），由部署平台提供静态资源。
-- **开发 + 浏览器 host 为 `*.workers.dev` 或 `*.github.io`**：`entry = origin + prodBase`（例如 `https://private.promise-zhangbo.workers.dev/agent/`），请求经 Whistle → 主应用 → proxy → 子应用，**与子应用 `base` 一致**。
+- **开发 + 浏览器 host 为 `*.workers.dev` 或 `*.github.io`**：`entry = origin + prodBase`（例如 `https://private.promise-zhangbo-3ce.workers.dev/agent/`），请求经 Whistle → 主应用 → proxy → 子应用，**与子应用 `base` 一致**。
 - **开发 + 本地直接访问**：entry 为 `http://127.0.0.1:<port><prodBase>`，便于只起子应用时直连调试。
 
 **协议说明**：子应用资源 URL 必须使用 **`http://` 显式协议**。若使用 `//127.0.0.1:9002/...`，在 **HTTPS** 页面下会变成 `https://127.0.0.1:...`，本地 Vite 通常为 HTTP，易出现 **`ERR_SSL_PROTOCOL_ERROR`**。
@@ -76,7 +76,7 @@ private.promise-zhangbo.workers.dev/ http://127.0.0.1:9000/
 
 1. 启动 Whistle 并启用上述规则（或临时 Rules 中粘贴）。
 2. 在仓库根执行 `pnpm dev`，至少勾选 **`main`** 以及本次要调试的子应用（否则对应路径代理会连不上）。
-3. 浏览器访问：`https://private.promise-zhangbo.workers.dev/` 及子路径（如 `/agent/home`），按需在 Whistle 中信任本地证书（若工具提示）。
+3. 浏览器访问：`https://private.promise-zhangbo-3ce.workers.dev/` 及子路径（如 `/agent/home`），按需在 Whistle 中信任本地证书（若工具提示）。
 
 ## 仅调试单个子应用（不经主应用）
 

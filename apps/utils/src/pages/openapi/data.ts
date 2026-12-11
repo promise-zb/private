@@ -109,7 +109,7 @@ export const OPENAPI_CONSUMERS = [
   { path: 'apps/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
 ] as const;
 export const FACTORY_NAME = 'OpenApiApiServer';
-export const PROD_BASE = 'https://api-server.promise-zhangbo.workers.dev';
+export const PROD_BASE = 'https://api-server.promise-zhangbo-3ce.workers.dev';
 
 export const WORKFLOW_STEPS = [
   {

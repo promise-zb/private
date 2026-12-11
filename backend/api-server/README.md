@@ -46,7 +46,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
 | Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
 
-前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zhangbo.workers.dev`）。
+前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zhangbo-3ce.workers.dev`）。
 
 ### stock 表字段
 
@@ -89,5 +89,5 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 - 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`）
 - 入口：`src/worker.ts`
-- 生产 URL：<https://api-server.promise-zhangbo.workers.dev>
+- 生产 URL：<https://api-server.promise-zhangbo-3ce.workers.dev>
 - 本地开发仍用上面的 `deno task`，不要卸 Deno

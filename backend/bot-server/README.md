@@ -62,5 +62,5 @@ curl -X POST http://localhost:8787/wecom/on-work
 
 - 配置：`wrangler.jsonc`（Cron：`30 0 * * *`、`30 10 * * *`，UTC）
 - 入口：`src/worker.ts`；本地定时仍走 `src/main.ts` 里的 `Deno.cron`
-- 生产 URL：<https://bot-server.promise-zhangbo.workers.dev>
+- 生产 URL：<https://bot-server.promise-zhangbo-3ce.workers.dev>
 - Secret：两个 webhook，以及可选的 `BOT_TRIGGER_TOKEN`

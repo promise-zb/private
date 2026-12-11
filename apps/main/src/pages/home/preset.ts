@@ -93,5 +93,5 @@ export const ARCHITECTURE = {
   styling:
     '跨应用复用 `@packages/style-config`(Sass 变量与 mixin),语义色板以 CSS 变量挂在 `:root` / `html[data-theme]`，与主应用 `ThemeRoot` + Ant Design `algorithm` 同步切换浅/暗色，保证顶栏与子应用壳层观感一致。',
   backend:
-    '接口在 Cloudflare Workers 上（https://api-server.promise-zhangbo.workers.dev），数据库是 Neon，经 Hyperdrive 连接。子应用通过 `VITE_API_SERVER_BASE` 指向该地址；契约见 `api/api-server.yaml`，与 `@packages/openapi` 生成类型一致。本地仍用 Deno：`pnpm dev` 不启动后端，需另开终端 `pnpm --filter api-server dev:db`。',
+    '接口在 Cloudflare Workers 上（https://api-server.promise-zhangbo-3ce.workers.dev），数据库是 Neon，经 Hyperdrive 连接。子应用通过 `VITE_API_SERVER_BASE` 指向该地址；契约见 `api/api-server.yaml`，与 `@packages/openapi` 生成类型一致。本地仍用 Deno：`pnpm dev` 不启动后端，需另开终端 `pnpm --filter api-server dev:db`。',
 } as const;
