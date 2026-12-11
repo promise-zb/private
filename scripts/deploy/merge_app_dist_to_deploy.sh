@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 将「仅构建好的某一个子应用」合并进即将发布的站点目录：
-# 1) 从 origin/gh-pages 解压到临时目录(保留其它子应用与根目录文件)
+# 1) 从 promise-zb.github.io 的 gh-pages 解压到临时目录(保留其它子应用与根目录文件)
 # 2) 用本次 dist/<app> 覆盖对应子目录
 # 3) 若构建的是 main，同步更新站点根 index.html / 404.html(与 postbuild 行为一致)
 # <app> 须为 apps/<app>/package.json 存在的目录名(新增子应用无需改本脚本)

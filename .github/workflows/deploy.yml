@@ -1,4 +1,6 @@
-# 部署到 GitHub Pages（推送到 main 自动跑，或手动 Run workflow）
+# 部署 GitHub Pages。private 仓库本身不能发布 https://promise-zb.github.io/ 。
+# 推送到 main（或手动 Run workflow）时，只把 dist/ 发到 promise-zb/promise-zb.github.io 的 gh-pages。
+# 需要 Secret：GH_PAGES_TOKEN（能写那个仓库）。Cloudflare 由 cloudflare.yml 单独部署。
 # - push：Actions 列表标题为本次提交的 commit message（见 run-name）。
 # - all：与本地 pnpm run build + postbuild 一致，构建全部 apps/*。
 # - 其它选项：单应用部署须走 Turbo（pnpm exec turbo run build --filter=<scope>），以执行 workspace 依赖的 ^generate（如 @packages/openapi）；勿用 pnpm --filter <app> build。

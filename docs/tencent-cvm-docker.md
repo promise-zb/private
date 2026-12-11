@@ -3,7 +3,7 @@
 本文把本仓库 **整站静态资源**（`dist/`，含 qiankun 主应用 + 子应用）打成镜像，推到 **腾讯云容器镜像服务（TCR）**，在 **CVM / 轻量应用服务器** 上 `docker run`。  
 概念见 [Docker 从 0 到 1](../other/docker-from-0-to-1/)；集群编排见 [k3s](../other/k3s-from-0-to-1/) / [Kubernetes](../other/kubernetes-from-0-to-1/)。
 
-当前线上前端是 Cloudflare Workers（根目录 `wrangler.jsonc`，发布 `dist/`）。本条路径是同一份静态产物的自建机器方案。
+当前线上前端有两处，用的是同一份 `dist/`：Cloudflare Workers（https://private.promise-zhangbo-3ce.workers.dev）和 GitHub Pages（https://promise-zb.github.io，静态文件在 `promise-zb.github.io` 的 `gh-pages`）。本条路径是再把这份产物放到自己的机器上。
 
 ## 和现有 `Dockerfile` 的差别
 

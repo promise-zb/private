@@ -17,7 +17,7 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [github-pages-deploy.md](./github-pages-deploy.md) | 可选：GitHub Pages 手动部署 |
+| [github-pages-deploy.md](./github-pages-deploy.md) | 把 `dist/` 发到 `promise-zb.github.io`，站点为 https://promise-zb.github.io/ |
 | [tencent-cvm-docker.md](./tencent-cvm-docker.md) | 可选：整站 Docker 镜像 → 腾讯云 CVM / 轻量 |
 | 根目录 `wrangler.jsonc` | 当前线上前端：Cloudflare Workers 静态资源 |
 

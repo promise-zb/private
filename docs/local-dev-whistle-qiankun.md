@@ -56,6 +56,7 @@
 
 ```text
 private.promise-zhangbo-3ce.workers.dev/ http://127.0.0.1:9000/
+promise-zb.github.io/ http://127.0.0.1:9000/
 ```
 
 - 使用 **`http://127.0.0.1`** 而非 `localhost`，避免本机解析或 IPv6 差异。
@@ -113,7 +114,7 @@ private.promise-zhangbo-3ce.workers.dev/ http://127.0.0.1:9000/
 | 各 `apps/<子应用>/vite.config.ts`     | `base`、`server.port`、qiankun 插件名                 |
 | `scripts/dev.mjs`                     | 交互式选择要启动的 app                                |
 
-线上前端由根目录 `wrangler.jsonc` 发布到 Cloudflare Workers。GitHub Pages 的可选流程见 [github-pages-deploy.md](./github-pages-deploy.md)。
+推送到 `main` 后，Cloudflare 站点是 `https://private.promise-zhangbo-3ce.workers.dev`，GitHub Pages 站点是 `https://promise-zb.github.io`。Pages 的发布方式见 [github-pages-deploy.md](./github-pages-deploy.md)。
 
 ## 相关文档
 

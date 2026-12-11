@@ -99,7 +99,7 @@ pnpm micro-app:remove
 ├── dist/                      # 构建输出（根脚本 build + postbuild）
 ├── scripts/                   # 部署辅助脚本等
 ├── docs/                      # 文档
-├── .github/workflows/         # CI（如 GitHub Pages 手动部署）
+├── .github/workflows/         # CI：Cloudflare 部署，以及把 dist 发到 GitHub Pages
 ├── .husky/                    # Git hooks
 ├── .vscode/                   # 推荐扩展与编辑器默认格式化等
 ├── stylelint.config.mjs       # 根 Stylelint 入口
@@ -117,7 +117,7 @@ pnpm micro-app:remove
 | `pnpm build`      | 构建 apps（Turbo 调度），并清理/写入根 `dist/`                                            |
 | `pnpm postbuild`  | 复制主应用 `index.html` 为根 `index.html` / `404.html`（Workers 用 SPA 回退，不写 `_redirects`） |
 | `pnpm deploy:cf`  | 本机部署前端、接口、机器人。只发一个时加 `front`、`api` 或 `bot`                 |
-| 推送到 `main`     | GitHub Actions「Cloudflare 部署」会发同一套服务，需仓库 Secret `CLOUDFLARE_API_TOKEN` |
+| 推送到 `main`     | 「Cloudflare 部署」发前端、接口、机器人（Secret `CLOUDFLARE_API_TOKEN`）；「GitHub 部署」只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`（Secret `GH_PAGES_TOKEN`） |
 | `pnpm lint`       | 所有子应用并行执行各自的 `lint`（当前为 `oxlint --fix`）                                  |
 | `pnpm lint:style` | 对仓库内 `css`/`scss` 执行 Stylelint 并尝试修复                                           |
 | `pnpm format`     | 根目录执行 `oxfmt`（对齐仓库统一格式）                                                    |
@@ -146,7 +146,7 @@ pnpm micro-app:remove
 
 ## 部署（GitHub Pages）
 
-`.github/workflows/deploy.yml` 提供**手动触发**的部署流程：
+`.github/workflows/deploy.yml` 在推送到 `main` 时自动跑，也可以手动触发：
 
 - **all**：等同本地 `pnpm build` + `pnpm postbuild`，只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`
 - **单个子应用**：下拉选项由 `apps/*` 同步至 `deploy.yml`（只覆盖对应目录，其它目录从 `promise-zb.github.io` 的 `gh-pages` 合并）

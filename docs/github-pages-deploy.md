@@ -1,10 +1,13 @@
 # GitHub Pages 部署说明
 
-本文描述本仓库通过 **GitHub Actions** 将微前端整站发布到 **GitHub Pages** 的完整流程、相关脚本与常见注意点。
+本文描述 `private` 仓库如何把静态产物发到 GitHub Pages。线上地址是 **https://promise-zb.github.io/** 。这个地址只能由仓库 `promise-zb/promise-zb.github.io` 提供，`private` 自己的 Pages 做不到。
+
+推送到 `main` 时，`.github/workflows/deploy.yml` 构建 `dist/`，再把它推到 `promise-zb.github.io` 的 `gh-pages` 分支。源码留在 `private`。Cloudflare 由 `.github/workflows/cloudflare.yml` 另外部署。
 
 ## 前置条件
 
-- 仓库 **Settings → Pages**：Source 指向 **GitHub Actions**(或由 `peaceiris/actions-gh-pages` 写入的 `gh-pages` 分支，与当前工作流配置一致即可)。
+- `promise-zb.github.io` 的 Pages 发布分支是 **`gh-pages`**。
+- `private` 仓库 Actions Secret **`GH_PAGES_TOKEN`** 能写 `promise-zb/promise-zb.github.io`。当前仓库的 `GITHUB_TOKEN` 不能推到另一个仓库。
 - 工作流文件位于默认分支时，才能在 **Actions** 里看到 **Run workflow** 手动触发入口。
 - 本地与 CI 均使用 **pnpm**(版本与工作流中 `pnpm/action-setup` 保持一致，当前为 `10.13.1`)。
 
@@ -33,7 +36,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 
 | 顺序 | 步骤 | 说明 |
 | --- | --- | --- |
-| 1 | Checkout | 拉取指定 `branch`，`fetch-depth: 0` 便于读取 `gh-pages` 历史。 |
+| 1 | Checkout | 拉取指定 `branch`。单应用合并时再去拉 `promise-zb.github.io` 的 `gh-pages`。 |
 | 2 | Setup pnpm / Node | 安装 pnpm 与 Node 20，并启用 pnpm 缓存。 |
 | 3 | Install | `pnpm install`(当前为 `-no-frozen-lockfile`)。 |
 | 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`.env.deploy.local`**。 |
@@ -114,4 +117,4 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 ## 并发与权限
 
 - **`concurrency.group: pages-deploy`**：避免多次部署互相踩踏(`cancel-in-progress: false` 表示排队执行而非取消)。
-- **`permissions: contents: write`**：允许 `GITHUB_TOKEN` 推送 gh-pages(由 action 使用)。
+- **`permissions: contents: write`**：只作用于 `private` 仓库。推到 `promise-zb.github.io` 用的是 Secret **`GH_PAGES_TOKEN`**。

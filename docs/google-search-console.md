@@ -9,7 +9,7 @@
 | 地址 | DNS 归属 | 能否在本项目里加 TXT |
 | --- | --- | --- |
 | `https://private.promise-zhangbo-3ce.workers.dev/` | Cloudflare | ❌ 用户无法改 `*.workers.dev` 的 DNS |
-| `https://promisezhangbo.github.io/` | GitHub | ❌ 用户无法改 `*.github.io` 的 DNS |
+| `https://promise-zb.github.io/` | GitHub | ❌ 用户无法改 `*.github.io` 的 DNS |
 | **自备自定义域名**（如 `example.com`） | 你绑定的服务商 | ✅ 在对应面板加 TXT |
 
 对 **workers.dev / github.io 子域名**，Search Console 请改用 **HTML 标记** 或 **HTML 文件** 验证（见下节），不要用 DNS 方式。
@@ -61,7 +61,7 @@
 
 - **DNS**：`dig TXT example.com` 或在线 DNS 查询是否能看到 `google-site-verification=...`。
 - **HTML 标记**：确认验证的是 **根站** URL，且已部署含 `meta` 的最新 `dist/index.html`。
-- **资源前缀**：GitHub Pages 若站点在 `https://user.github.io/repo/` 子路径，需在 Search Console 填 **带路径前缀** 的资源；本仓库为 **用户站根** `promisezhangbo.github.io`（无 `/repo` 前缀）。
+- **资源前缀**：本站 GitHub Pages 是用户站根 `https://promise-zb.github.io/`（无 `/repo` 前缀）。`private` 仓库不能直接发布这个地址。
 
 ## 相关文档
 

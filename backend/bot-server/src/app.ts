@@ -11,7 +11,7 @@ function corsReflectOrigin(origin: string): string | undefined {
     const u = new URL(origin);
     if (getCorsAllowedOriginsExtra().includes(origin)) return origin;
     if (u.protocol === "https:") {
-      if (u.hostname === "promisezhangbo.github.io") return origin;
+      if (u.hostname === "promise-zb.github.io" || u.hostname === "promisezhangbo.github.io") return origin;
       if (u.hostname.endsWith(".workers.dev") || u.hostname === "workers.dev") return origin;
     }
     if (u.hostname === "localhost" || u.hostname === "127.0.0.1") {
