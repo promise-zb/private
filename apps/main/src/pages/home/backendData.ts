@@ -1,6 +1,6 @@
 /** 与 backend/README.md、api-server/README.md 同步（控制台展示用） */
 
-export const API_SERVER_PROD_URL = 'https://api-server.promise-zhangbo-3ce.workers.dev';
+export const API_SERVER_PROD_URL = 'https://api-server.promise-zb.workers.dev';
 export const API_SERVER_SPEC = 'api/api-server.yaml';
 
 export const BACKEND_INTRO = [

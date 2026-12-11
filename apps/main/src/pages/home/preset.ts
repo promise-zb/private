@@ -85,7 +85,7 @@ export const ARCHITECTURE = {
   routing:
     '主应用使用 React Router 7：`/` 重定向至 `/home` 展示控制台；`/agent`、`/blog`、`/resume`、`/admin` 等前缀与 qiankun 的 `activeRule` 对齐。子应用挂载点为布局内的 `#sub-app`；其中 `resume` 子应用内将 `/resume` 重定向至 `/resume/home` 展示简历页。未匹配子应用的路由由主应用壳层承载。',
   buildDeploy:
-    '每个子应用独立 `vite build`，产物输出到仓库根目录 `dist/<app>/`，生产环境 `base` 为同源子路径（如 `/agent/`）。推送到 main 后，同一份 dist 会发到 Cloudflare（https://private.promise-zhangbo-3ce.workers.dev）和 GitHub Pages（https://promise-zb.github.io，只推静态文件到 promise-zb.github.io 的 gh-pages）。',
+    '每个子应用独立 `vite build`，产物输出到仓库根目录 `dist/<app>/`，生产环境 `base` 为同源子路径（如 `/agent/`）。推送到 main 后，同一份 dist 会发到 Cloudflare（https://private.promise-zb.workers.dev）和 GitHub Pages（https://promise-zb.github.io，只推静态文件到 promise-zb.github.io 的 gh-pages）。',
   globalState:
     '通过 qiankun `initGlobalState` 维护全局状态（如子应用加载中 `loading`、当前应用名 `loadingAppName`），在 `beforeMount` / `afterMount` 钩子中更新，供主应用顶栏或壳层展示加载反馈。',
   runtimeIsolation:
@@ -93,5 +93,5 @@ export const ARCHITECTURE = {
   styling:
     '跨应用复用 `@packages/style-config`(Sass 变量与 mixin),语义色板以 CSS 变量挂在 `:root` / `html[data-theme]`，与主应用 `ThemeRoot` + Ant Design `algorithm` 同步切换浅/暗色，保证顶栏与子应用壳层观感一致。',
   backend:
-    '接口在 Cloudflare Workers 上（https://api-server.promise-zhangbo-3ce.workers.dev），数据库是 Neon，经 Hyperdrive 连接。子应用通过 `VITE_API_SERVER_BASE` 指向该地址；契约见 `api/api-server.yaml`，与 `@packages/openapi` 生成类型一致。本地仍用 Deno：`pnpm dev` 不启动后端，需另开终端 `pnpm --filter api-server dev:db`。',
+    '接口在 Cloudflare Workers 上（https://api-server.promise-zb.workers.dev），数据库是 Neon，经 Hyperdrive 连接。子应用通过 `VITE_API_SERVER_BASE` 指向该地址；契约见 `api/api-server.yaml`，与 `@packages/openapi` 生成类型一致。本地仍用 Deno：`pnpm dev` 不启动后端，需另开终端 `pnpm --filter api-server dev:db`。',
 } as const;

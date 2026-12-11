@@ -1,5 +1,5 @@
 const API_BASE =
-  import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zhangbo-3ce.workers.dev';
+  import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev';
 
 export const ADMIN_TOKEN_KEY = 'promise-admin-token';
 
