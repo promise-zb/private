@@ -116,6 +116,8 @@ pnpm micro-app:remove
 | `pnpm typecheck`  | apps + `@packages/openapi` 的类型检查（Turbo 调度）                                       |
 | `pnpm build`      | 构建 apps（Turbo 调度），并清理/写入根 `dist/`                                            |
 | `pnpm postbuild`  | 复制主应用 `index.html` 为根 `index.html` / `404.html`（Workers 用 SPA 回退，不写 `_redirects`） |
+| `pnpm deploy:cf`  | 本机部署前端、接口、机器人。只发一个时加 `front`、`api` 或 `bot`                 |
+| 推送到 `main`     | GitHub Actions「Cloudflare 部署」会发同一套服务，需仓库 Secret `CLOUDFLARE_API_TOKEN` |
 | `pnpm lint`       | 所有子应用并行执行各自的 `lint`（当前为 `oxlint --fix`）                                  |
 | `pnpm lint:style` | 对仓库内 `css`/`scss` 执行 Stylelint 并尝试修复                                           |
 | `pnpm format`     | 根目录执行 `oxfmt`（对齐仓库统一格式）                                                    |

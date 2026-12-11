@@ -15,6 +15,7 @@
     "format": "oxfmt",
     "prepare": "husky",
     "postbuild": "bash ./scripts/postbuild.sh",
+    "deploy:cf": "bash ./scripts/deploy/cloudflare.sh",
     "deploy:emit-tag-env": "node scripts/deploy/emit_deploy_tag_env.mjs",
     "deploy:sync-workflow-options": "node scripts/deploy/sync_deploy_workflow_options.mjs",
     "micro-app:create": "pnpm --filter @packages/micro-app-cli create",
