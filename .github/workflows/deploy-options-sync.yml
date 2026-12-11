@@ -17,7 +17,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: 校验 deploy.yml 中 scope.options 与 apps 一致
         run: node scripts/deploy/sync_deploy_workflow_options.mjs --check
