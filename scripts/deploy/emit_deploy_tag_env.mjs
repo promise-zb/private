@@ -21,6 +21,7 @@ const outfile = path.join(root, '.env.deploy.local');
 const PRESETS = {
   main: { emoji: '🎉', title: '主应用' },
   admin: { emoji: '🔐', title: '管理后台' },
+  login: { emoji: '🔑', title: '登录' },
   blog: { emoji: '📝', title: 'Blog' },
   agent: { emoji: '🤖', title: 'AI Agent' },
   skill: { emoji: '📊', title: '技能' },

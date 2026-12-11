@@ -47,6 +47,14 @@ export const MICRO_APP_SUB_APPS = [
     path: '/admin',
     devPort: '9003',
     role: '子应用',
-    desc: "管理后台：未登录时进入登录页，登录后查看访客 IP、城市与访问次数。",
+    desc: "管理后台：登录后查看访客 IP、城市与访问次数。",
+  },
+  {
+    key: 'login',
+    name: 'login',
+    path: '/login',
+    devPort: '9007',
+    role: '子应用',
+    desc: "登录页。成功后进入管理后台，未登录不能打开管理后台和教程。",
   },
 ] as const;

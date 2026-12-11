@@ -1,6 +1,7 @@
 const API_BASE =
   import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev';
 
+/** 与登录子应用写入的是同一把登录态。 */
 export const ADMIN_TOKEN_KEY = 'promise-admin-token';
 
 export function readAdminToken(): string {
@@ -14,12 +15,6 @@ export function readAdminToken(): string {
   } catch {
     return '';
   }
-}
-
-export function saveAdminToken(token: string, remember: boolean) {
-  sessionStorage.setItem(ADMIN_TOKEN_KEY, token);
-  if (remember) localStorage.setItem(ADMIN_TOKEN_KEY, token);
-  else localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
 export function clearAdminToken() {
@@ -58,17 +53,4 @@ export async function fetchVisitors(token: string): Promise<VisitorList> {
     throw new Error(body?.message || '访客列表加载失败');
   }
   return body;
-}
-
-export async function adminLogin(username: string, password: string): Promise<string> {
-  const response = await fetch(`${API_BASE}/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  const body = (await response.json().catch(() => null)) as { token?: string; message?: string } | null;
-  if (!response.ok || !body?.token) {
-    throw new Error(body?.message || '用户名或密码错误');
-  }
-  return body.token;
 }

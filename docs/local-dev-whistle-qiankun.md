@@ -43,10 +43,11 @@
 | main   | 9000     | `/`（开发）或生产 `/main/`        |
 | agent  | 9001     | `/agent/`                         |
 | blog   | 9002     | `/blog/`                          |
-| login  | 9003     | `/login/`                         |
+| admin  | 9003     | `/admin/`                         |
 | skill  | 9004     | `/skill/`                         |
 | resume | 9005     | `/resume/`                        |
 | utils  | 9006     | `/utils/`                         |
+| login  | 9007     | `/login/`                         |
 
 主应用开发代理逻辑：**`apps/main/vite.config.ts`** 在 `NODE_ENV === 'development'` 时根据 `microAppsDev` 生成 `server.proxy`（含 `ws: true`，便于子应用 HMR）。
 

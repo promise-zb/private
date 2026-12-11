@@ -1,15 +1,17 @@
 import { recordSiteVisit } from '@/api/recordSiteVisit';
+import { clearAdminToken, readAdminToken } from '@/auth/adminToken';
 import {
   microAppBlogSurfaceKeys,
   microAppMenuEntries,
   microAppMenuPaths,
 } from '@/generated/micro-app-shell.generated';
 import { useAppTheme, type AppThemeMode } from '@/theme/useAppTheme';
+import { microAppsDev } from '@/utils/microAppsDev';
 import './index.scss';
 import { SiteLocaleSwitcher } from '@packages/i18n';
 import { appSeoPresets, applyDocumentSeo } from '@packages/seo';
-import { MenuOutlined } from '@ant-design/icons';
-import { Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { LogoutOutlined, MenuOutlined } from '@ant-design/icons';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Button, Drawer, Grid, Layout, Menu, Select } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 const { Content, Header } = Layout;
@@ -21,6 +23,13 @@ const MENU_PATH: Record<string, string> = {
   home: '/home',
   ...microAppMenuPaths,
 };
+
+const MICRO_APP_NAMES = new Set<string>(microAppsDev.map((item) => item.name));
+const AUTH_AREA = new Set(['admin', 'blog']);
+const AUTH_MENU = [
+  { key: 'admin', label: '管理后台' },
+  { key: 'blog', label: '教程' },
+];
 
 function Layouts() {
   const screens = Grid.useBreakpoint();
@@ -36,12 +45,12 @@ function Layouts() {
   );
   /** 微前端子应用路由：内容区去 padding，背景铺满主应用可视区域 */
   const segment = location.pathname.split('/')[1] || 'home';
-  /** 登录页全屏；管理页仍显示顶栏 */
-  const showHeader = !(segment === 'admin' && !location.pathname.startsWith('/admin/console'));
-  const isMicroShell = menuMap
-    .filter((k) => k.sub)
-    .map((t) => t.key)
-    .includes(segment);
+  const authed = Boolean(readAdminToken());
+  const needsAuth = AUTH_AREA.has(segment);
+  /** 登录页不显示顶栏；管理后台和教程在登录后共用左侧菜单 */
+  const showHeader = segment !== 'login';
+  const showAuthMenu = needsAuth && authed;
+  const isMicroShell = MICRO_APP_NAMES.has(segment);
   /** 与对应子应用 #app-root 使用同一套 Blog 底纹变量，避免子应用 JS 未到前内容区短暂露出主壳渐变 */
   const microBlogSurface =
     isMicroShell && (microAppBlogSurfaceKeys as readonly string[]).includes(segment);
@@ -63,6 +72,11 @@ function Layouts() {
     }
   }, [location.pathname]);
   const onMenuSelect = (key: string) => {
+    if (key === 'admin' && !readAdminToken()) {
+      navigate('/login');
+      setCurrentMenu('admin');
+      return;
+    }
     navigate(MENU_PATH[key] ?? `/${key}`);
     setCurrentMenu(key);
   };
@@ -70,6 +84,14 @@ function Layouts() {
     onMenuSelect(key);
     setNavDrawerOpen(false);
   };
+  if (needsAuth && !authed) return <Navigate to="/login" replace />;
+  if (segment === 'login' && authed) return <Navigate to="/admin" replace />;
+  const topSelected = needsAuth ? 'admin' : currentMenu;
+  const logout = () => {
+    clearAdminToken();
+    window.location.assign('/home');
+  };
+
   return (
     <Layout className="main-app">
       {showHeader && (
@@ -87,7 +109,7 @@ function Layouts() {
             <Menu
               className="main-header-nav main-header-nav--desktop"
               mode="horizontal"
-              selectedKeys={[currentMenu]}
+              selectedKeys={[topSelected]}
               items={menuItems}
               onClick={({ key }) => onMenuSelect(String(key))}
             />
@@ -117,7 +139,7 @@ function Layouts() {
           >
             <Menu
               mode="inline"
-              selectedKeys={[currentMenu]}
+              selectedKeys={[topSelected]}
               items={menuItems}
               onClick={({ key }) => onNavSelect(String(key))}
             />
@@ -126,8 +148,22 @@ function Layouts() {
       )}
       <Content className={`main-content ${showHeader ? '' : ' main-content--login-viewport'}`}>
         <div
-          className={`main-content--flush${isMicroShell ? ' main-content--micro' : ''}${microBlogSurface ? ' main-content--micro-placeholder-blog' : ''}`}
+          className={`main-content--flush${isMicroShell ? ' main-content--micro' : ''}${microBlogSurface ? ' main-content--micro-placeholder-blog' : ''}${showAuthMenu ? ' main-content--auth' : ''}${showAuthMenu && isCompactNav ? ' main-content--auth-compact' : ''}`}
         >
+          {showAuthMenu && (
+            <div className="auth-sider-wrap">
+              <Button type="text" className="auth-logout" icon={<LogoutOutlined />} onClick={logout}>
+                退出登录
+              </Button>
+              <Menu
+                className="auth-sider"
+                mode={isCompactNav ? 'horizontal' : 'inline'}
+                selectedKeys={[segment]}
+                items={AUTH_MENU}
+                onClick={({ key }) => navigate(key === 'blog' ? '/blog' : '/admin')}
+              />
+            </div>
+          )}
           {segment === 'home' && <Outlet />}
           <div id="sub-app" />
         </div>

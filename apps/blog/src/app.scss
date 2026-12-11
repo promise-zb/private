@@ -25,12 +25,40 @@
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 
+  &:not([data-blog-embedded='true']):has(.blog-detail-shell) {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+
+    > * {
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+  }
+
   &[data-blog-embedded='true'] {
     min-height: 0;
     flex: 1 1 0;
+    overflow: auto;
     background: transparent;
 
     @include m.thin-scrollbar(8px, rgb(20 184 166 / 0.28));
+
+    &:has(.blog-detail-shell) {
+      overflow: hidden;
+
+      > * {
+        flex: 1 1 0;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+    }
   }
 }
 

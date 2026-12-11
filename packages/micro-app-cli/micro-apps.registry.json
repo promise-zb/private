@@ -49,6 +49,7 @@
       "menuLabel": "教程",
       "entryPath": "root",
       "blogSurface": false,
+      "showInMenu": false,
       "description": "从 0 到 1 的技术教程：语言、构建工具和容器，按卡片进入分章阅读。",
       "seo": {
         "title": "从 0 到 1 | 张博",
@@ -77,11 +78,27 @@
       "menuLabel": "管理后台",
       "entryPath": "root",
       "blogSurface": false,
-      "description": "管理后台：未登录时进入登录页，登录后查看访客 IP、城市与访问次数。",
+      "description": "管理后台：登录后查看访客 IP、城市与访问次数。",
       "seo": {
         "title": "管理后台 | 张博",
         "description": "登录后查看访客统计。",
-        "keywords": "zhangbo, 张博, 管理后台, 登录, 访客",
+        "keywords": "zhangbo, 张博, 管理后台, 访客",
+        "robots": "noindex, nofollow"
+      }
+    },
+    {
+      "name": "login",
+      "port": 9007,
+      "menuOrder": 70,
+      "menuLabel": "登录",
+      "entryPath": "root",
+      "blogSurface": false,
+      "showInMenu": false,
+      "description": "登录页。成功后进入管理后台，未登录不能打开管理后台和教程。",
+      "seo": {
+        "title": "登录 | 张博",
+        "description": "登录后进入管理后台。",
+        "keywords": "zhangbo, 张博, 登录",
         "robots": "noindex, nofollow"
       }
     }

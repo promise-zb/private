@@ -1,0 +1,31 @@
+{
+  "name": "login",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "node ../../scripts/deploy/emit_deploy_tag_env.mjs && tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "oxlint --fix",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@packages/i18n": "workspace:*",
+    "@packages/seo": "workspace:*",
+    "antd": "^6.3.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-router-dom": "^7.13.0",
+    "vite-plugin-qiankun": "^1.0.15"
+  },
+  "devDependencies": {
+    "@packages/style-config": "workspace:*",
+    "@packages/ts-config": "workspace:*",
+    "@packages/vite-build-utils": "workspace:*"
+  },
+  "peerDependencies": {
+    "oxlint": "^1.57.0",
+    "sass": "^1.93.3"
+  }
+}

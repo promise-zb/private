@@ -32,6 +32,7 @@ on:
           - admin
           - agent
           - blog
+          - login
           - main
           - resume
           - skill

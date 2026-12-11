@@ -4,9 +4,13 @@
 
 .blog-detail-card {
   position: relative;
-  overflow: hidden;
 
   &.ant-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
     border-radius: $radius-xl !important;
     border: 1px solid var(--sc-blog-detail-border) !important;
     background: var(--sc-blog-detail-bg) !important;
@@ -22,14 +26,19 @@
       top: 0;
       right: 0;
       height: 2px;
-      background: linear-gradient(90deg, #38bdf8, #6366f1, #a78bfa);
+      background: var(--sc-header-menu-accent);
       opacity: 0.9;
     }
-  }
-}
 
-.blog-detail-card.ant-card .ant-card-body {
-  padding-top: 28px;
+    .ant-card-body {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 0;
+      min-height: 0;
+      overflow: hidden;
+      padding-top: 28px;
+    }
+  }
 }
 
 .blog-detail-title {
@@ -52,7 +61,40 @@
 }
 
 .blog-detail-shell {
-  padding-bottom: 48px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.blog-detail-head {
+  flex: none;
+}
+
+.blog-detail-split {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+.blog-detail-nav,
+.blog-detail-article {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+
+  @include m.thin-scrollbar(8px, rgb(20 184 166 / 0.28));
+}
+
+.blog-detail-nav {
+  .ant-menu {
+    border-inline-end: none;
+    background: var(--sc-blog-card-bg);
+    border: 1px solid var(--sc-blog-card-border);
+    border-radius: $radius-lg;
+  }
 }
 
 .blog-detail-loading {
@@ -127,7 +169,7 @@
   }
 
   a {
-    color: #0284c7;
+    color: var(--sc-header-menu-text-hover);
     text-decoration: none;
 
     &:hover {
@@ -220,8 +262,36 @@
 }
 
 @include m.respond-down($bp-sm) {
-  .blog-detail-card.ant-card .ant-card-body {
-    padding: 20px 16px 24px;
+  .blog-detail-split {
+    display: flex;
+    flex-direction: column;
+    flex: none;
+    overflow: visible;
+  }
+
+  .blog-detail-nav,
+  .blog-detail-article {
+    overflow: visible;
+  }
+
+  .blog-detail-card.ant-card {
+    height: auto;
+    overflow: visible;
+
+    .ant-card-body {
+      height: auto;
+      overflow: visible;
+      padding: 20px 16px 24px;
+    }
+  }
+
+  #app-root[data-blog-embedded='true']:has(.blog-detail-shell) {
+    overflow: auto;
+
+    > * {
+      overflow: visible;
+      flex: none;
+    }
   }
 
   .blog-md {

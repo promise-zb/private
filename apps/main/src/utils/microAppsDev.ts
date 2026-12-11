@@ -12,4 +12,5 @@ export const microAppsDev = [
   { name: 'skill', port: 9004, prodBase: '/skill/', activeRule: '/skill' },
   { name: 'resume', port: 9005, prodBase: '/resume/', activeRule: '/resume' },
   { name: 'utils', port: 9006, prodBase: '/utils/', activeRule: '/utils' },
+  { name: 'login', port: 9007, prodBase: '/login/', activeRule: '/login' },
 ] as const;

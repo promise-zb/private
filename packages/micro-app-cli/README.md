@@ -57,5 +57,6 @@ pnpm micro-app:sync
 | 字段 | 说明 |
 |------|------|
 | `menuOrder` | 主应用顶栏顺序（数字越小越靠前） |
+| `showInMenu` | 为 `false` 时不出现在顶栏，子应用仍会注册 |
 | `entryPath` | `home` → `/app/home`；`list` → `/app/list`；`root` → `/app` |
 | `blogSurface` | 是否在主壳使用 Blog 底纹 |

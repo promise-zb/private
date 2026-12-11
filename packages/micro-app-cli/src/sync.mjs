@@ -35,6 +35,7 @@ ${lines.join('\n')}
 export function generateMainShell(registry) {
   const apps = sortedApps(registry);
   const menuEntries = apps
+    .filter((a) => a.showInMenu !== false)
     .map((a) => `  { key: '${a.name}', label: '${a.menuLabel}', sub: true },`)
     .join('\n');
   const pathEntries = apps.map((a) => `  ${a.name}: '${menuPathForApp(a)}',`).join('\n');

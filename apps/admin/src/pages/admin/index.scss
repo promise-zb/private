@@ -1,5 +1,4 @@
 @use '@style-config/variables' as *;
-@use '@style-config/mixins' as m;
 
 .admin-shell {
   box-sizing: border-box;
@@ -7,6 +6,12 @@
   max-width: clamp(320px, 84vw, 1440px);
   margin: 0 auto;
   padding: $sub-app-shell-padding;
+}
+
+#app-root[data-admin-embedded='true'] .admin-shell {
+  max-width: none;
+  margin: 0;
+  padding: 24px;
 }
 
 .admin-panel.ant-card {
@@ -19,39 +24,75 @@
 .admin-stats {
   display: flex;
   flex-wrap: wrap;
-  gap: 24px;
-  margin-bottom: 16px;
-}
+  gap: 12px;
+  margin-bottom: 20px;
 
-.admin-stat-value {
-  margin-top: 4px;
-  color: var(--sc-home-hero-title);
-  font-size: 28px;
-  font-weight: 600;
-  line-height: 1.2;
+  .ant-statistic {
+    min-width: 160px;
+    padding: 12px 16px;
+    border: 1px solid var(--sc-home-hero-tag-border);
+    border-radius: $radius-md;
+    background: var(--sc-home-hero-tag-bg);
+  }
+
+  .ant-statistic-title {
+    color: var(--sc-home-hero-lead);
+  }
+
+  .ant-statistic-content {
+    color: var(--sc-home-hero-title);
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 .admin-table {
-  .ant-table-thead > tr > th,
+  .ant-table-thead > tr > th {
+    font-weight: 600;
+    background: var(--sc-home-hero-tag-bg) !important;
+  }
+
   .ant-table-tbody > tr > td {
     white-space: nowrap;
   }
 }
 
 /* 主应用把 Spin 的直接子节点设成纵向 flex，会把分页按钮叠成一列 */
-#root .admin-table .ant-spin-container > .ant-pagination {
-  display: flex;
-  flex-flow: row wrap;
-  align-items: center;
-  justify-content: flex-end;
-  flex: none;
-  height: auto;
-  max-height: none;
-  margin-top: 16px;
-}
+#root .admin-table {
+  .ant-spin-nested-loading,
+  .ant-spin-container {
+    display: block;
+    flex: none;
+    height: auto;
+    max-height: none;
+  }
 
-@include m.respond-down($bp-sm) {
-  .admin-stat-value {
-    font-size: 24px;
+  .ant-spin-container > .ant-table,
+  .ant-spin-container > .ant-pagination {
+    flex: none;
+    height: auto;
+    max-height: none;
+  }
+
+  .ant-spin-container > .ant-pagination {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--sc-dash-card-border);
+  }
+
+  .ant-pagination-item,
+  .ant-pagination-prev,
+  .ant-pagination-next,
+  .ant-pagination-jump-prev,
+  .ant-pagination-jump-next,
+  .ant-pagination-options,
+  .ant-pagination-total-text {
+    flex: none;
+    height: auto;
+    max-height: none;
   }
 }

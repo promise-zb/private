@@ -16,7 +16,7 @@
         margin-bottom: 20px;
 
         &::before {
-          border-color: rgb(56 189 248 / 0.12);
+          border-color: var(--sc-header-border);
         }
       }
 
@@ -30,32 +30,24 @@
           background $dur-fast $ease-out;
 
         &:hover {
-          color: var(--sc-blog-card-title-hover);
+          color: var(--sc-header-menu-text-hover);
         }
       }
 
       .ant-tabs-tab-active .ant-tabs-tab-btn {
-        color: #0284c7 !important;
+        color: var(--sc-header-menu-text-hover) !important;
       }
 
       .ant-tabs-ink-bar {
-        height: 3px;
+        height: 2px;
         border-radius: $pill-radius;
-        background: linear-gradient(90deg, #38bdf8, #6366f1);
+        background: var(--sc-header-menu-accent);
       }
     }
   }
 
   .blog-list.ant-list {
     margin-top: 4px;
-  }
-
-  .blog-hero {
-    h2.ant-typography {
-      @include m.text-gradient-fill(
-        linear-gradient(120deg, var(--sc-blog-grad-a), var(--sc-blog-grad-b), var(--sc-blog-grad-c))
-      );
-    }
   }
 
   .blog-card {
@@ -86,17 +78,16 @@
           bottom: 0;
           width: 3px;
           border-radius: $radius-sm 0 0 $radius-sm;
-          background: linear-gradient(180deg, #38bdf8, #6366f1);
-          opacity: 0.85;
+          background: var(--sc-header-menu-accent);
+          opacity: 0.9;
         }
 
         &:hover {
           transform: translate3d(0, -3px, 0);
-          border-color: var(--sc-blog-card-hover-border) !important;
+          border-color: var(--sc-header-border) !important;
           box-shadow:
             0 1px 0 var(--sc-blog-card-shadow-inset) inset,
-            0 12px 28px var(--sc-blog-card-hover-shadow),
-            0 0 0 1px rgb(56 189 248 / 0.08);
+            0 12px 28px rgb(13 148 136 / 0.12);
         }
 
         .ant-card-head-title {
@@ -139,6 +130,7 @@
 
       .blog-list-footer {
         margin-top: 14px;
+        color: var(--sc-header-menu-accent);
       }
   }
 

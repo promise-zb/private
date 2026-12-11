@@ -61,8 +61,8 @@ body {
     }
   }
 
-  /* RouterProvider 根节点参与撑满，使 .main-app 能拿到剩余高度 */
-  .ant-spin-container > * {
+  /* 只撑壳层，别把表格和分页也拉成纵向 flex，否则分页会叠成一列或被裁掉 */
+  .ant-spin-container > *:not(.ant-table, .ant-pagination) {
     flex: 1;
 
     max-height: 100%;

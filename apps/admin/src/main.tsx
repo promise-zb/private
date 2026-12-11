@@ -1,3 +1,4 @@
+import { appSeoPresets, applyDocumentSeo } from '@packages/seo';
 import { logDeployTag } from '@packages/vite-build-utils/logDeployTag';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -8,6 +9,7 @@ import './app.scss';
 let root: Root | null = null;
 
 function render(props: { container?: HTMLElement }) {
+  applyDocumentSeo(document, appSeoPresets.admin);
   logDeployTag('admin', 'color:#0d9488;font-size:16px;font-weight:bold');
   const { container } = props ?? {};
   const rootContainer = container?.querySelector('#root') || document.getElementById('root');
@@ -15,9 +17,10 @@ function render(props: { container?: HTMLElement }) {
   if (!root) {
     root = createRoot(rootContainer);
   }
+  const embedded = Boolean(qiankunWindow.__POWERED_BY_QIANKUN__);
   root.render(
     <React.StrictMode>
-      <div id="app-root">
+      <div id="app-root" data-admin-embedded={embedded ? 'true' : undefined}>
         <App />
       </div>
     </React.StrictMode>,

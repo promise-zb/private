@@ -9,7 +9,7 @@ function Singin() {
   const { t } = useT('login');
 
   useEffect(() => {
-    if (readAdminToken()) window.location.replace('/admin/console');
+    if (readAdminToken()) window.location.replace('/admin');
   }, []);
 
   const onFinish = async (values: { username: string; password: string; remember?: boolean }) => {
@@ -19,7 +19,7 @@ function Singin() {
       saveAdminToken(token, values.remember !== false);
       hide();
       message.success({ content: t('signin.success'), key: 'login' });
-      window.location.assign('/admin/console');
+      window.location.assign('/admin');
     } catch (error) {
       hide();
       message.error(error instanceof Error ? error.message : t('signin.failed'));

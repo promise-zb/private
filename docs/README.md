@@ -46,10 +46,11 @@
 | main | 基座 | 9000 | `/`（dev）/ `/main/`（prod） |
 | agent | 子应用 | 9001 | `/agent/` |
 | blog | 子应用 | 9002 | `/blog/` |
-| login | 子应用 | 9003 | `/login/` |
+| admin | 子应用 | 9003 | `/admin/` |
 | skill | 子应用 | 9004 | `/skill/` |
 | resume | 子应用 | 9005 | `/resume/` |
 | utils | 子应用 | 9006 | `/utils/` |
+| login | 子应用 | 9007 | `/login/` |
 
 端口与菜单以 **`packages/micro-app-cli/micro-apps.registry.json`** 为准；改 registry 后执行 `pnpm micro-app:sync`。自动生成文件见 `apps/main/src/utils/microAppsDev.ts`。
 

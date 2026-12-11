@@ -5,7 +5,7 @@ import { Card, Col, Row, Tabs, Typography } from 'antd';
 import { GUIDE_GROUPS, seriesInGroup } from '@/guides/catalog';
 import './index.scss';
 
-const { Title, Paragraph, Text } = Typography;
+const { Paragraph, Text } = Typography;
 
 function List() {
   const navigate = useNavigate();
@@ -16,11 +16,6 @@ function List() {
   return (
     <div className="blog-wrap">
       <div className="blog-shell">
-        <header className="blog-hero">
-          <Title level={2}>从 0 到 1</Title>
-          <Text type="secondary">每张卡片是一套给新手的教程。点进去按章节阅读，从概念一直到能在项目里用。</Text>
-        </header>
-
         <Tabs
           className="blog-category-tabs"
           activeKey={group}

@@ -29,7 +29,13 @@ export const microAppSeoPresets = {
   admin: {
     title: "管理后台 | 张博",
     description: "登录后查看访客统计。",
-    keywords: "zhangbo, 张博, 管理后台, 登录, 访客",
+    keywords: "zhangbo, 张博, 管理后台, 访客",
+    robots: "noindex, nofollow",
+  },
+  login: {
+    title: "登录 | 张博",
+    description: "登录后进入管理后台。",
+    keywords: "zhangbo, 张博, 登录",
     robots: "noindex, nofollow",
   },
 } as const;

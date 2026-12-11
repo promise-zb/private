@@ -1,6 +1,6 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons';
-import { Button, Card, Col, Menu, Row, Space, Typography } from 'antd';
+import { Button, Card, Menu, Space, Typography } from 'antd';
 import { BlogMarkdown } from '@/components/BlogMarkdown';
 import { findSeries, guideHref } from '@/guides/catalog';
 import './index.scss';
@@ -32,13 +32,15 @@ function Detail() {
 
   return (
     <div className="blog-shell blog-detail-shell">
-      <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate('/blog/list')}>
-        返回目录
-      </Button>
-      <Title level={2}>{series.title}</Title>
-      <Paragraph type="secondary">{series.summary}</Paragraph>
-      <Row gutter={[16, 16]}>
-        <Col xs={24} md={7}>
+      <div className="blog-detail-head">
+        <Button type="link" icon={<ArrowLeftOutlined />} onClick={() => navigate('/blog/list')}>
+          返回目录
+        </Button>
+        <Title level={2}>{series.title}</Title>
+        <Paragraph type="secondary">{series.summary}</Paragraph>
+      </div>
+      <div className="blog-detail-split">
+        <div className="blog-detail-nav">
           <Menu
             mode="inline"
             selectedKeys={[chapter.id]}
@@ -48,23 +50,21 @@ function Detail() {
             }))}
             onClick={({ key }) => openChapter(key)}
           />
-        </Col>
-        <Col xs={24} md={17}>
-          <Card className="blog-detail-card" variant="borderless">
-            <div className="blog-detail-article">
-              <BlogMarkdown markdown={chapter.markdown} resolveHref={(href) => guideHref(series.id, href)} />
-            </div>
-            <Space className="blog-detail-back">
-              <Button disabled={!prev} icon={<ArrowLeftOutlined />} onClick={() => prev && openChapter(prev.id)}>
-                上一篇
-              </Button>
-              <Button disabled={!next} type="primary" onClick={() => next && openChapter(next.id)}>
-                下一篇 <ArrowRightOutlined />
-              </Button>
-            </Space>
-          </Card>
-        </Col>
-      </Row>
+        </div>
+        <Card className="blog-detail-card" variant="borderless">
+          <div className="blog-detail-article" key={chapter.id}>
+            <BlogMarkdown markdown={chapter.markdown} resolveHref={(href) => guideHref(series.id, href)} />
+          </div>
+          <Space className="blog-detail-back">
+            <Button disabled={!prev} icon={<ArrowLeftOutlined />} onClick={() => prev && openChapter(prev.id)}>
+              上一篇
+            </Button>
+            <Button disabled={!next} type="primary" onClick={() => next && openChapter(next.id)}>
+              下一篇 <ArrowRightOutlined />
+            </Button>
+          </Space>
+        </Card>
+      </div>
     </div>
   );
 }

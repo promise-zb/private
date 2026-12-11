@@ -1,42 +1,11 @@
-@use '@style-config/variables' as *;
-@use '@style-config/mixins' as m;
-
-/* Login：小清新底景 — 薄荷 / 天蓝 / 淡紫的柔和渐变 */
 #app-root {
-  @include m.sub-app-min-viewport;
-  height: 100vh;
+  box-sizing: border-box;
   min-height: 100vh;
   overflow: auto;
-  box-sizing: border-box;
-  position: relative;
-  background:
-    radial-gradient(ellipse 85% 55% at 12% 28%, rgba(186, 230, 253, 0.75), transparent 52%),
-    radial-gradient(ellipse 70% 50% at 92% 18%, rgba(233, 213, 255, 0.55), transparent 48%),
-    radial-gradient(ellipse 65% 45% at 78% 88%, rgba(167, 243, 208, 0.45), transparent 50%),
-    radial-gradient(ellipse 55% 40% at 8% 85%, rgba(254, 215, 170, 0.28), transparent 45%),
-    linear-gradient(168deg, #f0fdf4 0%, #f8fafc 32%, #ecfeff 62%, #faf5ff 100%);
-  background-attachment: fixed;
+  background: transparent;
 
-  &::after {
-    content: '';
-    position: fixed;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    opacity: 0.4;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-    background-size: 24px 24px;
-  }
-
-  /* 管理页跟主应用内容区走：高度扣掉顶栏，表格在这一层滚动 */
-  &.login-app--console {
-    height: calc(100dvh - #{$header-height-main});
+  &[data-admin-embedded='true'] {
     min-height: 0;
-    overflow: auto;
-    background: transparent;
-
-    &::after {
-      display: none;
-    }
+    flex: 1 1 0;
   }
 }
