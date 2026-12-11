@@ -17,9 +17,9 @@ export const microAppSeoPresets = {
     keywords: "zhangbo, 张博, AI, LLM, Markdown, 对话, Agent",
   },
   blog: {
-    title: "技术博客 | 张博",
-    description: "技术文章列表与详情，本地内容驱动的阅读体验。",
-    keywords: "zhangbo, 张博, 博客, 技术文章, 前端",
+    title: "从 0 到 1 | 张博",
+    description: "给新手的技术教程，从语言、构建工具到容器，按章节阅读。",
+    keywords: "zhangbo, 张博, 教程, 从0到1, TypeScript, React, Vite, Docker",
   },
   utils: {
     title: "工具箱 | 张博",

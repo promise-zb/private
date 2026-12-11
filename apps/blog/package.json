@@ -23,7 +23,6 @@
     "vite-plugin-qiankun": "^1.0.15"
   },
   "devDependencies": {
-    "@packages/openapi": "workspace:*",
     "@packages/style-config": "workspace:*",
     "@packages/ts-config": "workspace:*",
     "@packages/vite-build-utils": "workspace:*"

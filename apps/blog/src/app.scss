@@ -1,25 +1,36 @@
 @use '@style-config/mixins' as m;
 @use '@style-config/semantic-palette';
 
-/* Blog：科技风底 + 轻网格；语义色见 --sc-blog-* */
+/* 独立打开时用和主壳同一套渐变；嵌进主应用时透出顶栏下的底，避免再铺一层断开的背景 */
 #app-root {
   --blog-ink: var(--sc-blog-ink);
   --blog-muted: var(--sc-blog-muted);
 
-  @include m.sub-app-root-blog-surface;
+  @include m.sub-app-min-viewport;
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  flex: 1 1 auto;
   color: var(--blog-ink);
+  background:
+    radial-gradient(ellipse 100% 80% at 50% -30%, var(--sc-app-radial), transparent),
+    linear-gradient(
+      180deg,
+      var(--sc-app-gradient-start) 0%,
+      var(--sc-app-gradient-mid) 40%,
+      var(--sc-app-gradient-end) 100%
+    );
 
-  /* 独立运行 / 嵌入时均为滚动容器：提升合成层、减少嵌套滚动与橡皮筋穿透 */
   transform: translateZ(0);
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
 
-  /* 嵌入主应用：接 flex 链并成为唯一纵向滚动层（避免 min-height:100vh 顶破父级 overflow:hidden） */
   &[data-blog-embedded='true'] {
     min-height: 0;
     flex: 1 1 0;
+    background: transparent;
 
-    @include m.thin-scrollbar(8px, rgb(56 189 248 / 0.28));
+    @include m.thin-scrollbar(8px, rgb(20 184 166 / 0.28));
   }
 }
 

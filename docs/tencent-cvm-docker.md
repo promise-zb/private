@@ -1,7 +1,7 @@
 # 腾讯云机器：Docker 镜像部署前端
 
 本文把本仓库 **整站静态资源**（`dist/`，含 qiankun 主应用 + 子应用）打成镜像，推到 **腾讯云容器镜像服务（TCR）**，在 **CVM / 轻量应用服务器** 上 `docker run`。  
-概念见 [Docker 从 0 到 1](../other/docker-from-0-to-1/)；集群编排见 [k3s](../other/k3s-from-0-to-1/) / [Kubernetes](../other/kubernetes-from-0-to-1/)。
+概念在博客子应用的 Docker 教程（`/blog/guide/docker`）；集群编排见同站的 k3s、Kubernetes 教程。
 
 当前线上前端有两处，用的是同一份 `dist/`：Cloudflare Workers（https://private.promise-zb.workers.dev）和 GitHub Pages（https://promise-zb.github.io，静态文件在 `promise-zb.github.io` 的 `gh-pages`）。本条路径是再把这份产物放到自己的机器上。
 
@@ -155,6 +155,6 @@ docker run -d --name web --restart unless-stopped -e PORT=80 -p 80:80 "${NS}:${�
 
 ## 9. 什么时候不要停在「一台机 + docker run」
 
-- 要滚动更新、多副本、证书自动进集群：同一镜像改上 **k3s** 或腾讯云 **TKE**，见 [k3s](../other/k3s-from-0-to-1/03-this-repo.md)。
+- 要滚动更新、多副本、证书自动进集群：同一镜像改上 **k3s** 或腾讯云 **TKE**。入门见博客里的 k3s 教程（`/blog/guide/k3s`）。
 - 只要静态托管、不想管机器：继续用 Cloudflare Workers。
 - 不要在 CVM 上装 Node 再 `pnpm build` 当生产（机器变构建机、产物不进镜像，回滚困难）。构建在本机或 CI，机器只跑 nginx 容器。

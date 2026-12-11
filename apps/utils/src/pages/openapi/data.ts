@@ -78,7 +78,7 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 ├── apps/                         # 微前端子应用（Vite + qiankun）
 │   ├── main/                     #     基座，注册子应用
 │   ├── utils/                    #     本工具箱；stockServer 使用 OpenApiApiServer
-│   ├── blog/                     #     blogServer → OpenApiApiServer
+│   ├── blog/                     #     从 0 到 1 教程（本地 Markdown）
 │   └── resume/                   #     示例：OpenApiBlog
 ├── backend/
 │   └── api-server/               #     Deno 实现 api-server.yaml 中的 HTTP 路由
@@ -105,7 +105,7 @@ export const OPENAPI_PATH_ROWS = [
 
 export const OPENAPI_CONSUMERS = [
   { path: 'apps/utils/src/api/stockServer.ts', desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）' },
-  { path: 'apps/blog/src/api/blogServer.ts', desc: 'OpenApiApiServer，调用 Blog 相关接口' },
+  { path: 'apps/blog/', desc: '从 0 到 1 教程站，正文是本地 Markdown，不调用 Blog 接口' },
   { path: 'apps/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
 ] as const;
 export const FACTORY_NAME = 'OpenApiApiServer';

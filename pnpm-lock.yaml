@@ -206,9 +206,6 @@ importers:
         specifier: ^1.0.15
         version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(yaml@2.8.3))
     devDependencies:
-      '@packages/openapi':
-        specifier: workspace:*
-        version: link:../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
         version: link:../../packages/style-config

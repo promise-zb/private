@@ -11,7 +11,7 @@ const route = [
     children: [
       { index: true, element: <Navigate to="list" replace /> },
       { path: 'list', element: <List /> },
-      { path: 'detail/:id', element: <Detail /> },
+      { path: 'guide/:series/:chapter?', element: <Detail /> },
     ],
   },
 ];

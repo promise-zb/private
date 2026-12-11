@@ -31,7 +31,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/blog',
     devPort: '9002',
     role: '子应用',
-    desc: "技术博客：文章列表与详情、本地 posts 数据驱动的阅读体验。",
+    desc: "从 0 到 1 的技术教程：语言、构建工具和容器，按卡片进入分章阅读。",
   },
   {
     key: 'utils',
