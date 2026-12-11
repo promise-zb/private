@@ -24,7 +24,7 @@ SITE="_site_merge_tmp"
 rm -rf "$SITE"
 mkdir -p "$SITE"
 
-git fetch origin gh-pages:refs/remotes/_merge_gh_pages 2>/dev/null || true
+git fetch https://github.com/promise-zb/promise-zb.github.io.git gh-pages:refs/remotes/_merge_gh_pages 2>/dev/null || true
 if git rev-parse --verify refs/remotes/_merge_gh_pages >/dev/null 2>&1; then
   git archive --format=tar refs/remotes/_merge_gh_pages | tar -x -C "$SITE"
   echo "✅ 已合并远程 gh-pages 现有内容"

@@ -148,8 +148,8 @@ pnpm micro-app:remove
 
 `.github/workflows/deploy.yml` 提供**手动触发**的部署流程：
 
-- **all**：等同本地 `pnpm build` + `pnpm postbuild`，上传根 `dist/`
-- **单个子应用**：下拉选项由 `apps/*` 同步至 `deploy.yml`（只覆盖 `dist/<app>/`，其它目录通过合并 gh-pages 保留）
+- **all**：等同本地 `pnpm build` + `pnpm postbuild`，只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`
+- **单个子应用**：下拉选项由 `apps/*` 同步至 `deploy.yml`（只覆盖对应目录，其它目录从 `promise-zb.github.io` 的 `gh-pages` 合并）
 
 ---
 

@@ -41,7 +41,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 | 6 | Build(单应用) | `scope != all`：**`pnpm exec turbo run build --filter=<scope>`**（同上 env；会先执行依赖的 **`^generate`**，如 **`@packages/openapi`**；勿用 `pnpm --filter` 直连 build，否则会缺 `gen/`）。 |
 | 7 | Post-build(仅 main) | `scope == main`：`postbuild`（根 `index.html` / `404.html`）。 |
 | 8 | 合并 gh-pages(单应用) | `scope != all`：`merge_app_dist_to_deploy.sh` 合并线上站点与本次子目录。 |
-| 9 | Deploy | `peaceiris/actions-gh-pages@v4` 发布 `./dist`。 |
+| 9 | Deploy | 只把 `./dist` 发到 `promise-zb/promise-zb.github.io` 的 `gh-pages`。 |
 
 ## 全量部署(scope = `all`)
 
