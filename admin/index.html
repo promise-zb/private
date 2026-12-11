@@ -1,0 +1,59 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image/svg+xml" href="/admin/favicon.ico">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="登录后查看访客统计。">
+    <meta name="keywords" content="zhangbo, 张博, 管理后台, 登录, 访客">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="theme-color" content="#0d9488">
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:title" content="管理后台 | 张博">
+    <meta property="og:description" content="登录后查看访客统计。">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="管理后台 | 张博">
+    <meta name="twitter:description" content="登录后查看访客统计。">
+    <title>管理后台 | 张博</title>
+    <script crossorigin="">import('/admin/jse/index-index-B2cJuOzg.js').finally(() => {
+            
+    const qiankunLifeCycle = window.moudleQiankunAppLifeCycles && window.moudleQiankunAppLifeCycles['admin'];
+    if (qiankunLifeCycle) {
+      window.proxy.vitemount((props) => qiankunLifeCycle.mount(props));
+      window.proxy.viteunmount((props) => qiankunLifeCycle.unmount(props));
+      window.proxy.vitebootstrap(() => qiankunLifeCycle.bootstrap());
+      window.proxy.viteupdate((props) => qiankunLifeCycle.update(props));
+    }
+  
+          })</script>
+    <link rel="modulepreload" crossorigin="" href="/admin/js/rolldown-runtime-CIMjf7vo.js">
+    <link rel="modulepreload" crossorigin="" href="/admin/js/react-vendor-D4KQpZZS.js">
+    <link rel="modulepreload" crossorigin="" href="/admin/js/vendor-CvQ90yrC.js">
+    <link rel="stylesheet" crossorigin="" href="/admin/css/index-BHGsF_op.css">
+  </head>
+
+  <body>
+    <div id="root"></div>
+  
+
+<script>
+  const createDeffer = (hookName) => {
+    const d = new Promise((resolve, reject) => {
+      window.proxy && (window.proxy[`vite${hookName}`] = resolve)
+    })
+    return props => d.then(fn => fn(props));
+  }
+  const bootstrap = createDeffer('bootstrap');
+  const mount = createDeffer('mount');
+  const unmount = createDeffer('unmount');
+  const update = createDeffer('update');
+
+  ;(global => {
+    global.qiankunName = 'admin';
+    global['admin'] = {
+      bootstrap,
+      mount,
+      unmount,
+      update
+    };
+  })(window);
+</script></body></html>
