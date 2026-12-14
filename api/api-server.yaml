@@ -397,6 +397,62 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /admin/visitors/city:
+    post:
+      tags:
+        - Admin
+      summary: 重新查询并写回某个 IP 的城市（需登录）
+      description: 不改变访问次数和访问时间。查不到城市时保留数据库里的原值。
+      operationId: refreshVisitorCity
+      parameters:
+        - name: Authorization
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshVisitorCityRequest'
+      responses:
+        '200':
+          description: 已写回城市
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitorRow'
+        '400':
+          description: 缺少或非法的 IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: 未登录或令牌失效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: 没有这条访客记录
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '502':
+          description: 地址库没有返回城市
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 数据库错误或还没有城市字段
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     BlogListPage:
@@ -591,6 +647,14 @@ components:
       required:
         - token
         - expiresAt
+    RefreshVisitorCityRequest:
+      type: object
+      properties:
+        ip:
+          type: string
+          description: 要重新查询城市的访客 IP
+      required:
+        - ip
     VisitorRow:
       type: object
       properties:

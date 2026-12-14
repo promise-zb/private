@@ -176,3 +176,57 @@ export async function listVisitors(): Promise<VisitorList> {
   });
   return { total, ip_count: Number.isFinite(ipCount) ? ipCount : visitors.length, visitors };
 }
+
+function toVisitorRow(ip: string, row: {
+  city?: unknown;
+  hit_count?: unknown;
+  first_seen_at?: unknown;
+  last_seen_at?: unknown;
+}): VisitorRow {
+  return {
+    ip,
+    city: row.city == null || row.city === "" ? null : String(row.city),
+    hit_count: Number(row.hit_count ?? 0),
+    first_seen_at: iso(row.first_seen_at),
+    last_seen_at: iso(row.last_seen_at),
+  };
+}
+
+/** 重新查询城市并写回，不改访问次数和时间。查不到时保留原城市。 */
+export async function refreshVisitorCity(ip: string): Promise<VisitorRow> {
+  const sql = getSql();
+  if (!sql) {
+    const prev = memoryIps.get(ip);
+    if (!prev) throw new Error("not_found");
+    const city = await lookupCity(ip, 8000);
+    if (!city) throw new Error("lookup_failed");
+    memoryIps.set(ip, { ...prev, city });
+    return {
+      ip,
+      city,
+      hit_count: prev.hitCount,
+      first_seen_at: prev.firstSeenAt,
+      last_seen_at: prev.lastSeenAt,
+    };
+  }
+
+  const rel = quoteTable(getVisitIpTableName());
+  if (!(await visitIpHasCity(sql))) throw new Error("no_column");
+  const city = await lookupCity(ip, 8000);
+  if (!city) throw new Error("lookup_failed");
+  const rows = await sql`
+    UPDATE ${sql.unsafe(rel)}
+    SET city = ${city}
+    WHERE ip = ${ip}
+    RETURNING ip, city, hit_count, first_seen_at, last_seen_at
+  `;
+  const row = rows[0] as {
+    ip?: unknown;
+    city?: unknown;
+    hit_count?: unknown;
+    first_seen_at?: unknown;
+    last_seen_at?: unknown;
+  } | undefined;
+  if (!row) throw new Error("not_found");
+  return toVisitorRow(String(row.ip ?? ip), row);
+}

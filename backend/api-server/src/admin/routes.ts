@@ -31,3 +31,29 @@ adminRoutes.get("/admin/visitors", async (c) => {
     return jsonDbErr(c, e, "database query failed");
   }
 });
+
+adminRoutes.post("/admin/visitors/city", async (c) => {
+  if (!(await requireAdmin(c))) {
+    return c.json({ error: "unauthorized", message: "请先登录" }, 401);
+  }
+  const body = await readJsonBody(c);
+  if (body instanceof Response) return body;
+  const ip = typeof body.ip === "string" ? body.ip.trim() : "";
+  if (!ip || ip.length > 64 || /\s/.test(ip)) {
+    return c.json({ error: "validation_error", message: "请提供要更新的 IP" }, 400);
+  }
+  try {
+    return c.json(await visitStore.refreshVisitorCity(ip));
+  } catch (e) {
+    if (e instanceof Error && e.message === "not_found") {
+      return c.json({ error: "not_found", message: "没有这条访客记录" }, 404);
+    }
+    if (e instanceof Error && e.message === "lookup_failed") {
+      return c.json({ error: "lookup_failed", message: "没有查到这个 IP 的城市" }, 502);
+    }
+    if (e instanceof Error && e.message === "no_column") {
+      return c.json({ error: "no_column", message: "访客表还没有城市字段" }, 503);
+    }
+    return jsonDbErr(c, e, "database query failed");
+  }
+});

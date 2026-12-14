@@ -34,6 +34,10 @@ fi
 
 mkdir -p "$SITE/$APP"
 rsync -a --delete "dist/$APP/" "$SITE/$APP/"
+if [[ "$APP" != "main" && -f "$SITE/$APP/index.html" ]]; then
+  mv "$SITE/$APP/index.html" "$SITE/$APP/entry.html"
+  echo "✅ ${APP}/index.html → entry.html（刷新仍走主应用）"
+fi
 
 if [[ "$APP" == "main" ]]; then
   cp -f "dist/$APP/index.html" "$SITE/index.html"

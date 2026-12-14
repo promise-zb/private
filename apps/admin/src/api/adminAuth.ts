@@ -54,3 +54,23 @@ export async function fetchVisitors(token: string): Promise<VisitorList> {
   }
   return body;
 }
+
+export async function refreshVisitorCity(token: string, ip: string): Promise<VisitorRow> {
+  const response = await fetch(`${API_BASE}/admin/visitors/city`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ ip }),
+  });
+  if (response.status === 401) {
+    clearAdminToken();
+    throw new Error('unauthorized');
+  }
+  const body = (await response.json().catch(() => null)) as (VisitorRow & { message?: string }) | null;
+  if (!response.ok || !body?.ip) {
+    throw new Error(body?.message || '城市更新失败');
+  }
+  return body;
+}

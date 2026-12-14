@@ -1,6 +1,6 @@
-import { fetchVisitors, readAdminToken, type VisitorRow } from '@/api/adminAuth';
+import { fetchVisitors, readAdminToken, refreshVisitorCity, type VisitorRow } from '@/api/adminAuth';
 import { getAntdLocale, useLocale } from '@packages/i18n';
-import { Card, Statistic, Table, Typography } from 'antd';
+import { Button, Card, Statistic, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import './index.scss';
@@ -20,6 +20,29 @@ function Admin() {
   const [total, setTotal] = useState(0);
   const [ipCount, setIpCount] = useState(0);
   const [visitors, setVisitors] = useState<VisitorRow[]>([]);
+  const [refreshingIp, setRefreshingIp] = useState('');
+
+  const refreshCity = (ip: string) => {
+    const token = readAdminToken();
+    if (!token) {
+      window.location.replace('/login');
+      return;
+    }
+    setRefreshingIp(ip);
+    setError('');
+    refreshVisitorCity(token, ip)
+      .then((row) => {
+        setVisitors((list) => list.map((item) => (item.ip === ip ? row : item)));
+      })
+      .catch((err: unknown) => {
+        if (err instanceof Error && err.message === 'unauthorized') {
+          window.location.replace('/login');
+          return;
+        }
+        setError(err instanceof Error ? err.message : '城市更新失败');
+      })
+      .finally(() => setRefreshingIp(''));
+  };
 
   useEffect(() => {
     const token = readAdminToken();
@@ -52,26 +75,40 @@ function Admin() {
   }, []);
 
   const columns: ColumnsType<VisitorRow> = [
-    { title: '访客 IP', dataIndex: 'ip' },
+    { title: '访客 IP', dataIndex: 'ip', width: 150 },
     {
       title: '城市地址',
       dataIndex: 'city',
+      width: 180,
       render: (city: string | null) => city || '未知',
     },
     {
       title: '最近访问',
       dataIndex: 'last_seen_at',
+      width: 188,
       render: (value: string | null) => formatTime(value),
     },
     {
       title: '首次访问',
       dataIndex: 'first_seen_at',
+      width: 188,
       render: (value: string | null) => formatTime(value),
     },
     {
       title: '该 IP 访问次数',
       dataIndex: 'hit_count',
+      width: 140,
       align: 'right',
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 88,
+      render: (_, row) => (
+        <Button type="link" size="small" loading={refreshingIp === row.ip} onClick={() => refreshCity(row.ip)}>
+          更新
+        </Button>
+      ),
     },
   ];
 
@@ -89,6 +126,7 @@ function Admin() {
           loading={loading}
           columns={columns}
           dataSource={visitors}
+          scroll={{ x: 'max-content' }}
           pagination={{
             pageSize: 10,
             showSizeChanger: true,

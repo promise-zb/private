@@ -17,8 +17,14 @@ export { microAppsDev };
  *
  * 各子应用 dev 与 prod 的 `base` 均为 `/xxx/`（见各子应用 vite.config）；经主应用代理访问时路径为 `/xxx/...`，与 base 一致。
  */
+function prodMicroEntry(prodBase: string): string {
+  const base = prodBase.endsWith('/') ? prodBase : `${prodBase}/`;
+  // 不能用 /admin/ 这种目录地址。刷新时静态托管会把它当成页面，直接打开子应用 HTML，主应用的样式和顶栏都不会加载。
+  return `${base}entry.html`;
+}
+
 function devMicroEntry(port: number, prodBase: string, localPath = '/'): string {
-  if (!isDev) return prodBase;
+  if (!isDev) return prodMicroEntry(prodBase);
   const host = typeof window !== 'undefined' ? window.location.hostname : '';
   if (host.endsWith('.workers.dev') || host.endsWith('.github.io')) {
     const base = prodBase.startsWith('/') ? prodBase : `/${prodBase}`;

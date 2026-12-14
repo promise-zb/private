@@ -21,12 +21,12 @@ type IpApiBody = {
   city?: string;
 };
 
-/** 返回「国家 省 市」，查不到则为 null。 */
-export async function lookupCity(ip: string): Promise<string | null> {
+/** 返回「国家 省 市」，查不到则为 null。手动补城市时把超时放宽。 */
+export async function lookupCity(ip: string, timeoutMs = 2000): Promise<string | null> {
   if (isPrivateIp(ip)) return null;
   try {
     const url = `http://ip-api.com/json/${encodeURIComponent(ip)}?lang=zh-CN&fields=status,country,regionName,city`;
-    const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) return null;
     const data = (await res.json()) as IpApiBody;
     if (data.status !== "success") return null;
