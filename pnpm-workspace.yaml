@@ -2,3 +2,5 @@ packages:
   - apps/*
   - backend/*
   - packages/*
+  - products/local-utils
+  - products/local-utils/tools/*

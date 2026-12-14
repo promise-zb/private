@@ -12,6 +12,10 @@
   },
   "dependencies": {
     "@ant-design/icons": "^6.1.0",
+    "@local/cidr": "workspace:*",
+    "@local/floor-area": "workspace:*",
+    "@local/sign": "workspace:*",
+    "@local/sz-map": "workspace:*",
     "@packages/i18n": "workspace:*",
     "@packages/openapi": "workspace:*",
     "@packages/seo": "workspace:*",

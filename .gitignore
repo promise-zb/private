@@ -5,3 +5,7 @@ backend/api-server/.env.local
 packages/openapi/gen/
 .turbo/
 .env.deploy.local
+**/.expo/
+products/local-utils/android/
+products/local-utils/ios/
+products/local-utils/version/

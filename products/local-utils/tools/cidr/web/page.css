@@ -1,0 +1,144 @@
+.cidr {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 8px 16px 48px;
+}
+
+.cidr h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+
+.cidr p {
+  margin: 0 0 16px;
+  color: #666;
+}
+
+.cidr-entry {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cidr-label {
+  width: 36px;
+  color: #667085;
+  font-size: 14px;
+}
+
+.cidr-input {
+  width: 220px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.cidr-confirm {
+  height: 40px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: #e11d48;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cidr-confirm:disabled {
+  color: #f0a3b0;
+  cursor: not-allowed;
+}
+
+.cidr-history {
+  height: 40px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 1px solid #d0d5dd;
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.cidr-hint {
+  flex-basis: 100%;
+  margin: 0;
+  color: #c2410c;
+  font-size: 13px;
+}
+
+.cidr-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cidr-rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cidr-rows li span {
+  flex: 1;
+  min-width: 0;
+  font-family: ui-monospace, monospace;
+}
+
+.cidr-net {
+  padding: 2px 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.cidr-net.internal {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.cidr-net.external {
+  border-color: #b2ccff;
+  background: #eff4ff;
+  color: #175cd3;
+}
+
+.cidr-net.mixed {
+  border-color: #d0d5dd;
+  background: #f8f9fb;
+  color: #344054;
+}
+
+.cidr-rows .covers,
+.cidr-rows .same {
+  color: #1677ff;
+}
+
+.cidr-rows .covered {
+  color: #0f766e;
+}
+
+.cidr-rows .apart,
+.cidr-rows .overlap {
+  color: #666;
+}
+
+.cidr-rows button {
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #eef1f4;
+  cursor: pointer;
+}

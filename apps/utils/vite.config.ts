@@ -8,6 +8,21 @@ import qiankun from 'vite-plugin-qiankun';
 const monorepoRoot = path.resolve(__dirname, '../..');
 loadDeployEnv(monorepoRoot);
 
+const toolOnlyPackages = [
+  '/tesseract.js/',
+  '/pdfjs-dist/',
+  '/pdf-lib/',
+  '/leaflet/',
+  '/cidr-tools/',
+  '/ip-bigint/',
+];
+
+function utilsManualChunks(id: string) {
+  const normalized = id.replace(/\\/g, '/');
+  if (toolOnlyPackages.some((name) => normalized.includes(name))) return;
+  return appManualChunks(id);
+}
+
 export default defineConfig((config) => {
   const { mode } = config;
   const env = loadEnv(mode, process.cwd(), '');
@@ -28,12 +43,14 @@ export default defineConfig((config) => {
           assetFileNames: '[ext]/[name]-[hash].[ext]',
           chunkFileNames: 'js/[name]-[hash].js',
           entryFileNames: 'jse/index-[name]-[hash].js',
-          manualChunks: appManualChunks,
+          manualChunks: utilsManualChunks,
         },
       },
       target: 'es2015',
     },
     resolve: {
+      // 工具包的 peer 会被手机端 React 19.3 满足，网页构建固定用站点这份。
+      dedupe: ['react', 'react-dom'],
       alias: {
         '@': path.resolve(__dirname, 'src'),
         '@style-config': path.resolve(__dirname, '../../packages/style-config/scss'),
@@ -44,6 +61,9 @@ export default defineConfig((config) => {
       port: 9006,
       host: true,
       cors: true,
+      fs: {
+        allow: [monorepoRoot],
+      },
       headers: {
         'Access-Control-Allow-Origin': '*',
       },

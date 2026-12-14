@@ -23,8 +23,8 @@ export const microAppSeoPresets = {
   },
   utils: {
     title: "工具箱 | 张博",
-    description: "实用小工具：股票持仓成本计算等。",
-    keywords: "zhangbo, 张博, utils, 工具, 股票, 成本",
+    description: "实用小工具：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本。",
+    keywords: "zhangbo, 张博, utils, 工具, 图纸, 签名, CIDR, 地图, 股票, 成本",
   },
   admin: {
     title: "管理后台 | 张博",

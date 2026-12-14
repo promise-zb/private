@@ -1,0 +1,10 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true
+  },
+  "include": ["App.tsx", "src/**/*.ts", "src/**/*.tsx", "images.d.ts", ".expo/types/**/*.ts"],
+  "exclude": ["tools", "docs", "android", "ios", "version", "node_modules"]
+}

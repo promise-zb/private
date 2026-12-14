@@ -64,11 +64,11 @@
       "menuLabel": "工具",
       "entryPath": "list",
       "blogSurface": true,
-      "description": "工具箱：股票持仓成本、OpenAPI SDK 使用说明（基于 api-server.yaml 的静态演示）等页面。",
+      "description": "工具箱：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本、OpenAPI SDK 使用说明。",
       "seo": {
         "title": "工具箱 | 张博",
-        "description": "实用小工具：股票持仓成本计算等。",
-        "keywords": "zhangbo, 张博, utils, 工具, 股票, 成本"
+        "description": "实用小工具：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本。",
+        "keywords": "zhangbo, 张博, utils, 工具, 图纸, 签名, CIDR, 地图, 股票, 成本"
       }
     },
     {

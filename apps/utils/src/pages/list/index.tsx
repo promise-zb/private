@@ -1,9 +1,44 @@
-import { ApiOutlined, LineChartOutlined } from '@ant-design/icons';
+import {
+  ApiOutlined,
+  ApartmentOutlined,
+  EnvironmentOutlined,
+  HighlightOutlined,
+  LineChartOutlined,
+  ScanOutlined,
+} from '@ant-design/icons';
 import { Card, Typography } from 'antd';
 import { Link } from 'react-router-dom';
 import './index.scss';
 
 const UTIL_ITEMS = [
+  {
+    key: 'floor-area',
+    title: '图纸面积计算',
+    desc: '识别图纸上的长度并计算面积',
+    path: '/utils/floor-area',
+    icon: <ScanOutlined />,
+  },
+  {
+    key: 'sign',
+    title: '签名助手',
+    desc: '给 PDF 手写签名，文件只在本机',
+    path: '/utils/sign',
+    icon: <HighlightOutlined />,
+  },
+  {
+    key: 'cidr',
+    title: 'CIDR 是否覆盖的对比',
+    desc: '对比基准网段是否覆盖其他网段',
+    path: '/utils/cidr',
+    icon: <ApartmentOutlined />,
+  },
+  {
+    key: 'sz-map',
+    title: '深圳规划地图',
+    desc: '把地籍图图例和法定图则公布标在深圳市地图上',
+    path: '/utils/sz-map',
+    icon: <EnvironmentOutlined />,
+  },
   {
     key: 'openapi',
     title: 'OpenAPI SDK 说明',
@@ -18,7 +53,7 @@ const UTIL_ITEMS = [
     path: '/utils/stock-cost',
     icon: <LineChartOutlined />,
   },
-] as const;
+];
 
 function UtilsList() {
   return (

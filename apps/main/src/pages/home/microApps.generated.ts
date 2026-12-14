@@ -39,7 +39,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/utils',
     devPort: '9006',
     role: '子应用',
-    desc: "工具箱：股票持仓成本、OpenAPI SDK 使用说明（基于 api-server.yaml 的静态演示）等页面。",
+    desc: "工具箱：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本、OpenAPI SDK 使用说明。",
   },
   {
     key: 'admin',

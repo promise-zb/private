@@ -1,6 +1,10 @@
 {
   "ignorePatterns": [
-    "/dist"
+    "/dist",
+    "products/local-utils/tools/sz-map/src/parcels.js",
+    "products/local-utils/tools/sz-map/src/road-data.js",
+    "products/local-utils/tools/sz-map/src/metro-data.js",
+    "products/local-utils/tools/sz-map/src/place-data.js"
   ],
   "tabWidth": 2,
   "endOfLine": "lf",

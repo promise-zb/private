@@ -6,7 +6,7 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [monorepo-products.md](./monorepo-products.md) | 独立产品放在 `products/`：公众号、local-utils、office-engine。站点仍用 `apps/`、`backend/` |
+| [monorepo-products.md](./monorepo-products.md) | 独立产品放在 `products/`。local-utils 已迁入，网页在 `apps/utils` |
 
 ## 前端与微前端
 

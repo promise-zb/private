@@ -1,0 +1,49 @@
+.map-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 45%);
+}
+
+.map-modal {
+  max-width: calc(100vw - 32px);
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 16%);
+}
+
+.map-modal-title {
+  padding: 16px 20px 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.map-modal-body {
+  padding: 16px 20px;
+  color: #333;
+  line-height: 1.6;
+}
+
+.map-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 20px 16px;
+}
+
+.map-modal-footer button {
+  min-width: 72px;
+  height: 32px;
+  border: 1px solid #d9d9d9;
+  border-radius: 6px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.map-modal-footer button:last-child {
+  border-color: #1677ff;
+  background: #1677ff;
+  color: #fff;
+}

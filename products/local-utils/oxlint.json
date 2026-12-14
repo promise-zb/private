@@ -1,0 +1,16 @@
+{
+  "plugins": ["typescript", "react"],
+  "categories": {
+    "correctness": "error"
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/.expo/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "tools/sz-map/src/parcels.js",
+    "tools/sz-map/src/road-data.js",
+    "tools/sz-map/src/metro-data.js",
+    "tools/sz-map/src/place-data.js"
+  ]
+}
