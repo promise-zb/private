@@ -97,34 +97,42 @@ React 的大版本，不是每年换一个新框架。今天每天用的很多 A
 | `findDOMNode` | 不推荐已久 | 尽量不用 | ref |
 | `react-test-renderer` 若干旧 API | 随 19 | 看 changelog | `@testing-library/react` |
 
+表上面的版本号和年份按发布来。下面按大版本说，写页面时会用到哪一格。
+
 ## 入门
 
-你现在只要记住两格：**16.8（2019-02）Hooks**，**19.2（2025-10）本仓库**。新代码用函数组件。
+日常新代码落在两格：**16.8（2019-02）的 Hooks**，以及本仓库的 **19.2（2025-10）**。函数组件从 **0.14（2015）** 就有，那时还没有 state。
+
+### 0.14 会用到没有 state 的函数组件
+
+界面只跟 props 走。要自己记住数据，得等到 16.8 的 Hooks，或当时的类组件。
 
 ```tsx
-function Hello() {
-  return <p>Hello</p>;
+function Hello({ name }: { name: string }) {
+  return <p>你好，{name}</p>;
 }
 ```
 
-在 19.2 里这样写就能渲染一段文字。函数组件从 0.14（2015）就有，你不用先背那一年。
+### 16.8 会用到 state 和 effect
 
-可以先不管：Fiber、15 的堆栈调和器、`UNSAFE_`、RSC、编译器。那些行先留在表里。
-
-## 初级
-
-每天对表，只做一件事：这个 API 从哪一版开始，我这套 19.2 能不能用。
+`useState`、`useEffect`、`useRef`、`useContext` 都在「状态与副作用」那一表的 **≥16.8** 行。19.2 直接用，不必先升到 17 才有 state。
 
 ```tsx
 import { useState } from 'react';
 
 function Counter() {
   const [n, setN] = useState(0);
-  return <button onClick={() => setN((v) => v + 1)}>{n}</button>;
+  return (
+    <button type="button" onClick={() => setN((v) => v + 1)}>
+      {n}
+    </button>
+  );
 }
 ```
 
-点一下，数字加 1。`useState` 在「状态与副作用」表里是 **≥16.8**。19.2 直接用。
+### 19.2 会用到已经接好的入口
+
+本仓库 `apps/*` 的依赖是 `react@^19.2`。业务页写函数组件。入口是 18 就有的 `createRoot`，模板已经接上。
 
 ```tsx
 import { createRoot } from 'react-dom/client';
@@ -132,44 +140,148 @@ import { createRoot } from 'react-dom/client';
 createRoot(document.getElementById('root')!).render(<App />);
 ```
 
-页面挂到 `#root`。入口表写着 `createRoot` 是 **≥18.0（2022-03）**。19 也用它。`ReactDOM.render` 在 19 已删除。
+## 初级
+
+写到一个 API，就对表里的版本，确认 19.2 能不能用。下面是每天会碰到的几格。
+
+### 16.0 会用到 Fragment、Portal 和错误边界
+
+**2017-09** 的 Fiber 换了渲染架构。同一版带来 Fragment、Portal、Error Boundary。错误边界至今仍是 class，见第 5 章。
 
 ```tsx
-function Field({ ref, ...rest }: { ref?: React.Ref<HTMLInputElement> }) {
-  return <input ref={ref} {...rest} />;
+function Pair() {
+  return (
+    <>
+      <span>左</span>
+      <span>右</span>
+    </>
+  );
 }
 ```
 
-父组件能拿到 input。`forwardRef` 那一行写着：16.3 起要包一层，**19 起 ref 可以当普通 prop**。
+### 16.3 会用到新 Context 和 ref
 
-最常见的错：把 Hooks 当成 17 或 18 才有。16.8 就能用 state。没有的是 18 的并发渲染，不是 `useState`。
-
-## 中级
-
-写页面时，表用来挡老文章，不用来给每一行 `useState` 盖章。
+**2018-03** 的 `createContext`、`createRef`、`forwardRef`。19 起多数函数组件不必再包 `forwardRef`，ref 当普通 prop。旧 Context 在 19 移除。
 
 ```tsx
-function SearchBox() {
+const Theme = createContext('light');
+
+function App() {
+  return (
+    <Theme value="dark">
+      <p>面板</p>
+    </Theme>
+  );
+}
+```
+
+### 16.6 会用到 memo、lazy 和 Suspense
+
+**2018-10**。`memo` 浅比较函数组件。`lazy` 加 `Suspense` 用来等一块代码。等数据的完整写法要到后面的 `use`。
+
+```tsx
+const Editor = lazy(() => import('./Editor'));
+
+function Page() {
+  return (
+    <Suspense fallback={<p>加载中</p>}>
+      <Editor />
+    </Suspense>
+  );
+}
+```
+
+### 17 会用到新的 JSX 运行时和根上的事件
+
+**2020-10**。`"jsx": "react-jsx"` 之后，不必为了写 JSX 引入 `React`。事件委托挂在根容器上。本仓库 `packages/ts-config` 用的就是这个 JSX 设置。Hooks 不是 17 才有。
+
+```tsx
+function Hello() {
+  return <p>你好</p>;
+}
+```
+
+### 受控输入不单独占一格版本
+
+`value` 加 `onChange` 在 16.8 的函数组件里就能写。19.2 同样这么写。表里不用为它再找一行。
+
+```tsx
+function Search() {
   const [q, setQ] = useState('');
   return <input value={q} onChange={(e) => setQ(e.target.value)} />;
 }
 ```
 
-输入框跟着打字变。`useState` 和受控 input 都是 16.8 就有的写法，在 19.2 里直接用。
+## 中级
 
-什么时候翻表：片段里出现 `ReactDOM.render`、字符串 `ref="foo"`、`componentWillMount`、`getChildContext`，或者 `'use server'`。先对「废弃」表和「服务端」表，再决定能不能抄。
+表用来挡住过时文章。项目已经是 19.2 时，`useState`、`useEffect`、列表 `key` 不必逐行盖章。
 
-什么时候别翻：项目已经是 19.2，你写的是 `useState` / `useEffect` / 列表 `key`。补丁号也不改这些写法。
+### 18.0 会用到可打断的渲染和自动批处理
 
-另外记三条，避免对错列：
+**2022-03**。并发是同一条 JS 线程上的优先级，不是多线程。`createRoot`、`startTransition`、`useDeferredValue` 从这里开始。定时器里的多次 `setState` 也会并成一轮。细节在第 7 章。
 
-1. **16.8 不等于必须升到 17。** 卡在 16.14 的 Hooks 项目能跑，只是没有并发渲染。
-2. **18 的并发是可中断的渲染，不是多线程。** 仍在 JS 单线程里排优先级。细节在第 7 章。
-3. **19 的 Server Components 不是 `useEffect` 里 fetch 的简写。** 服务端组件不能用 state 和 effect。本仓库是 Vite SPA + qiankun，**没有 RSC**。
+```tsx
+function onChange(next: string) {
+  setQuery(next);
+  startTransition(() => setFilter(next));
+}
+```
+
+### 18 还会用到 useId 和外部 store 的订阅
+
+`useId`、`useSyncExternalStore`、`useInsertionEffect` 在 **≥18.0** 那一行。`useId` 给无障碍配对。后两个多半是库在用。
+
+```tsx
+function Field({ label }: { label: string }) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} />
+    </>
+  );
+}
+```
+
+### 19.0 会用到 Actions、use 和文档头
+
+**2024-12**。`<form action>`、`useActionState`、`useOptimistic`、`use`、ref 作 prop、组件里的 `<title>`。服务端组件在这一版稳定，通常靠带 RSC 的框架。
+
+```tsx
+function Field({ ref, ...rest }: React.ComponentProps<'input'>) {
+  return <input ref={ref} {...rest} />;
+}
+```
+
+### 19 的服务端组件不是 effect 里 fetch 的简写
+
+服务端组件不能 `useState`，也不能 `useEffect`。本仓库是 Vite SPA + qiankun，**没有 RSC**。浏览器里的请求仍用 effect 或 `@packages/openapi`。
+
+```tsx
+function Search() {
+  const [q, setQ] = useState('');
+  return <input value={q} onChange={(e) => setQ(e.target.value)} />;
+}
+```
+
+### 卡在 16 的项目仍然可以有 Hooks
+
+16.8 不等于必须升到 17。停在 16 的 Hooks 项目能跑，只是没有 18 的并发渲染，也没有 19 的 Actions。
+
+```tsx
+function Counter() {
+  const [n, setN] = useState(0);
+  return <p>{n}</p>;
+}
+```
 
 ## 高级
 
-废弃表是给维护老代码用的。新页面先别背。
+日常页面可以晚一点用。废弃表给维护老代码。新页面先写函数组件。报错里出现被删的名字，再回来对「移除」那一列。
+
+### ReactDOM.render 换成 createRoot
+
+18 弃用，**19** 移除。卸掉用 `root.unmount()`。SSR 的 `hydrate` 换成 `hydrateRoot`。本仓库没有流式 SSR。
 
 ```tsx
 import { createRoot } from 'react-dom/client';
@@ -178,22 +290,64 @@ const root = createRoot(document.getElementById('root')!);
 root.render(<App />);
 ```
 
-这是 `ReactDOM.render` 的替代。18 弃用，19 移除。卸掉用 `root.unmount()`。
+### 字符串 ref 和旧 Context 换成现在的 API
+
+`ref="foo"` 在 19 删除，改 `useRef`。`getChildContext` 在 19 删除，改 `createContext`。`mixins` 早就不该学，逻辑用 Hook 组合。
 
 ```tsx
-const Theme = createContext('light');
+function Field() {
+  const ref = useRef<HTMLInputElement>(null);
+  return <input ref={ref} />;
+}
 ```
 
-这是 16.3 的新 Context。旧的 `getChildContext` 在 19 已移除，看到不要抄。`mixins` 那一行也一样：早就不该学，逻辑用 Hook 组合。
+### UNSAFE_ 生命周期只在老类里见
 
-18.3（2024）没有新模型，主要是升 19 之前的弃用警告。例如函数组件上的 `defaultProps`，改成参数默认值 `function C({ n = 1 })`。
+**16.9** 给 `componentWillMount` 等加了 `UNSAFE_` 前缀。新文件写 `componentDidMount`，或改成第 4 章的 effect。类的整章在第 5 章。
 
-现在业务代码里碰不到这些旧 API 的话，废弃表放着就行。报错里出现被删的名字，再回来对「移除」那一列。
+```tsx
+componentDidMount() {
+  this.load(this.props.id);
+}
+```
+
+### 18.3 的警告是在为 19 清路
+
+**18.3（2024）** 没有新模型。函数组件上的 `defaultProps` 改成参数默认值。看到警告就对废弃表。
+
+```tsx
+function Avatar({ size = 40 }: { size?: number }) {
+  return <span>{size}</span>;
+}
+```
+
+### 19.1 和 19.2 在 19.0 的模型上补
+
+**19.1（2025-03）** 是稳定补强，没有另一套页面写法。**19.2（2025-10）** 加上 `Activity`、`useEffectEvent` 和性能面板里的轨道。编译器 1.0 也在 2025-10，但是构建插件，不是换了 React 就自动开启。本仓库没有默认打开编译器。
+
+```tsx
+function Hello({ name }: { name: string }) {
+  return <p>{name}</p>;
+}
+```
+
+### 对错列时先看这三句
+
+Hooks 从 16.8 就有。17 才不必为了 JSX 引入 React。18 的并发仍在单线程里排优先级。19 的 RSC 在本仓库用不上。
+
+```tsx
+import { useState } from 'react';
+
+function Counter() {
+  const [n, setN] = useState(0);
+  return <p>{n}</p>;
+}
+```
 
 ## 看完你应该能
 
-- 在大版本表里指出 Hooks（16.8 / 2019-02）、并发（18.0 / 2022-03）、Actions（19.0 / 2024-12）
-- 看到 `ReactDOM.render` 时换成 `createRoot`
+- 在大版本表里指出 Hooks（16.8 / 2019-02）、并发（18.0 / 2022-03）、Actions（19.0 / 2024-12）、本仓库（19.2 / 2025-10）
+- 看到 `ReactDOM.render` 时换成 `createRoot`，看到字符串 ref 时换成 `useRef`
 - 分清「16.8 就有 Hooks」和「17 才不必为了 JSX 引入 React」
-- 知道本仓库是 19.2，而且没有 RSC
-- 在废弃表里查到字符串 ref、旧 Context、`UNSAFE_` 的替代
+- 按大版本说出每天会用的入口：函数组件、Context、`createRoot`、表单 Action
+- 知道本仓库没有 RSC，废弃表里的 `UNSAFE_` 和旧 Context 留给老代码

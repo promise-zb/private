@@ -24,9 +24,21 @@ export default {
 
 `mounted` 跑完后，这段话是「已挂上页面」，`this.$el` 就是这个 `<p>`。在 `created` 里访问 `this.$el` 还不行。
 
-顺序可以先记四段：`beforeCreate` → `created` → `beforeMount` → `mounted`，更新是 `beforeUpdate` → `updated`，销毁是 `beforeDestroy` → `destroyed`。Vue 3 把最后两个改名为 `beforeUnmount` / `unmounted`，读 2.x 代码时认 2 的名字。
+顺序可以先记四段：`beforeCreate` → `created` → `beforeMount` → `mounted`，更新是 `beforeUpdate` → `updated`，销毁是 `beforeDestroy` → `destroyed`。Vue 3 把最后两个改名为 `beforeUnmount` / `unmounted`，读 2.x 代码时认 2 的名字。被 `<keep-alive>` 缓存时，切走走 `deactivated`，再回来走 `activated`，这两次都不会再跑创建和销毁。
 
-这一层可以先不管：`keep-alive`、mixin、过滤器、事件总线。先分清「要 DOM 的放 `mounted`，只碰数据的放 `created`」。
+| 钩子 | 此时已经有什么 | 适合做什么 |
+| --- | --- | --- |
+| `beforeCreate` | 还没有 `data`、`methods` | 几乎不写业务 |
+| `created` | `data`、`props`、`methods` 可用，没有 DOM | 请求、读 props |
+| `beforeMount` | 模板已编译，还没挂到页面 | 很少用 |
+| `mounted` | `$el` 已在页面上 | 量尺寸、聚焦、绑第三方 DOM |
+| `beforeUpdate` | 数据变了，DOM 还是旧的 | 不要在这里改数据 |
+| `updated` | DOM 已按新数据补好 | 只观察，不要再改 `data` |
+| `beforeDestroy` | 实例仍可用，即将拆掉 | 清定时器、解绑监听 |
+| `destroyed` | 指令、监听已拆，实例不可再用 | 很少再做事 |
+| `activated` / `deactivated` | 只在 `keep-alive` 里 | 第二次打开要刷新的请求 |
+
+改完数据、要等 DOM 更新后再量高度，用 `this.$nextTick(fn)`。它排进更新队列的后面。在 `created` 里 `$nextTick` 也等不到 `$el`，量高度仍要放 `mounted`。
 
 ## 初级
 
@@ -113,7 +125,25 @@ export default {
 };
 ```
 
-这个组件创建时会打出 `Editor`，模板里也能调用 `log`。同名生命周期会都执行，同名方法是组件自己的那份生效，混入里的那份悄悄没了。新文件不要再加全局 mixin。你现在用不上也没关系，读到 `mixins: [...]` 时知道逻辑可能来自另一份对象。
+这个组件创建时会打出 `Editor`，模板里也能调用 `log`。合并时可以记这几条，读旧代码时才对得上：
+
+- 生命周期钩子会合并成数组，混入的先跑，组件自己的后跑。
+- `methods`、`components`、`directives` 同名时，组件自己的那份生效，混入里的那份悄悄没了。
+- `data` 是浅合并。同名字段也是组件自己的赢。嵌套对象不会深合并。
+- 全局 `Vue.mixin` 会进每个组件，包括第三方组件。新文件不要再加。
+
+你现在用不上也没关系，读到 `mixins: [...]` 时知道逻辑可能来自另一份对象。
+
+`errorCaptured`（≥2.5）能接住子孙组件渲染和 watcher 里的错误。返回 `false` 会阻止继续往上冒。用来上报即可，不必每个页面都写。
+
+```js
+errorCaptured(err, vm, info) {
+  console.log(info, err);
+  return false;
+}
+```
+
+`info` 是错误来源的短字符串，例如渲染函数。它接不住事件处理器里没被 Vue 包住的异常，那些仍要自己 `try`。
 
 2.x 还有过滤器和事件总线，Vue 3 都去掉了。
 

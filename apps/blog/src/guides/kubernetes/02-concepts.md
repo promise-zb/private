@@ -107,6 +107,44 @@ label 是给控制器找对象用的，比如 `app: web`。注解（annotation�
 
 你几乎不用登录到 etcd 那台机器。`kubectl apply` 把 YAML 交给 apiserver，scheduler 挑 Node，kubelet 调 containerd 把镜像跑起来。托管集群连这些进程都不让你看见。k3s 把它们收成一个二进制，对象还是这一套。
 
+### 声明式和命令式
+
+`kubectl apply -f` 把文件当成目标状态，再执行一次会把现状掰回去。`kubectl create`、`kubectl run`、`kubectl edit` 是命令式：这次做完就结束，文件和集群容易分叉。Git 里保存的应是 apply 的清单。临时看一眼可以用 `kubectl run web --image=nginx --restart=Never`，看完删掉。
+
+### 标签选择器
+
+label 是键值对，选择器决定「哪些对象算这一组」。
+
+| 写法 | 选中谁 |
+| --- | --- |
+| `app: web` | 恰好有这个标签 |
+| `app in (web, api)` | `app` 是其中之一 |
+| `app notin (web)` | 有 `app` 且不是 web |
+| `!tier` | 没有 `tier` 这个键 |
+
+Deployment 的 `selector` 用的是等值匹配，创建后不能改。Service 的 `selector` 可以再 apply 改掉，改完端点会跟着变。注解不参与筛选。想给 Ingress 控制器传配置，写在注解里，不要写成 label。
+
+### Pod 的几个状态
+
+`kubectl get pods` 的 STATUS 不是容器里的业务状态。
+
+| 状态 | 含义 |
+| --- | --- |
+| `Pending` | 还没排上节点，或镜像还在拉 |
+| `Running` | 至少一个容器在跑 |
+| `Succeeded` | 所有容器正常退出。前端服务不该停在这里 |
+| `Failed` | 所有容器都退出了，且至少一个失败 |
+| `CrashLoopBackOff` | 起来又退出，kubelet 在退避重试 |
+| `ImagePullBackOff` | 镜像名、仓库权限或网络有问题 |
+
+`Pending` 先看 `describe` 里的事件：资源不够、节点污点、PVC 没绑上，都会写在那里。静态页一般没有 PVC，`ImagePullBackOff` 更常见，先对镜像 tag 和拉取密钥。
+
+### 谁拥有这个对象
+
+Deployment 创建 ReplicaSet，ReplicaSet 创建 Pod。子对象的 `ownerReferences` 指向父亲。父亲删掉时，默认把孩子一起删掉。`kubectl delete deployment web` 之后，那几个 Pod 也会消失。手写的裸 Pod 没有父亲，删了就没了，也不会被补上。
+
+`finalizers` 是删除前要先做完的钩子。对象被删之后还会停在列表里，状态是 `Terminating`，直到 finalizer 被清掉。静态页碰不到。看到 Pod 一直 Terminating，先 `describe`，不要先去强制删节点。
+
 ## 高级
 
 副本能跑之后，再加探活、配置和权限。只有一份演示时，现在用不上也没关系。
@@ -140,4 +178,5 @@ Ingress / Gateway 把集群外的 HTTP 接到 Service。Ingress 是老接口。G
 - 改用 Deployment，让副本挂了还能被补上
 - 用 `kubectl get`、`describe`、`logs` 判断是镜像问题还是 label 没对上
 - 写出 `selector` 和模板 labels 相同的 `apps/v1` Deployment
+- 分清 `Pending`、`CrashLoopBackOff`、`ImagePullBackOff`
 - 知道 Service、探针、Secret 是下一步，静态页先不必要 PVC

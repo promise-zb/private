@@ -2,6 +2,12 @@
 
 本目录为 Monorepo **设计与运维** 说明；各 `packages/*/README.md` 为对应包的速查入口。
 
+## 仓库边界
+
+| 文档 | 说明 |
+| --- | --- |
+| [monorepo-products.md](./monorepo-products.md) | 独立产品放在 `products/`：公众号、local-utils、office-engine。站点仍用 `apps/`、`backend/` |
+
 ## 前端与微前端
 
 | 文档 | 说明 |

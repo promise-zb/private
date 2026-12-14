@@ -2,6 +2,8 @@
 
 「Docker」常被混成三样东西：**Docker Engine**（守护进程 + CLI）、**Docker Desktop**（Mac/Windows 套件）、**Compose**（多容器编排文件）。下面 Engine 为主。
 
+镜像和容器的模型从 **1.0** 就定了。这张表用来查「这个语法从哪一版才有」，不必背整张表。对象怎么用见 [概念](./02-concepts.md)，菜谱见 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
+
 ## Engine 大版本
 
 | 版本 | 时间 | 一句话 |
@@ -47,25 +49,70 @@ OCI（Open Container Initiative，**2015**）把镜像格式和运行时（`runc
 
 Mac 上：没有 Linux 内核，Engine 跑在 **Linux VM** 里（Desktop / Colima / OrbStack / Rancher Desktop）。命令看起来一样，路径、端口、性能和真 Linux 不完全一样。
 
-表用来查「这个语法从哪一版才有」。下面说怎么用这些版本号，不必背整张表。
-
 ## 入门
 
-版本号解决的是：文档和报错对得上哪一代 Engine。镜像和容器这套模型从 **1.0（2014-06）** 就定了，后面主要是构建更好用。
+版本号解决的是：文档和报错对得上哪一代 Engine。
 
-看本机 Engine，而不是 Desktop 关于页上的 4.x：
+### 看 Server，不看关于页
+
+客户端和守护进程可以不是同一个补丁号，写菜谱时以 Server 为准。
 
 ```bash
 docker version --format '{{.Server.Version}}'
 ```
 
-得到 `29.x` 就是本稿主线；得到 `28` 或 `20.10` 也还能打镜像。OCI（**2015**）之后，这份镜像 k8s/k3s 都能跑。
+得到 `29.x` 就是本稿主线；得到 `28` 或 `20.10` 也还能打镜像。Desktop 关于页上的 4.x 是套件版本。
+
+### 1.0 已经定了模型
+
+**1.0（2014-06）** 之后，镜像是只读层、容器是跑起来的进程，这个关系没有换过。
+
+```bash
+docker run --rm hello-world
+```
+
+这条能跑通，说明本机的 Engine 已经能拉镜像、起容器。后面的版本号主要是构建更好用。
+
+### OCI 让镜像可以换运行时
+
+**2015** 的 OCI 规定了镜像怎么打包、`runc` 怎么把进程拉起来。
+
+```bash
+docker image inspect nginx:alpine --format '{{.RootFS.Type}}'
+```
+
+类型一般是 `layers`。同一份层可以在 Docker Engine 里跑，也可以在 k8s/k3s 的 containerd 里跑。
+
+### 版本号曾经按年月编号
+
+**17.03** 起改成 YY.MM，所以 17、18、19、20 都是大版本，不是 1.17 那种补丁。
+
+```text
+17.05  多阶段
+18.09  BuildKit 可开
+20.10  常见的旧机器
+23.0   回到主版本号，BuildKit 默认开
+```
+
+看到教程写「Docker 17」时，它多半在说 2017 年的 Engine，不是 1.17。
+
+### 29 是本稿的主线
+
+**29.0（2025-11）** 起是当前主线，静态包里的 containerd 到了 **2.x**。**29.7** 是 2026-08 这篇对照的补丁线。
+
+```bash
+docker info --format '{{.ServerVersion}} {{.Driver}}'
+```
+
+第二项是存储驱动，常见 overlayfs。它和「集群节点用不用 Docker」是两件事：节点可以只用 containerd。
 
 ## 初级
 
 写 Dockerfile 时，用版本表判断三条语法能不能用。
 
-多阶段（**≥17.05**）把编译和运行拆开：
+### 多阶段从 17.05 开始
+
+`FROM … AS` 再 `COPY --from` 把编译留在前面的阶段，最终镜像只保留最后一次 `FROM`。
 
 ```dockerfile
 FROM node:20-bookworm-slim AS builder
@@ -73,36 +120,67 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/main /usr/share/nginx/html
 ```
 
-最终镜像只留下第二阶段的文件。
+**≥17.05** 就能用。本仓库的根文件就是这个形状，builder 里还有 pnpm 和 Turbo。
 
-构建参数（**≥1.9**）只在 `docker build` 时传入：
+### ARG 从 1.9 开始
+
+构建参数只在 `docker build` 时传入，运行中的容器不会自动多一个同名环境变量。
 
 ```dockerfile
 ARG APP=main
 ```
 
-`APP` 默认 `main`，运行中的容器里不会自动多一个同名环境变量。
+`APP` 默认 `main`。要在 `docker run` 之后还能读到，得再写 `ENV`。本仓库在 `ARG` 后面写了 `ENV APP=$APP`。
 
-缓存挂载要 BuildKit（可选 **≥18.09**，默认 **≥23.0**）：
+### 探活指令从 1.12 开始
+
+`HEALTHCHECK` 让 Engine 按间隔去打容器，`docker ps` 的状态会变成 healthy 或 unhealthy。
+
+```dockerfile
+HEALTHCHECK --interval=30s CMD wget -q -O- http://127.0.0.1/ || exit 1
+```
+
+**≥1.12** 才有这条指令。集群里的存活探针是另一套字段，写在 Pod 上。
+
+### 缓存挂载要 BuildKit
+
+`RUN --mount` 是 BuildKit 的语法。可选打开是 **≥18.09**，默认打开是 **≥23.0**。
 
 ```dockerfile
 # syntax=docker/dockerfile:1
 RUN --mount=type=cache,target=/root/.local/share/pnpm pnpm install --frozen-lockfile
 ```
 
-Engine 23 以上这条能过。再确认 CLI 是不是还在叫旧 Compose：
+Engine 23 以上这条能过。旧 builder 会把 `--mount` 报成语法错。
+
+### 第一行可以声明语法版本
+
+`# syntax=docker/dockerfile:1` 让构建使用 Dockerfile 前端的新语法，它跟着 BuildKit 走。
+
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM nginx:alpine
+```
+
+这行是给构建器看的，不会出现在最终镜像的文件里。没有 BuildKit 时，先拿掉这行和 `RUN --mount`。
+
+### Compose 的命令中间是空格
+
+V2 起，插件命令是 `docker compose`。带连字符的 `docker-compose` 是 Python 写的 V1，**2023-07** 停更。
 
 ```bash
 docker compose version
 ```
 
-有输出就是 V2 插件（2026 年 CLI 可到 **v5.x**）。带连字符的 `docker-compose` 是 V1，**2023-07** 停更。
-
-最常见的一个错：Mac 上看 Desktop 4.x，以为 Engine 还在 4。构建失败时先看 `docker version` 的 Server。
+有输出就是 V2 插件，2026 年 CLI 可到 **v5.x**。本仓库没有 `docker-compose.yml`，这条只用来确认你读别人的文件时该敲哪一个命令。
 
 ## 中级
 
-要交一份能跑的前端镜像，认准 **17.05** 之后的多阶段，再加 **23.0** 之后默认的 BuildKit。旧机器停在 **20.10** 或 **28** 时，多阶段仍然能用；`RUN --mount` 要先打开 BuildKit。
+要交一份能跑的前端镜像，认准 **17.05** 之后的多阶段，再加 **23.0** 之后默认的 BuildKit。
+
+### 23 以上可以直接写本仓库这种两阶段
+
+旧机器停在 **20.10** 或 **28** 时，多阶段仍然能用；`RUN --mount` 要先确认 BuildKit 开着。
 
 ```dockerfile
 # syntax=docker/dockerfile:1
@@ -116,21 +194,96 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 ```
 
-什么时候用：CI 或本机要打生产镜像，Engine 在 23 以上可以直接用。什么时候别用：发行版锁在 18.09 且没开 BuildKit 时，先拿掉 `# syntax` 和 `--mount`，只留多阶段。本仓库开发不靠这张表，本机 Vite 照旧。
+这是教学缩略。仓库里的拷贝顺序和 `envsubst` 以根 `Dockerfile` 为准。开发不靠这张表，本机 Vite 照旧。
+
+### 旧 Engine 上先关掉新语法
+
+发行版锁在 18.09 且没开 BuildKit 时，多阶段可以留，缓存挂载先拿掉。
+
+```bash
+DOCKER_BUILDKIT=1 docker build -t private-main:dev .
+```
+
+**≥18.09** 可以用这个环境变量打开 BuildKit。**≥23.0** 已经默认开，不必再设。
+
+### Compose 文件的版本头已经弱化
+
+`version: "3.8"` 是旧文件顶部的声明。新的 compose-spec 可以不写这行，CLI 的大版本和文件头不是一一对应。
+
+```yaml
+services:
+  web:
+    image: private-main:dev
+    ports:
+      - "8080:80"
+```
+
+读文件时先找 `services`。V1 的 `docker-compose` 在 **2023-07** 之后不再维护，新环境用 `docker compose up`。
+
+### Mac 上的 Engine 在 Linux 虚拟机里
+
+没有 Linux 内核的系统，靠 Desktop、Colima、OrbStack 或 Rancher Desktop 提供一台小 Linux。
+
+```bash
+docker info --format '{{.OperatingSystem}} {{.Architecture}}'
+```
+
+命令和 Linux 上相同。绑定挂载的路径、端口从哪张网卡出去，手感和真 Linux 不完全一样。Apple 芯片上架构常常是 arm64。
+
+### 20.10 仍然能打多阶段
+
+**20.10（2020-12）** 是很多旧 CI 还停着的版本，多阶段和 `ARG` 都已经有了。
+
+```bash
+docker version --format '{{.Server.Version}}' | cut -d. -f1
+```
+
+主版本是 20 时，照常用两阶段。见到 `RUN --mount` 再决定要不要打开 BuildKit，或把那一行改成普通 `RUN`。
 
 ## 高级
 
-以后镜像要进仓库、或要在根less 环境里构建，再看这两件。现在用不上也没关系。
+镜像要进仓库、或要在权限更紧的环境里构建时，版本号还决定这三件事。
 
-多架构推送（buildx，随 BuildKit）：
+### 多架构用 buildx 一次打出
+
+buildx 随 BuildKit 提供。一条命令可以打出 amd64 和 arm64。
 
 ```bash
 docker buildx build --platform linux/amd64,linux/arm64 -t registry.example.com/private-main:abc1234 --push .
 ```
 
-一条命令打出 amd64 和 arm64。Mac（Apple 芯片）打出来默认是 arm64，云主机常常是 amd64，平台不一致时页面镜像会起不来。
+Mac（Apple 芯片）本地 `docker build` 默认是 arm64，云主机常常是 amd64。平台不一致时，镜像会在服务器上起不来。
 
-**19.03** 的 rootless 在 2026 年已经能用，它让守护进程不必以 root 跑。本仓库打 nginx 静态镜像，先用普通 Engine 即可。containerd 2.x 是 **29.0（2025-11）** 静态包里的运行时，集群节点用不用 Docker Engine，和这个版本号无关。
+### rootless 从 19.03 的实验长成可用
+
+**19.03** 开始试验让守护进程不必以 root 跑，2026 年这条路已经能用。
+
+```bash
+dockerd-rootless-setuptool.sh install
+```
+
+本仓库打的是 nginx 静态镜像，普通 Engine 就能完成构建。只有公司要求构建机上没有 root 守护进程时，再走 rootless。装好之后 `docker build` 的写法不变。
+
+### 29 的静态包带 containerd 2.x
+
+**29.0（2025-11）** 的静态包把自带的 containerd 升到了 **2.x**。这是 Engine 内部的运行时版本。
+
+```bash
+docker info --format '{{.ContainerdCommit.ID}}'
+```
+
+集群节点用不用 Docker Engine，和这个提交号无关。k3s 自己也带 containerd，版本随 k3s 的 tag 走，见 [k3s 时间线](../k3s/01-version-timeline.md)。
+
+### 密钥挂载不会留在层里
+
+BuildKit 可以让某一次 `RUN` 临时看到密钥，这一层的历史里不保存文件内容。
+
+```dockerfile
+# syntax=docker/dockerfile:1
+RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile
+```
+
+构建时加 `--secret id=npmrc,src=$HOME/.npmrc`。本仓库按 lockfile 安装公开依赖，一般用不上；私有 npm 源才需要。节点上的 Kubernetes 版本见 [Kubernetes 时间线](../kubernetes/01-version-timeline.md)。Docker 29 和 k8s 1.36 没有绑定关系。
 
 ## 看完你应该能
 
@@ -138,4 +291,5 @@ docker buildx build --platform linux/amd64,linux/arm64 -t registry.example.com/p
 - 指出多阶段从 **17.05**、BuildKit 默认从 **23.0**、当前主线是 **29.0（2025-11）**
 - 认出 `docker compose` 是 V2，`docker-compose` 已在 **2023-07** 停更
 - 在旧 Engine 上报 `RUN --mount` 语法错时，知道先看是不是 BuildKit
+- 用 buildx 说明 amd64 和 arm64 为什么要写进同一个标签
 - 知道 OCI 镜像可以交给 k8s/k3s，不必在节点上装同一版 Engine

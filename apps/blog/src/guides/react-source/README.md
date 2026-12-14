@@ -50,21 +50,50 @@
 | Concurrent：Scheduler、Lane | [07](./07-react-18-source.md) |
 | （书未写完）打断、batchedUpdates、Suspense | [07](./07-react-18-source.md)、[08](./08-react-19-source.md) 的 `use` |
 
+机制按章分开放，读的时候对这张索引，同一套字段只在它的主章里展开：
+
+| 机制 | 主章 |
+| --- | --- |
+| JSX、`ReactElement` 的 `type` / `props` / `key` / `ref` | [02](./02-createElement-and-render.md) |
+| 旧的递归 `render` 为什么停不下来 | [02](./02-createElement-and-render.md) |
+| Fiber 上的常见字段 | [03](./03-concurrent-and-fibers.md) |
+| 工作循环、做到一个节点可以让出 | [03](./03-concurrent-and-fibers.md) |
+| `current` 与 `workInProgress` 双缓冲 | [04](./04-commit-and-reconciliation.md) |
+| `beginWork` / `completeWork` | [04](./04-commit-and-reconciliation.md)、[06](./06-map-to-real-source.md) |
+| commit 的 mutation、layout、passive | [04](./04-commit-and-reconciliation.md)、[07](./07-react-18-source.md) |
+| 同类型复用、`key`、列表 diff | [09](./09-diff.md) |
+| Hooks 链表、dispatcher | [05](./05-function-components-and-hooks.md) |
+| `useState` 的 update 队列、批处理 | [10](./10-state-update.md) |
+| bailout | [06](./06-map-to-real-source.md) |
+| Lane、对照 `expirationTime` | [07](./07-react-18-source.md) |
+| Scheduler 时间切片 | [07](./07-react-18-source.md) |
+| 并发根、`startTransition` | [07](./07-react-18-source.md) |
+| `use`、Activity、Server Components 在架构里的位置 | [08](./08-react-19-source.md) |
+
 ## 入门
 
-把后厨想成一条传送带。你在前台只会点菜（写组件）。这套笔记看的是盘子经过哪几个窗口。入门只要看懂前两站，后面的窗口先记住名字。
+### 先看两道瓶颈
 
-第 1 步，[架构时间线](./01-version-timeline.md)，只要懂两道瓶颈。CPU：大树一次算完，超过一帧大约 16.6ms，页面就掉帧。IO：数据还在路上，界面要么空白要么闪一下 loading。时间切片对付 CPU，Suspense 对付 IO。再记住一张对照：15 是调和和改 DOM 交替做；16 起先在内存里算完，再一次性改 DOM。
+大应用跟手与否，只卡在算得太久和等得太久。
 
-第 2 步，[`createElement` 与递归 render](./02-createElement-and-render.md)，只要懂元素是一张普通纸条。JSX 编译成 `createElement`（17 起也可以是 `jsx()`）。纸条上主要是 `type` 和 `props`。第一次 `render` 按这张纸条递归建 DOM，建完一个就挂上页面。树一大，主线程要等递归结束才能响应点击。这就是 15 的卡顿从哪来。
+| 瓶颈 | 你看见的 | 后面哪一章接 |
+| --- | --- | --- |
+| CPU | 大树一次算完，超过一帧大约 16.6ms，点击没机会进来 | [01](./01-version-timeline.md)、[03](./03-concurrent-and-fibers.md) |
+| IO | 数据在路上，界面空白或 loading 闪一下 | [01](./01-version-timeline.md)、[08](./08-react-19-source.md) 的 `use` |
 
-这一层先别追 Lane、Hooks 链表、Diff 的第二趟。你能指着 `<h1>Hello</h1>` 说出「这是 `{ type, props }`，然后同步递归画到页面上」，入门就完成了。
+### 第 1 篇只记换轨
 
-停下来的标准可以再具体一点。
+[架构时间线](./01-version-timeline.md) 用来认「这一站引擎换了没有」。
 
-第 1 篇读完，你应能填这三格：15 的引擎叫 Stack Reconciler；16 把栈帧换成 Fiber；并发的默认入口是 18 的 `createRoot`。第 1 篇里的文件职责表，这一步只当目录。卡颂的理念篇对这一篇，架构篇对后面的 Fiber。
+```js
+// 15：调和完一个节点就改 DOM，调用栈要一口气走完
+// 16：节点改成 Fiber 链表
+// 18：createRoot 把「停下、以后再续」变成默认入口
+```
 
-第 2 篇读完，你应能把一行 JSX 说成对象，并说出第一次画上页面的顺序：建节点、抄属性、递归子节点、`appendChild`。
+### 第 2 篇只记纸条
+
+[`createElement` 与递归 render](./02-createElement-and-render.md) 用来认元素和第一次画上页面。
 
 ```jsx
 const element = <h1 title="foo">Hello</h1>
@@ -74,21 +103,67 @@ const element = <h1 title="foo">Hello</h1>
 { type: 'h1', props: { title: 'foo', children: 'Hello' } }
 ```
 
-树一大，这次递归不返回，点击就没机会插进来。这就是为什么后面要有 Fiber。做到这里就翻第 3 篇。
+### 递归不返回，点击就插不进来
 
-版本标记按两种来认。**≥16.8** 表示这条路径从该版本起就在。「仅 16.x / 17 书中写法」表示字段名后来换成了 Lane 或 `flags`，读卡颂或老 tag 才对得上原名。
+树有多深，这次调用栈就有多深，浏览器要等整段递归结束才处理下一次点击。
 
-迷你实现里的 `parent`、`effectTag`、`requestIdleCallback`，后文会标明源码里的对应物。教学名字和源码名字不要提前混背，读到那一篇再对。
+```js
+// 建节点 → 抄属性 → 递归每一个 child → appendChild
+// 最外层 render 返回之前，这一帧的 JS 不结束
+```
+
+### 版本标记怎么认
+
+路径从哪一版就在，和字段名后来被换掉，是两种标记。
+
+| 标记 | 意思 |
+| --- | --- |
+| **≥16.8** | 该版本起源码里就有这条路径 |
+| **仅 16.x / 17 书中写法** | 后来换成 Lane 或 `flags`，读卡颂或老 tag 才对得上原名 |
+
+### 教学名字先别和源码名字混背
+
+迷你实现里的 `parent`、`effectTag`、`requestIdleCallback`，到对应那一篇再对真实字段。
+
+```js
+// parent        → return          见 03
+// effectTag     → flags           见 04、06
+// requestIdleCallback → scheduler 见 03、07
+```
 
 ## 初级
 
-初级对应迷你实现的中段：把递归拆开，并且让函数组件能记住状态。看 [03](./03-concurrent-and-fibers.md)、[04](./04-commit-and-reconciliation.md)、[05](./05-function-components-and-hooks.md) 时，每篇只抓下面这一句。
+### 工作单元是堆上的一个节点
 
-第 3 步只要懂工作单元。Fiber 是堆上的一个节点，用 `child`、`sibling`、`return` 串成树。循环每次处理一个节点，做完可以问调度器要不要让出主线程。Didact 用 `requestIdleCallback` 演示让出；官方用独立的 `scheduler` 包，概念相同。
+[03](./03-concurrent-and-fibers.md) 把递归拆成循环，每次处理一个 Fiber。
 
-第 4 步只要懂两个阶段。Render 只在内存里建下一棵树，可以停。Commit 才改 DOM，不停。屏幕上那棵叫 current，正在算的叫 workInProgress，成对的节点用 `alternate` 互指。你点击之后数字没在 `setState` 那一行变，是因为改 DOM 发生在 commit。
+| 指针 | 指向 |
+| --- | --- |
+| `child` | 第一个子节点 |
+| `sibling` | 下一个兄弟 |
+| `return` | 父节点 |
 
-第 5 步只要懂函数组件没有自己的 DOM。`type` 是函数时，children 来自「把函数执行一遍」。`useState` 的数据挂在这个 fiber 上，靠调用顺序和第几次对上号。条件里多写一个 Hook，顺序就错了。
+### Render 停得下，Commit 不停
+
+[04](./04-commit-and-reconciliation.md) 把改 DOM 从循环里挪走。
+
+```js
+// render：在内存里建下一棵树，nextUnitOfWork 可以停
+// commit：appendChild / 改属性 / 删除，一次做完
+```
+
+### 屏幕上的树和正在算的树成对
+
+`current` 是已经画出来的那棵，`workInProgress` 是这一轮的草稿纸，对应节点用 `alternate` 互指。
+
+```js
+wipRoot.alternate = currentRoot
+// commit 成功后 currentRoot = wipRoot
+```
+
+### 函数组件的账本在 fiber 上
+
+[05](./05-function-components-and-hooks.md) 里，函数自己没有 DOM，`useState` 靠调用顺序对上上一次的挂钩。
 
 ```jsx
 function Counter() {
@@ -97,45 +172,110 @@ function Counter() {
 }
 ```
 
-读到这里，你只要能把这段分成三句：按钮是 host 节点；`n` 住在 Counter 的 fiber 上；点击会排一次新的 render，commit 时才改按钮文字。
+### 这三句分给三篇
 
-这三句分别交给三篇，不要揉成一篇背。
+按钮、数字、点击各自落在不同的章节，读的时候按这张表对。
 
-第 3 篇你要能画出 `child` / `sibling` / `return`。按钮在 Counter 下面，所以 Counter 的 `child` 指向按钮那条 fiber。第 4 篇你要能说出「新数字先写在内存里的标记上，commit 才写进按钮」。第 5 篇你要能说出「下一次 render 靠调用顺序找到同一个 hook」。`if` 里多写一个 `useState`，顺序就对不上，旧的 `n` 会安到别的挂钩上。
+| 现象 | 落点 |
+| --- | --- |
+| 按钮是 host 节点 | [03](./03-concurrent-and-fibers.md) 的 `stateNode` |
+| `n` 住在 Counter 那条 fiber 上 | [05](./05-function-components-and-hooks.md) |
+| 点击排一次新的 render，commit 才改文字 | [04](./04-commit-and-reconciliation.md)、[10](./10-state-update.md) |
 
 ## 中级
 
-中级是把迷你名字对上官方文件，并看清你写的列表和 `setState` 后来怎么变成 DOM 操作。顺序是 [06](./06-map-to-real-source.md) → [09](./09-diff.md) → [10](./10-state-update.md)。
+### 调用栈能对上官方函数名
 
-第 6 步只要懂调用栈怎么对。开发构建里，你的函数组件出现在 `performUnitOfWork` → `beginWork` → `updateFunctionComponent` → `renderWithHooks` 下面。Didact 的 `parent` 在源码里叫 `return`，`dom` 叫 `stateNode`，`effectTag` 叫 `flags`。向下调和、向上创建 DOM，官方拆成 `beginWork` 和 `completeWork`。你在按钮上打断点，只要能在调用栈里认出这几个名字，这篇就读完了。
+[06](./06-map-to-real-source.md) 把 Didact 的一个函数拆成向下和向上。
 
-第 9 步只要懂 Diff 的三条限制：只比同级；`type` 不同就整棵子树换掉；`key` 用来声明「还是同一个」。没有 key 时，列表换位常常被当成「这个位置的类型变了」。中间插入一行、后面的输入框状态错位，先回到这三条，先别去翻完整的 `reconcileChildFibers`。
+```js
+// performUnitOfWork
+//   beginWork → updateFunctionComponent → renderWithHooks → 你的函数
+//   没有 child → completeWork
+```
 
-第 10 步只要懂更新是入队。`setState` 造一个 Update，挂到队列上，再让根被调度。下一轮 render 才把 payload 算进 state。同一轮事件里的多次 `setState` 会合成一次渲染。高优先级来了，当前算到一半的树丢掉重来，低优先级的更新还在队列里，稍后补算。你在 `setState` 下一行打印，仍是这一次 render 的值，因为信还在队列里。
+### 列表只比同一排
 
-串起来是七句，每句对应上面某一篇：
+[09](./09-diff.md) 用三条限制决定 DOM 能不能留下来。
 
-1. 元素就是 `{ type, props }`。JSX 编译成 `createElement`，或 17 起的 `jsx()`。
-2. Fiber 把递归调用栈摊成链表，才能暂停。节点同时是架构、静态数据、工作单元。
-3. Render 可打断，只在内存里打标。Commit 不可打断，这时才改 DOM。
-4. 函数组件没有 DOM。hooks 挂在 fiber 的链表上，靠调用顺序对齐。
-5. 真实 React 用 Lane 位掩码和调度器。教学里的 `requestIdleCallback` 只是「可以让出」的演示。
-6. Diff 只比同级，靠 `key` 和 `type` 决定能不能复用 DOM。
-7. 19 在同一套 Fiber 上加了 Thenable（`use`）、Flight（RSC）、表单 Action、Activity。
+| 限制 | 你写组件时的后果 |
+| --- | --- |
+| 只比同级 | 跨层挪动会删掉再新建 |
+| `type` 不同整棵换掉 | 外层标签一换，里面没提升的输入状态会丢 |
+| `key` 声明还是同一个 | 漏了 key，中间插入会让后面的输入错位 |
+
+### 更新是往队列里放一封信
+
+[10](./10-state-update.md) 里，`setState` 的下一行仍是这一次 render 的值。
+
+```js
+// dispatch → Update 入队 → ensureRootIsScheduled
+// 下一轮 render 才 fold 进 memoizedState
+// commit 才改 DOM
+```
+
+### 七句对上七处
+
+每一句只在它的主章里讲完，这里用来串顺序。
+
+| 句 | 主章 |
+| --- | --- |
+| 元素是 `{ type, props }`，上面还有 `key`、`ref` | [02](./02-createElement-and-render.md) |
+| Fiber 把调用栈摊成链表 | [03](./03-concurrent-and-fibers.md) |
+| Render 打标，Commit 改 DOM | [04](./04-commit-and-reconciliation.md) |
+| hooks 挂在 `memoizedState` 链表上 | [05](./05-function-components-and-hooks.md) |
+| props 没变可以 bailout | [06](./06-map-to-real-source.md) |
+| Lane 和 Scheduler 决定谁先做、做多久 | [07](./07-react-18-source.md) |
+| Diff 靠 `key` 和 `type` | [09](./09-diff.md) |
 
 ## 高级
 
-高级两篇是 18 和 19，看 [07](./07-react-18-source.md) 和 [08](./08-react-19-source.md)。现在记不住也能写页面。你平时的 `useState`、props、列表，前面六篇加上 9、10 已经够用。
+### 并发入口和两套号码
 
-第 7 步只要懂入口和两套「谁先做」。并发的稳定入口是 `createRoot`。16 虽然已有 Fiber，`ReactDOM.render` 仍会把树同步走完。调度器按大约 5ms 的时间片让出主线程，内部用 `MessageChannel`。Lane 是另一套号码：31 位掩码，点击和 `startTransition` 可以同时挂在树上。Commit 再拆成 before mutation、mutation、layout、passive。所以 `useLayoutEffect` 赶在绘制前，`useEffect` 不挡首屏。你写页面时只要记得这两个 effect 的时机，位运算可以以后再看。
+[07](./07-react-18-source.md) 把「何时让出」和「这一趟算哪些更新」拆开。
 
-第 8 步只要懂「加在同一条路上」。19 没有换 Fiber。`use` 在 render 里读 Promise，没准备好就走和 Suspense 同一条抛出路径。RSC 的 Flight 传的是序列化元素树。Actions 把异步提交收成 transition。19.2 的 `<Activity>` 隐藏子树时留下 state 和 DOM，但会卸掉 effect。卡颂书里标成未完成的打断、batchedUpdates、Suspense，分别落在第 7 篇和第 8 篇的 `use`。
+| 套 | 管什么 |
+| --- | --- |
+| `createRoot` 的并发根 | 工作循环可以在时间片到了时停 |
+| Scheduler | 大约 5ms 一片，用 `MessageChannel` 续跑 |
+| Lane | 点击和 `startTransition` 可以同时挂在树上 |
+| commit 子阶段 | mutation 改 DOM，layout 在绘制前，passive 在绘制后 |
 
-`apps/*` 跑的是浏览器 CSR + Vite，走 `react-dom/client` 的 `createRoot`。页面不会碰到 RSC / Flight。第 8 章仍然写 RSC，是为了读官方仓库和 Next 时对得上号。你在本仓库里搜 `'use server'` 不该有结果；要对 Flight，去官方的 `react-server` / `react-client`。
+### 19 加在同一条路上
+
+[08](./08-react-19-source.md) 的新能力和 Fiber 主路径的关系就这几行。
+
+```js
+// use：没准备好的 Thenable 走 Suspense 那条抛出
+// Flight：服务端送来的是序列化元素树
+// Actions：异步提交收成 transition
+// Activity：藏起子树时留下 state 和 DOM，卸掉 effect
+```
+
+### 本仓库走浏览器这条入口
+
+`apps/*` 用 Vite，入口是 `react-dom/client` 的 `createRoot`。
+
+```js
+// 页面走 CSR
+// 搜 'use server' 不该有结果
+// Flight 在官方的 react-server / react-client
+```
+
+### 书里没写完的后半落在 7 和 8
+
+打断、自动批处理、Suspense 分别能在这两章对上名字。
+
+| 书里标成未完成的 | 本笔记 |
+| --- | --- |
+| 高优先级打断低优先级 | [07](./07-react-18-source.md) 丢掉 WIP，低优先级的 Update 还在队列 |
+| batchedUpdates | [10](./10-state-update.md)，18 起扩到 timeout 和 Promise |
+| Suspense | [07](./07-react-18-source.md) 的抛出路径，[08](./08-react-19-source.md) 的 `use` |
 
 ## 看完你应该能
 
 - 按上面的表排出阅读顺序，并说出每一篇只要弄懂的那一句。
-- 用自己的话讲清：元素是 `{ type, props }`，Fiber 让渲染可以暂停，Commit 才改页面。
+- 用自己的话讲清：元素带着 `type`、`props`、`key`、`ref`，Fiber 让渲染可以暂停，Commit 才改页面。
 - 指出卡颂哪一块对应本笔记的哪一篇，以及书里没写完的并发后半在 7、8 章。
 - 说明本仓库是 19.2 的浏览器渲染，源码主线仍是 18 的 Lane 和调度器，RSC 要另看第 8 章。
+- 拿着「机制索引」知道某个字段该在哪一章追，避免在每一篇里把同一套队列再讲一遍。

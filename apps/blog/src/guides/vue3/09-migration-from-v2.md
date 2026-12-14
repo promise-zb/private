@@ -166,6 +166,28 @@ export const bus = mitt();
 
 升级清单核对完、页面能完成主流程之后就可以停。剩下的 Options 组件等下次改到那个文件再动。
 
+### 还会直接报错或行为变了的点
+
+这些不在每天的模板里，但一升级就会在控制台或编译期出现：
+
+| Vue 2 | Vue 3 里怎么处理 |
+| --- | --- |
+| `Vue.prototype.$http = ...` | `app.config.globalProperties.$http = ...`，只对这份应用生效 |
+| `Vue.component` / `Vue.directive` 全局注册 | `app.component` / `app.directive` |
+| `@keyup.13`、`keyCodes` | 改成 `@keyup.enter`。数字键码已删除 |
+| 组件上的 `.native` | 删掉。组件事件写进 `emits`，其余监听落在根节点 |
+| 多根组件（3 允许 Fragment） | 父组件传来的 class 不再自动落到「唯一根」上，要自己 `v-bind="$attrs"` |
+| `v-model` 用在原生组件上的 `model` 选项 | 改成 `defineModel` 或 `modelValue`。原生 `<input v-model>` 不用改 |
+| 渲染函数里的 `h` 从 `this.$createElement` 来 | 从 `'vue'` 引入 `h`，参数顺序仍是类型、属性、子节点 |
+| `functional: true` 模板 | 改成函数组件，或普通组件。性能差别在 3 里已经很小 |
+| 异步组件写成 `() => import()` 工厂 | 用 `defineAsyncComponent(() => import())` |
+| `inline-template`、`$scopedSlots` | 删除。插槽统一走 `slots` / `v-slot` |
+| 过滤器写在 `v-bind` 里 | 改成方法或计算属性。模板里 `{{ }}` 和属性绑定都不再有过滤器 |
+
+全局 API 挂在 `app` 上，是为了同一页能有两份 Vue 应用，互不污染。测试和微前端里这一点会碰到。普通单页只创建一次 `createApp` 即可。
+
+响应式的差别不必在迁移当天改业务：2 是 `Object.defineProperty`，给对象新增字段要 `$set`；3 是 Proxy，直接赋值就会更新。数组按下标改、给对象加新键，在 3 里不用再包一层。旧代码里的 `$set` 删掉即可，不是改成别的 API。
+
 ## 看完你应该能
 
 - 把 `new Vue().$mount` 换成 `createApp`，并用 `app.use` 装上路由

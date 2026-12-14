@@ -1,12 +1,12 @@
 # 2. 核心思想与模板
 
-**版本：≥2.0（2016-09）。** 这一章只讲 Vue 2 怎么把数据和页面绑在一起。你会 HTML，也写过几行 JS，就够用。
+**版本：≥2.0（2016-09）。** 这一章讲 Vue 2 怎么把数据和页面绑在一起：实例、单文件组件、模板里能写什么。计算、侦听在 [Options API](./03-options-api.md)，指令在 [指令与列表表单](./04-directives.md)。
 
 ## 入门
 
-Vue 2 用模板写出页面长什么样。你改的是数据，Vue 去改 DOM。一块界面就是一个带选项的实例，根上用 `new Vue` 挂到某个节点。
+### 改数据，页面跟着变
 
-为什么要管：老项目里每个 `.vue` 都是这个形状。入口对不上，后面的指令和组件也读不懂。
+把 `title` 改成「晚安」后，段落文字会换成「晚安」，不用自己找节点改字。
 
 ```vue
 <template>
@@ -17,21 +17,82 @@ export default {
   data() {
     return { title: '你好' };
   },
+  methods: {
+    rename() { this.title = '晚安'; },
+  },
 };
 </script>
 ```
 
-页面上会显示「你好」。`{{ title }}` 读的就是 `data` 返回的那个字段。
+### 一块界面是一份选项
 
-双花括号会把内容当文本，`<` 不会变成标签。入口文件里是 `new Vue({ render: (h) => h(App) }).$mount('#app')`，`#app` 就是 HTML 里那个空节点。
+`export default` 里的对象就是这个组件的选项，模板读得到其中的字段。
 
-这一层可以先不管：`computed`、`watch`、`scoped` 的选择器细节、自己写 `render`。先记住数据在 `data` 函数里，模板用双花括号读它。`data` 为什么必须是函数，下一章再写。
+```vue
+<template>
+  <p>{{ title }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '公告' };
+  },
+};
+</script>
+```
 
-## 初级
+### data 返回页面要用的字段
 
-每天打开的文件分三块：`<template>` 是 HTML，`<script>` 里 `export default` 是选项，`<style>` 是样式。
+`data` 写成函数并返回新对象，页面上的「公告」来自返回值里的 `title`。
 
-入口把根组件挂上去：
+```vue
+<template>
+  <p>{{ title }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '公告', note: '今晚维护' };
+  },
+};
+</script>
+```
+
+### 插值不会变成标签
+
+`title` 里虽然有 `<b>`，页面上仍是纯文本，不会变成粗体。
+
+```vue
+<template>
+  <p>{{ title }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '<b>你好</b>' };
+  },
+};
+</script>
+```
+
+### 模板里只能写表达式
+
+`ok` 为 true 时段落是「开」，这里用三元表达式，不能写 `if` 语句。
+
+```vue
+<template>
+  <p>{{ ok ? '开' : '关' }}</p>
+</template>
+<script>
+export default {
+  data() { return { ok: true }; },
+};
+</script>
+```
+
+### 入口用 new Vue 挂到节点
+
+`#app` 那个空节点会被根组件换掉，页面上出现根组件的模板。
 
 ```js
 import Vue from 'vue';
@@ -42,9 +103,43 @@ new Vue({
 }).$mount('#app');
 ```
 
-浏览器里 `#app` 的位置换成 `App` 的模板。2.x 的全局是同一个 `Vue`：`Vue.use`、`Vue.component` 对所有实例可见。
+### el 就是创建后马上挂载
 
-模板上绑一个属性，用冒号：
+写了 `el: '#app'` 就不用再调 `$mount`，节点上会显示出「你好」。
+
+```js
+import Vue from 'vue';
+
+new Vue({
+  el: '#app',
+  data: { title: '你好' },
+  render(h) { return h('p', this.title); },
+});
+```
+
+## 初级
+
+### 单文件组件分成三块
+
+模板出结构，脚本出数据，样式出颜色，这段会显示红色的「公告」。
+
+```vue
+<template>
+  <p class="tip">{{ title }}</p>
+</template>
+<script>
+export default {
+  data() { return { title: '公告' }; },
+};
+</script>
+<style>
+.tip { color: red; }
+</style>
+```
+
+### 冒号把属性绑到字段上
+
+图片地址是 `/a.png`，替代文本是「封面」，字段一变，属性跟着变。
 
 ```vue
 <template>
@@ -59,24 +154,24 @@ export default {
 </script>
 ```
 
-图片地址是 `/a.png`，替代文本是「封面」。没有冒号的 `src="/a.png"` 是写死的字符串，不会读 `data`。
+### 没有冒号的属性是字面量
 
-模板里只写表达式，也就是能放在 `return` 右边的那种：
+这张图的地址永远是 `/a.png`，不会去读 `data` 里的 `url`。
 
 ```vue
 <template>
-  <p>{{ ok ? '开' : '关' }}</p>
+  <img src="/a.png" :alt="name">
 </template>
 <script>
 export default {
-  data() { return { ok: true }; },
+  data() { return { url: '/b.png', name: '封面' }; },
 };
 </script>
 ```
 
-`ok` 为 true 时，段落是「开」。
+### 模板要有一个根节点
 
-2.x 的模板要有一个根节点。两个并列标签外面加一层：
+标题和段落一起出现，最外层只有这一层 `div`，2.x 才能编译通过。
 
 ```vue
 <template>
@@ -85,75 +180,337 @@ export default {
     <p>{{ note }}</p>
   </div>
 </template>
+<script>
+export default {
+  data() { return { title: '公告', note: '今晚维护' }; },
+};
+</script>
 ```
 
-标题和段落一起出现。根上只有这一层 `div`。
+### 模板里调用方法不用写 this
 
-最常见的一个错：在 `{{ }}` 里写 `if` 或 `for` 语句。分支用三元运算，或指令那一章的 `v-if`。循环用 `v-for`。
-
-## 中级
-
-一块真要放进页面的区域，做成单文件组件：自己的标题、自己的数据、样式只影响自己。
+页面显示「你好，Ada」，方法体里才写 `this.name`。
 
 ```vue
 <template>
-  <section class="panel">
-    <h1>{{ title }}</h1>
-    <p>{{ note }}</p>
-  </section>
+  <p>{{ label() }}</p>
 </template>
 <script>
 export default {
-  data() {
-    return { title: '公告', note: '今晚维护' };
+  data() { return { name: 'Ada' }; },
+  methods: {
+    label() { return '你好，' + this.name; },
   },
 };
 </script>
 ```
 
-页面上是一个标题「公告」和一行「今晚维护」。
+### 模板能用的全局名字很少
 
-加上 `<style scoped>` 后，`.panel` 只会作用在这个组件里。编译结果是属性选择器，类名后面带一段 `data-v-` 开头的标记。子组件的根节点会带上父组件这份标记，所以父组件的 `scoped` 样式有时能选中子组件的根，选不中子组件更里面的节点。
+`Math.round(1.6)` 得到 2，自己挂到 `window` 上的函数在模板里访问不到。
 
-什么时候用：这块界面有自己的数据，或要在好几处出现。什么时候别用：只是设计稿上的一行静态字，普通 HTML 就够，不必包成组件。也不必改成 `render` 函数，那是后面的写法。`lang="scss"` 要项目里的加载器支持，构建还没配的话先写普通 CSS。
+```vue
+<template>
+  <p>{{ Math.round(price) }}</p>
+</template>
+<script>
+export default {
+  data() { return { price: 1.6 }; },
+};
+</script>
+```
 
-内部仍然会生成虚拟节点再对比差异。你要做的是改 `title` 这种字段，不用自己 `querySelector` 再改文字。
+### 没加 scoped 的样式是全局的
 
-## 高级
+`.tip` 会作用到整个页面，别的组件里同名类也会变红。
 
-有的老文件没有 `<template>`，直接写 `render`：
+```vue
+<template>
+  <p class="tip">{{ title }}</p>
+</template>
+<style>
+.tip { color: red; }
+</style>
+```
+
+## 中级
+
+### scoped 把样式留在本组件
+
+编译后类名会带一段 `data-v-` 开头的标记，这段红色只出现在这个组件里。
+
+```vue
+<template>
+  <p class="tip">公告</p>
+</template>
+<style scoped>
+.tip { color: red; }
+</style>
+```
+
+### 父组件的 scoped 能选中子组件的根
+
+子组件根节点会带上父组件那份标记，所以父组件能改到子组件根上的字色，改不到更里面的节点。
+
+```vue
+<template>
+  <child class="box" />
+</template>
+<style scoped>
+.box { color: red; }
+</style>
+```
+
+### 要穿过子组件时用深层选择器
+
+`.panel` 里面插槽内容中的 `.inner` 会变红，普通 CSS 用 `>>>`，scss 里写成 `::v-deep .inner`。
+
+```vue
+<template>
+  <section class="panel"><slot /></section>
+</template>
+<style scoped>
+.panel >>> .inner { color: red; }
+</style>
+```
+
+### 过滤器写在插值右边
+
+`price` 为 12 时，页面显示「¥12.00」，过滤器函数拿到的是左边的值，里面没有组件的 `this`。
+
+```vue
+<template>
+  <p>{{ price | currency }}</p>
+</template>
+<script>
+export default {
+  data() { return { price: 12 }; },
+  filters: {
+    currency(v) { return '¥' + Number(v).toFixed(2); },
+  },
+};
+</script>
+```
+
+### name 给组件一个调试用的名字
+
+开发工具的组件树里会显示 Notice，`<keep-alive include="Notice">` 也是认这个字符串。
 
 ```js
 export default {
+  name: 'Notice',
   data() {
     return { title: '公告' };
   },
+};
+```
+
+### 更新由数据触发
+
+点一次按钮，文字变成「新公告」，这一轮是 Vue 在改 DOM。
+
+```vue
+<template>
+  <button @click="retitle">{{ title }}</button>
+</template>
+<script>
+export default {
+  data() { return { title: '公告' }; },
+  methods: { retitle() { this.title = '新公告'; } },
+};
+</script>
+```
+
+### mounted 之后才能读到渲染结果
+
+控制台打出「公告」，此时 `this.$el` 就是这个段落；在 `created` 里还没有这块 DOM。
+
+```vue
+<template>
+  <p>{{ title }}</p>
+</template>
+<script>
+export default {
+  data() { return { title: '公告' }; },
+  mounted() { console.log(this.$el.textContent); },
+};
+</script>
+```
+
+### $data 和模板读的是同一份
+
+`created` 里把 `$data.title` 写成「新」后，模板和 `this.title` 都会变成「新」。
+
+```js
+export default {
+  data() { return { title: '旧' }; },
+  created() { this.$data.title = '新'; },
+};
+```
+
+## 高级
+
+### 没有 template 时用 render
+
+页面上是一行「公告」，`h` 的第一个参数是标签，最后是文字。
+
+```js
+export default {
+  data() { return { title: '公告' }; },
   render(h) {
     return h('h1', this.title);
   },
 };
 ```
 
-页面上是一行「公告」。`h` 就是 `createElement`：第一个参数是标签，后面是内容和数据。
+### render 的第二个参数放属性和事件
 
-JSX 在 Vue 2 里要额外的 babel 插件，默认工程没有。表格单元格、按层级递归的节点，偶尔会看到 `h`。普通页面用模板。现在用不上 `render` 也没关系。
+点一下，按钮文字变成「已点」，事件写在 `on` 里，不要写成模板的 `@click`。
 
-另一件要认得的限制：模板写成两个并列根，2.x 编译会失败。
+```js
+export default {
+  data() { return { title: '保存' }; },
+  methods: { retitle() { this.title = '已点'; } },
+  render(h) {
+    return h('button', { on: { click: this.retitle } }, this.title);
+  },
+};
+```
+
+### 两个并列根编译不过
+
+构建会报需要单个根元素，外面包一层 `div` 或 `section` 才能通过。
 
 ```vue
 <template>
   <h1>{{ title }}</h1>
   <p>{{ note }}</p>
 </template>
+<script>
+export default {
+  data() { return { title: '公告', note: '今晚' }; },
+};
+</script>
 ```
 
-构建会报需要单个根元素。外面包一个 `<div>` 或上一节的 `<section>` 即可。多根是 Vue 3 的能力，这份笔记的例子都保持一个根。
+### 运行时构建不能编译模板字符串
 
-真要往页面插 HTML 字符串，用 `v-html`，而且只放你信任的内容，因为它不会转义。日常展示用 `{{ }}`。
+vue-cli 引入的 `vue` 没有编译器，`.vue` 文件由 `vue-loader` 提前编成 `render`，入口就写成下面这样。
+
+```js
+import Vue from 'vue';
+import App from './App.vue';
+
+new Vue({
+  render: (h) => h(App),
+}).$mount('#app');
+```
+
+### 整页没有构建时才用完整构建
+
+页面上出现 1，这份 `vue.esm.js` 自带编译器，能现场编译 `template` 字符串。
+
+```js
+import Vue from 'vue/dist/vue.esm.js';
+
+new Vue({
+  el: '#app',
+  data: { n: 1 },
+  template: '<p>{{ n }}</p>',
+});
+```
+
+### 函数式组件没有自己的状态
+
+父组件传入的标题会显示成一行标题，渲染函数的第二个参数是上下文，数据在 `ctx.props` 上，没有 `this`。
+
+```js
+export default {
+  functional: true,
+  props: ['title'],
+  render(h, ctx) {
+    return h('h1', ctx.props.title);
+  },
+};
+```
+
+### 插值分隔符可以换掉
+
+页面显示「公告」，这份组件只认 `${ title }`，默认的双花括号不会再被编译。
+
+```vue
+<template>
+  <p>${ title }</p>
+</template>
+<script>
+export default {
+  delimiters: ['${', '}'],
+  data() { return { title: '公告' }; },
+};
+</script>
+```
+
+### 注释默认不会留在 DOM 里
+
+加上 `comments: true` 后，元素面板里能看到「说明」这行注释，不加就只有文字「公告」。
+
+```vue
+<template>
+  <p><!-- 说明 -->{{ title }}</p>
+</template>
+<script>
+export default {
+  comments: true,
+  data() { return { title: '公告' }; },
+};
+</script>
+```
+
+### $destroy 会拆掉实例但留下节点
+
+调用 `close` 后控制台打出「拆完了」，监听已经卸掉，节点还在文档里，以后再改数据也不会更新。
+
+```js
+export default {
+  methods: { close() { this.$destroy(); } },
+  destroyed() { console.log('拆完了'); },
+};
+```
+
+### extend 可以做出多个实例
+
+`a` 和 `b` 各有一份 `n`，把 `a.n` 改成 1 时，`b.n` 仍是 0。
+
+```js
+import Vue from 'vue';
+
+const Ctor = Vue.extend({
+  data() { return { n: 0 }; },
+  render(h) { return h('p', this.n); },
+});
+const a = new Ctor();
+const b = new Ctor();
+```
+
+### 只有可信的 HTML 才用 v-html
+
+`raw` 会变成真正的粗体「你好」，这段字符串若来自用户输入，就能插入脚本，日常展示仍用双花括号。
+
+```vue
+<template>
+  <p v-html="raw"></p>
+</template>
+<script>
+export default {
+  data() { return { raw: '<b>你好</b>' }; },
+};
+</script>
+```
 
 ## 看完你应该能
 
 - 写一个单文件组件，用 `data` 返回标题，模板用 `{{ }}` 显示出来。
 - 在入口用 `new Vue` 和 `$mount('#app')` 把这个组件挂上页面。
-- 用 `:src` 这种绑定，让属性跟着数据走。
-- 给两个并列标签包一个根元素，让 2.x 的模板能通过编译。
+- 用 `:src` 这种绑定，让属性跟着数据走，并给两个并列标签包一个根元素。
+- 说清 `scoped` 管得到哪里，以及运行时构建为什么入口要写 `render`。
+- 看到 `render(h)`、`functional` 或 `delimiters`，能读懂它在生成什么节点。

@@ -24,7 +24,7 @@ function onInput(e) {
 
 父组件写 `<Field v-model="name" />`。用户输入 Ada，父组件的 `name` 变成 Ada。
 
-这一层可以先不管：多个 `v-model`、插槽、`Teleport`、`Suspense`。只有一个输入框时，上面这段就是全部。
+props 是只读的。子组件不要给 `modelValue` 重新赋值，要改就 `emit`。父组件传来的对象也一样：可以读，不要改它的字段。要一份自己的副本，用 `ref` 或 `computed` 的 get/set。
 
 ## 初级
 
@@ -84,6 +84,65 @@ defineProps({ item: Object });
 父组件可以用 `<template #row="{ item }">{{ item.name }}</template>` 自己决定怎么画。不写这个模板时，显示 `item.name`。
 
 最常见的错：自定义组件仍用 Vue 2 的 `value` + `input`。父组件写了 `v-model`，子组件却在听 `input`、读 `value`，输入框永远是空的，父组件变量也不变。3 的默认名字是 `modelValue` 和 `update:modelValue`。
+
+### props 的类型和默认值
+
+运行时声明能在开发环境里检查类型。对象和数组的默认值必须是函数，否则每个实例会共享同一份。
+
+```vue
+<script setup>
+const props = withDefaults(
+  defineProps({
+    title: { type: String, required: true },
+    tags: { type: Array, default: () => [] },
+  }),
+  { title: '' },
+);
+</script>
+```
+
+父组件没写 `tags` 时，每个实例各自拿到一个新数组。`title` 必填，漏了会在开发环境告警。TypeScript 项目更常写成 `defineProps<{ title: string; tags?: string[] }>()`，默认值仍用 `withDefaults`。
+
+### provide 和 inject
+
+祖先要把一份数据交给很深的子孙，又不想每一层都写 props，用 `provide`。子孙用 `inject` 取。这不是响应式的替代品：传一个 `ref`，子孙拿到的也是那个 `ref`，改 `.value` 两边一起变。
+
+```vue
+<script setup>
+import { provide, ref } from 'vue';
+const theme = ref('light');
+provide('theme', theme);
+</script>
+```
+
+```vue
+<script setup>
+import { inject } from 'vue';
+const theme = inject('theme', 'light');
+</script>
+```
+
+没人 `provide` 时，第二个参数 `'light'` 是默认值。键用字符串容易撞名，库里更常导出一个 `InjectionKey`。只隔一层父子时，继续用 props，不要为了少写一个属性就 `provide`。
+
+### 动态组件
+
+同一个位置要换成另一个组件，用 `<component :is="view">`。`:is` 可以是组件对象，也可以是已注册的名字。
+
+```vue
+<script setup>
+import { ref } from 'vue';
+import Draft from './Draft.vue';
+import Sent from './Sent.vue';
+const view = ref(Draft);
+</script>
+
+<template>
+  <component :is="view" />
+  <button @click="view = Sent">已发送</button>
+</template>
+```
+
+点按钮后，草稿换成已发送。默认会把旧组件卸掉。要留下输入，用下一节的 `KeepAlive` 包住它。
 
 ## 中级
 
@@ -146,12 +205,42 @@ const Book = defineAsyncComponent(() => import('./Book.vue'));
 
 `v-memo`（≥3.2）写在大列表的一行上：`<div v-memo="[item.id, selected]">`。依赖数组没变时，这一行跳过更新。依赖写漏了，该变的文字会卡住。列表不到明显卡顿，不要加。
 
-`Transition`、`KeepAlive`、`<component :is="...">` 仍在。`KeepAlive` 的 `include` 认的是组件 `name`，用 `defineOptions({ name: 'UserList' })` 写上，否则缓存对不上。
+### KeepAlive 和 Transition
+
+`<KeepAlive>` 包住动态组件或路由出口后，切走时不销毁，输入和滚动还在。切走走 `onDeactivated`，再回来走 `onActivated`，不会重新 `onMounted`。
+
+```vue
+<template>
+  <KeepAlive include="Draft" :max="4">
+    <component :is="view" />
+  </KeepAlive>
+</template>
+```
+
+`include` 认的是组件 `name`，不是文件名。`<script setup>` 默认没有名字，用 `defineOptions({ name: 'Draft' })` 写上，否则缓存对不上。`:max` 限制个数，超出时丢掉最久没访问的那份。每次进入都要重新请求的页面不要包它，否则 `onMounted` 里的请求只跑第一次。
+
+`<Transition>` 包住 `v-if` 或动态组件，进入和离开时加上 CSS 类。默认类名是 `v-enter-from`、`v-enter-active`、`v-leave-to`。Vue 2 的 `v-enter` 在 3 里改成了 `v-enter-from`。只做显隐、没有动画时不必包。
+
+### 组件上的 ref
+
+父组件要调用子组件的 `focus`，给子组件一个模板 ref。`<script setup>` 默认是关闭的，必须 `defineExpose` 才看得到方法。
+
+```vue
+<script setup>
+function focus() {}
+defineExpose({ focus });
+</script>
+```
+
+父组件 `child.value.focus()`。没有 `defineExpose` 时，`child.value` 是空的，这不是 ref 写错了。不要去遍历子组件列表来找，`$children` 在 3 里已经删除。
 
 ## 看完你应该能
 
 - 写一个 `modelValue` 输入框，用父组件的 `v-model` 接住
 - 用 `defineEmits` 声明 `save`，确认它不会掉到根节点上
+- 用 `withDefaults` 给数组 prop 一个工厂函数默认值
+- 用 `provide` / `inject` 把一个 `ref` 传给深层子组件，并知道只隔一层时仍用 props
 - 写一个默认插槽卡片，并写一个把 `item` 交给父组件的具名插槽
+- 用 `<component :is>` 切换组件，需要留住输入时再包 `KeepAlive`
 - 用 `Teleport to="body"` 做打开/关闭对话框
-- 说出多根组件要把 `$attrs` 绑到你指定的那个根上
+- 用 `defineExpose` 把 `focus` 交给父组件的模板 ref

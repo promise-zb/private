@@ -2,43 +2,49 @@
 
 **18.0 稳定：2022-03。** Fiber 从 16 就在。可中断的并发渲染作为默认能力，是 18 通过新入口打开的。本仓库已经是 19，主路径仍是这一章的循环 + Lane。
 
-用法（`createRoot`、`startTransition`）见 [reactjs/07](../reactjs/07-react-18-concurrent.md)。这里只讲源码怎么接。
+用法（`createRoot`、`startTransition`）见 [reactjs/07](../reactjs/07-react-18-concurrent.md)。Update 对象怎么进队列见 [10](./10-state-update.md)。commit 每个子阶段改什么见 [04](./04-commit-and-reconciliation.md)。
 
 ## 入门
 
-18 之前，厨房接到订单就一口气做完，哪怕前台又喊了一声「先做那盘」。18 的调度器像一位会看表的领班：手上这单最多做大约 5ms，时间到了就把灶台让出来；若新来的是急单，先做急单，慢单等会儿重做。
+### 并发的稳定入口是 `createRoot`
 
-Lane 是灶台上的灯号。点击一盏灯，过渡另一盏灯。两盏可以同时亮。领班每次只挑这一趟要做的灯。
+它创建 `FiberRoot`，tag 为并发根，再 `updateContainer`。
 
 ```js
 createRoot(container).render(<App />)
 ```
 
-内部会创建 `FiberRoot`，`tag` 为 ConcurrentRoot，再 `updateContainer`。旧 `ReactDOM.render` 走 LegacyRoot：底层仍是 Fiber，工作循环却同步跑完，没有时间片，也不能被 transition 抢占。**19 删除了 `ReactDOM.render`。** 现在读源码以 `createRoot` 为准。SSR 对称的是 `hydrateRoot`；流式 SSR 是 `renderToPipeableStream`（Node）和 `renderToReadableStream`（Web Streams）。
+### 旧入口把 Fiber 同步走完
 
-同一个 `<App />`，换入口，现象就不一样。`createRoot` 把根登记成并发根，调度器可以在大约 5ms 后把主线程还回去，`startTransition` 里的更新可以被点击抢走。LegacyRoot 即使节点已经是 Fiber，while 循环也不询问 `shouldYield`，所以 16/17 的页面感觉仍是「点一下就同步算完」。
+`ReactDOM.render` 走 LegacyRoot：节点已经是 Fiber，工作循环不询问让出。**19 删除了这个入口。**
 
-你在本仓库里看到的入口是 `react-dom/client` 的 `createRoot`。读 `packages/react-dom/src/client/ReactDOMRoot.js` 时，只要找到它如何建 `FiberRoot` 并调用 `updateContainer`。后面的时间片和 Lane 是调度器和调和器的事，不在这个文件里展开。流式 SSR 的两个函数这一步知道名字即可，Vite 的页面渲染不走它们。
+| 入口 | 根的 tag | 循环 |
+| --- | --- | --- |
+| `ReactDOM.render` | LegacyRoot | `workLoopSync` |
+| `createRoot` | ConcurrentRoot | 可以 `workLoopConcurrent` |
+| `hydrateRoot` | 并发根，对接已有 DOM | 同一套调度 |
 
-## 初级
+### Scheduler 管「何时做、做多久」
 
-**第 1 步，调度器做两件事：时间切片，和按优先级排队。** 独立包是 `packages/scheduler`。React 把「这个 root 有活」登记进去，到期回调 `performConcurrentWorkOnRoot`。对齐 [卡颂 · Scheduler](https://react.iamkasong.com/concurrent/scheduler.html)。它的优先级数字和 React 自己的 Lane 不是同一套。
+独立包是 `packages/scheduler`。到期回调进 `performConcurrentWorkOnRoot`。它的优先级数字和 Lane 不是同一套。
 
-浏览器一帧里，JS 能插的位置大致是：宏任务，清完微任务，`rAF`，重排重绘，然后才是 `requestIdleCallback`。官方不用 `requestIdleCallback`：兼容性差，后台标签页里回调会变得极慢。`rAF` 卡在绘制之前。调度器用 `MessageChannel.postMessage` 把回调放进宏任务（没有就退回 `setTimeout`）。嵌套的 `setTimeout(0)` 有 4ms 下限，MessageChannel 没有。
+```js
+// 调和器：ensureRootIsScheduled(root)
+// 调度器：scheduleCallback(priority, performConcurrentWorkOnRoot)
+```
 
-默认时间片 `frameYieldMs` 大约 5ms。一帧 16.6ms 里留给布局和绘制。跑久了会按帧率微调。任务过期按调度器优先级算：
+### Lane 管「这一趟算哪些更新」
 
-| Scheduler 优先级 | 过期（卡颂书中数量级） |
+点击一盏灯，过渡另一盏灯，两盏可以同时亮，`getNextLanes` 只挑这一趟要算的那些位。
+
+| 套号码 | 问题 |
 | --- | --- |
-| Immediate | `-1`（已经过期，立刻跑） |
-| UserBlocking | ~250ms |
-| Normal | ~5000ms |
-| Low | ~10000ms |
-| Idle | 几乎永不过期 |
+| Scheduler 的 Immediate / UserBlocking / Normal | 任务多久过期、commit 有多急 |
+| Lane 的 `SyncLane` / `TransitionLane` | render 时哪些 Update 被 fold 进去 |
 
-`commitRoot` 包在 `runWithPriority(Immediate, …)` 里，所以 commit 是同步的、最高那一档。内部两个小顶堆：`timerQueue` 放还没到开始时间的任务，`taskQueue` 放已就绪的，每次取最早过期的那个。
+### 时间片大约 5ms
 
-**第 2 步，并发循环就是会让出的 Didact `workLoop`。** 没干完时，回调返回自己，调度器把同一条任务接着排，这就是切片后续跑。过期或必须同步的 Lane 走 `workLoopSync`，中间不调用 `shouldYield`。
+`frameYieldMs` 留在一帧 16.6ms 里面，剩下的时间给布局和绘制。
 
 ```js
 function workLoopConcurrent() {
@@ -48,32 +54,104 @@ function workLoopConcurrent() {
 }
 ```
 
-**第 3 步，Lane 是 31 位掩码。** 文件是 `packages/react-reconciler/src/ReactFiberLane.js`。[卡颂 · lane 模型](https://react.iamkasong.com/concurrent/lane.html) 用赛车道比喻：31 位就是 31 条赛道，位数越小越靠内、优先级越高。相邻若干位组成一批。`Lanes` 是一组，`Lane` 是其中一条。
+## 初级
 
-16 的 `expirationTime` 是一个数字，很难表达「树上同时挂着点击和 transition」。位可以并存、按位或合并、按最高有效位先做。三个需求：能表示不同优先级；能表示同一档里有多批；计算是位运算，所以便宜。
+### 调度器不用 `requestIdleCallback`
+
+兼容性差，后台标签页里回调会变得极慢。`rAF` 又卡在绘制之前。默认用 `MessageChannel.postMessage` 把回调放进宏任务。
+
+| 手段 | 位置 |
+| --- | --- |
+| `requestIdleCallback` | 不在主路径 |
+| `requestAnimationFrame` | 绘制前，不适合「画完再继续算」 |
+| `MessageChannel` | 主路径 |
+| `setTimeout` | 没有 `MessageChannel` 时退回；嵌套 `0` 有 4ms 下限 |
+
+### 任务放在两个小顶堆里
+
+`timerQueue` 放还没到开始时间的任务，`taskQueue` 放已就绪的，每次取最早过期的那个。
+
+```js
+// scheduleCallback 按优先级算出 expirationTime
+// startTime 未到 → timerQueue
+// 到了 → taskQueue
+// 循环取出 expiration 最早的任务执行
+```
+
+### 调度器优先级和过期时间是固定的数量级
+
+数字越小越急。commit 包在 Immediate 里，所以提交过程不再让出。
+
+| Scheduler 优先级 | 过期（卡颂书中数量级） |
+| --- | --- |
+| Immediate | `-1`（已经过期，立刻跑） |
+| UserBlocking | ~250ms |
+| Normal | ~5000ms |
+| Low | ~10000ms |
+| Idle | 几乎永不过期 |
+
+### `shouldYield` 看这一片已经跑了多久
+
+超过大约 5ms 就返回真。浏览器支持 `isInputPending` 时，有点击在等也会提前让出。
+
+```js
+function shouldYieldToHost() {
+  const elapsed = getCurrentTime() - startTime
+  if (elapsed < frameInterval) return false
+  // 有输入在等，或这一片已经够长
+  return true
+}
+```
+
+### 并发循环没做完就把回调再交回去
+
+返回值是同一个 `performConcurrentWorkOnRoot` 时，调度器把它接着排，这就是时间片后续跑。
+
+| 回调返回 | 含义 |
+| --- | --- |
+| 自身 | 这棵树还没 render 完，下一片继续 |
+| `null` | 这一趟结束，可以 commit 或没有剩余工作 |
+
+### Lane 是 31 位掩码
+
+文件是 `ReactFiberLane.js`。JavaScript 按位运算只有 31 个可用的正位。位数越小越急，相邻若干位可以组成一批。
 
 ```js
 includesSomeLane(a, b) // (a & b) !== 0
-mergeLanes(a, b) // a | b
-removeLanes(set, x) // set & ~x
+mergeLanes(a, b)       // a | b
+removeLanes(set, x)    // set & ~x
 ```
 
-低优先级占用的位更多（Transition 一大段，Sync 只有 1 位）：低优先级更容易被打断、积压，需要更多槽。书里的 `SyncBatchedLane`、`InputDiscreteLanes` 等名字在 18/19 有过整理，读源码以当前文件为准。
+### 一个数字表达不了「两件事同时挂着」
+
+16 的 `expirationTime` 是到期时刻，取更早的那个就会把另一件挤掉。Lane 用位并存。
+
+| | `expirationTime` | Lane |
+| --- | --- | --- |
+| 形状 | 一个数字，越早越急 | 31 位里的若干位 |
+| 同时存在 | 难，两件更新合成一个时刻 | `pendingLanes` 可以同时有点击和 transition |
+| 这一趟算谁 | 比数字 | `getNextLanes` 取出子集 |
+| 没算到的 | 容易和「当前这个时刻」缠在一起 | 留在别的位上，下一趟再取 |
+
+### 常见 Lane 对上你写的 API
+
+名字在 18 和 19 里整理过，读源码以当前文件为准，角色是这些。
 
 | Lane | 典型来源 |
 | --- | --- |
 | `SyncLane` | 离散输入：click、keydown、change |
-| `InputContinuousLane` | 连续输入：drag、mousemove |
-| `DefaultLane` | 普通 `setState`（不在 transition 里） |
-| `TransitionLane` | `startTransition` / `useDeferredValue` |
-| `RetryLane` | Suspense 数据回来后的重试 |
-| `IdleLane` | 隐藏子树、空闲时预渲染 |
-
-**最容易记混：** 调度器的 Immediate / UserBlocking，和 Lane 的 `SyncLane` / `TransitionLane`，是两套号码。前者决定任务何时过期、commit 有多急；后者决定这一趟 render 算哪些更新。
+| `InputContinuousLane` | 连续输入：drag、mousemove、scroll |
+| `DefaultLane` | 不在事件、也不在 transition 里的 `setState`，例如 timeout |
+| `TransitionLanes` | `startTransition` / `useDeferredValue` |
+| `RetryLanes` | Suspense 数据回来后的重试 |
+| `IdleLane` | 空闲时的预渲染 |
+| `OffscreenLane` | 隐藏子树，Activity 的 hidden 走这类低优先级 |
 
 ## 中级
 
-一次点击里的 `setState`，在源码里走的是这条路径。你看到的「同一事件里写了三次 setState，只渲染一次」，就是它们进了同一条 Lane，调度器只醒来一次。18 的自动批处理把这件事从合成事件扩到 timeout 和 Promise。
+### 一次点击从选 Lane 走到 commit
+
+同一事件里的多次 `setState` 进同一条 Lane，调度器只醒来一次。
 
 ```jsx
 function Panel() {
@@ -82,63 +160,207 @@ function Panel() {
 }
 ```
 
-1. `requestUpdateLane` 看当前是不是在事件里、是不是 `startTransition`。这次点击多半是 `SyncLane`。
-2. 更新挂到 fiber 的 `updateQueue`，该 Lane 并进 fiber 和根的 `pendingLanes`。
-3. `ensureRootIsScheduled`（`ReactFiberRootScheduler.js`）把 root 交给调度器。
-4. 回调进 `performConcurrentWorkOnRoot`，`getNextLanes` 选出这一趟要算的子集，`workLoopConcurrent` 里 `beginWork` 调你的组件。
-5. `completeWork` 创建或复用 DOM，冒泡 flags。然后 `commitRoot`：`commitBeforeMutationEffects`、`commitMutationEffects`（改 DOM）、`commitLayoutEffects`（`useLayoutEffect`、ref）、`commitPassiveMountEffects`（`useEffect`，绘制之后）。
+| 步骤 | 函数 |
+| --- | --- |
+| 1 | `requestUpdateLane`：这次点击多半是 `SyncLane` |
+| 2 | Update 挂到队列，位并进 fiber 和根的 `pendingLanes` |
+| 3 | `ensureRootIsScheduled` |
+| 4 | `performConcurrentWorkOnRoot` 或同步那条，`getNextLanes` |
+| 5 | `workLoopConcurrent` / `workLoopSync` 里 `beginWork` |
+| 6 | `commitRoot` |
 
-按钮上的数字在 mutation 那段才变。整段 commit 拆开之后，每一段都有固定的理由：
+### 根上的几组位各管一种状态
 
-| 子阶段 | 典型工作 | 为何在这一段 |
+都在 FiberRoot 上，用同一套按位合并。
+
+| 字段 | 含义 |
+| --- | --- |
+| `pendingLanes` | 还没算完的更新 |
+| `suspendedLanes` | 被 Suspense 挂起、先别算 |
+| `pingedLanes` | 数据到了，挂起的那些位可以再试 |
+| `expiredLanes` | 等太久，抬到必须做完 |
+| `entangledLanes` | 必须和某一位一起算，避免同一次交互撕成两半 |
+| `finishedLanes` | 这一趟 render 已经算完、等 commit 的位 |
+
+### `getNextLanes` 挑最高的那一组
+
+同步位在时先做同步。transition 有多批时，按批取，不把所有低优先级合成一大块。
+
+```js
+const nextLanes = getNextLanes(root, NoLanes)
+const exitStatus = renderRootConcurrent(root, nextLanes)
+```
+
+### 饿死保护把旧的低优先级抬高
+
+一直被点击打断的 transition，到期后进入 `expiredLanes`，下一趟用同步循环做完，避免永远 commit 不了。
+
+| 情况 | 处理 |
+| --- | --- |
+| 刚来的点击 | 丢掉进行中的低优先级 WIP，先做点击 |
+| 低优先级等太久 | `markStarvedLanesAsExpired` |
+| 过期之后 | 走 `workLoopSync`，中间不让出 |
+
+### Transition 是一组可以让出的位
+
+`startTransition` 里的 `setState` 走 `TransitionLanes`，调度优先级是 Normal，点击的 `SyncLane` 可以插进来。
+
+```jsx
+startTransition(() => {
+  setText(input)
+})
+```
+
+| | 点击里的 `setState` | `startTransition` 里的 `setState` |
 | --- | --- | --- |
-| **before mutation** | `getSnapshotBeforeUpdate`；给 `useEffect` 调度，还没执行 | DOM 还是旧的，快照对得上旧 UI |
-| **mutation** | 按 Placement / Update / Deletion 改 DOM，卸旧 ref | 真正碰宿主 |
-| **layout** | `useLayoutEffect`、`componentDidMount` / `Update`、赋新 ref | DOM 已是新的，但还没 paint |
-| **passive** | `useEffect` 的 create / destroy | Normal 优先级，不挡首屏绘制 |
+| Lane | `SyncLane` | `TransitionLanes` 里的一条 |
+| 调度 | 尽快，提交前做完 | Normal，大约数秒才过期 |
+| 被打断 | 自己通常就是高的 | 可以丢掉 WIP，更新还在队列里 |
 
-`useLayoutEffect` 能读到新布局，是因为它在绘制前的 layout 段。`useEffect` 不挡首次绘制，是因为它被排到 passive。卡颂把前三段叫 before mutation / mutation / layout。18 起还有绘制之后的 passive。`componentWillXXX` 在 Fiber 下可能随 render 重跑，所以标成 `UNSAFE_`。需要旧界面快照的逻辑改到 before mutation，这段同步，只走一次。
+### `useTransition` 多一个 pending 标志
 
-`useEffect` 分三步。before mutation 里 `scheduleCallback(flushPassiveEffects)`。layout 之后把 root 记到 `rootWithPendingPassiveEffects`。回调里才真正遍历执行。必须赶在绘制前的事放在 `useLayoutEffect`。`useInsertionEffect`（**≥18**）比 layout 还早，给 CSS-in-JS 插样式，卡颂书里还没有。
+它内部占用一个 hook 槽记住是不是还有未提交的过渡，包进去的更新仍走 transition 那组 Lane。
 
-更高优先级到来时，当前 WIP 丢掉，先做高的，再重做低的。抢占是丢弃，半截 fiber 不会和点击的结果合并。等太久的低优先级会被抬到同步，避免一直被点击打断、永远 commit 不了。这就是饿死保护。
+```jsx
+const [isPending, startTransition] = useTransition()
+```
 
-Strict Mode 在开发环境故意渲染两次，就是在模拟「render 被丢掉重来」。所以 render 可以跑很多次，commit 才是你看得见的那一次。双缓冲仍是 `current` 和 `alternate`。并发下同一根可能多次 render 才成功 commit，中间那几次被作废，用户仍看着上一次 commit 的界面。
+### `useDeferredValue` 先提交旧值
 
-18 的自动批处理也来自 Lane。同一次事件里多次 `setState`，还有 18 起 timeout / Promise 里的多次 `setState`，进同一条 Lane，调度器只排一次 render。你看到「三次 setState 只刷一次屏幕」，对上的是 `ensureRootIsScheduled` 没有为同一批再醒一次。
+新值走低优先级的一趟，高优先级渲染时这个 hook 仍返回上一份，等那一趟做完再变成新值。
+
+| 渲染 | 返回值 |
+| --- | --- |
+| 紧急的那一趟 | 上一次的值 |
+| 过渡那一趟 | 这一次传入的值 |
+
+### Commit 的四段和绘制的关系
+
+整段 `commitRoot` 在 Immediate 里跑完，passive 的函数体被再排一次，所以它落在绘制之后。
+
+| 子阶段 | 典型工作 | 和绘制 |
+| --- | --- | --- |
+| before mutation | `getSnapshotBeforeUpdate`；登记 flush passive | DOM 仍是旧的 |
+| mutation | Placement / Update / Deletion | 正在改宿主 |
+| layout | `useLayoutEffect`、`componentDidMount` / `Update`、新 ref | 新 DOM，还没 paint |
+| passive | `useEffect` | Normal 优先级，paint 之后 |
+
+```js
+// commitBeforeMutationEffects
+// commitMutationEffects
+// commitLayoutEffects
+// scheduleCallback(Normal, flushPassiveEffects)
+```
 
 ## 高级
 
-两件写普通页面可以先不背的细节。现在记不住也能写页面。点击、`setState`、`useEffect` 的时机，初级和中级已经够用。
+### 自动批处理来自「同一条 Lane 只调度一次」
 
-第一，Suspense 在调和器里的位置。你可以按「看见 fallback」来记：
+18 起 timeout、Promise、原生事件里的多次 `setState` 也进同一批，`ensureRootIsScheduled` 发现根已经排过就不再多排一个任务。
 
-1. 组件抛出 promise，或框架包了一层再抛。
-2. `ReactFiberThrow.js` 顺着 fiber 向上，找到最近的 `<Suspense>`。
-3. 该子树改成 fallback。这次 commit 之后，你看见等待界面。
-4. 重试登记到 `RetryLane`。Promise 完成后再走一遍 `beginWork`。
-5. 流式 SSR 是同一想法的服务端版本：先吐 fallback HTML，后续 chunk 替换。客户端 `hydrateRoot` 按同一套 Fiber 对上。
-
-本仓库的 Vite SPA 不走流式 SSR。浏览器里用 `<Suspense>` 包一层懒加载，仍然会进 `ReactFiberThrow.js`。现在记不住 `RetryLane` 这个名字也能写页面。你只要知道：未完成的数据抛出去，最近的边界显示 fallback。
-
-第二，18 新 Hook 都落在 `ReactFiberHooks.js` 附近。对照你已经见过的现象：
-
-| Hook | 你看到的现象 |
+| 环境 | 多次 `setState` |
 | --- | --- |
-| `useTransition` | 包在里面的更新走 Transition Lane，点击还能插进来 |
-| `useDeferredValue` | 先用旧值 commit，新值走低优先级 |
-| `useId` | 按树路径生成 id，服务端和客户端对得上 |
-| `useSyncExternalStore` | 用 `getSnapshot` 防止并发渲染撕出两半画面 |
-| `useInsertionEffect` | 比 layout 更早，给 CSS-in-JS 插样式 |
+| 17 的合成事件 | 一批 |
+| 17 的 `setTimeout` / Promise | 各自渲染 |
+| 18 的 `createRoot` | 这些地方都一批 |
+| `flushSync` | 摘出这一次，走同步 Lane |
 
-`useSyncExternalStore` 存在，是因为并发 render 可能跑到一半被丢掉。期间若直接读可变外存，屏幕上会留下不一致的快照。卡颂书里还没有 `useInsertionEffect`。
+### `flushSync` 强制同步位
 
-`ReactFiberWorkLoop.js` 很长，里面同时有同步、并发、错误恢复、Suspense、hydration、DevTools。抓住三个函数即可：`ensureRootIsScheduled`、`performUnitOfWork`、`commitRoot`。卡颂书里没写完的打断、批处理、Suspense，就在 `shouldYield`、Lane 抢占、18 的自动批处理、`ReactFiberThrow.js`。19 的 `use` 和 RSC 见 [08](./08-react-19-source.md)。
+它把回调里的更新收成 `SyncLane` 并立刻走完 commit，用来在绘制前读到 DOM。
+
+```js
+flushSync(() => {
+  setN(1)
+})
+// 这里 DOM 已经是 1
+```
+
+### Suspense 沿 fiber 向上找边界
+
+组件或框架抛出 thenable 时，`throwException` 在 `ReactFiberThrow.js` 里找到最近的 Suspense，子树改成 fallback。
+
+| 步骤 | 结果 |
+| --- | --- |
+| 抛出 promise | 当前渲染这条枝停住 |
+| 找到 `<Suspense>` | 这一次 commit 画 fallback |
+| promise 完成 | `pingSuspendedRoot`，位从 suspended 变成 pinged |
+| 再 render | `RetryLanes` 上重试，`beginWork` 再进子树 |
+
+### 流式 SSR 是同一件事的服务端版本
+
+先吐 fallback 的 HTML，后续块再替换。客户端 `hydrateRoot` 按同一套 Fiber 对上。本仓库的 Vite 页面不走这条。
+
+| API | 位置 |
+| --- | --- |
+| `renderToPipeableStream` | Node |
+| `renderToReadableStream` | Web Streams |
+| `hydrateRoot` | 浏览器，对接这段 HTML |
+
+### 并发渲染可能把外存读成两半
+
+render 会跑到一半被丢掉。若在渲染期间直接读一个会被别人改掉的变量，后一次重渲染可能和已提交的 UI 对不上。`useSyncExternalStore` 用 `getSnapshot` 把读取固定成一次快照，快照变了就用同步更新改正。
+
+```js
+const snapshot = useSyncExternalStore(subscribe, getSnapshot)
+// getSnapshot 在同一次渲染里必须返回稳定结果
+```
+
+### `useId` 按树的路径生成
+
+同一棵树在服务端和客户端走出相同的兄弟顺序，id 就对得上，不依赖一份全局自增在两次环境里碰巧相同。
+
+```jsx
+const id = useId()
+```
+
+### `useInsertionEffect` 比 layout 更早
+
+CSS-in-JS 在这里把样式插进文档，之后 layout 才能量到新样式。它不适合发起 `setState`。
+
+| Hook | 相对绘制 |
+| --- | --- |
+| `useInsertionEffect` | layout 之前 |
+| `useLayoutEffect` | 绘制前 |
+| `useEffect` | 绘制后 |
+
+### 根上记住调度器的回调身份
+
+`callbackNode` 和 `callbackPriority` 用来判断「已经为这组 Lane 排过队没有」，避免同一批更新排两个任务。
+
+```js
+function ensureRootIsScheduled(root) {
+  const nextLanes = getNextLanes(root, NoLanes)
+  const schedulerPriority = lanesToSchedulerPriority(nextLanes)
+  if (root.callbackPriority === schedulerPriority) return
+  scheduleCallback(schedulerPriority, performConcurrentWorkOnRoot.bind(null, root))
+}
+```
+
+### 同步位不进时间片
+
+`includesSyncLane` 时走 `scheduleSyncCallback(performSyncWorkOnRoot)`，在当前这一轮事件末尾把 `workLoopSync` 跑完再绘制。
+
+| 下一组 Lane | 怎么跑 |
+| --- | --- |
+| 含 `SyncLane` | `performSyncWorkOnRoot`，`workLoopSync` |
+| 其余 | `scheduleCallback`，`workLoopConcurrent` |
+| commit | 无论哪一种，`commitRoot` 都是 Immediate |
+
+### 开发环境故意渲染两次，用来模拟丢掉重做
+
+Strict Mode 下 render 可以跑很多次，commit 才是你看得见的那一次，组件函数和 reducer 都要能重入。
+
+```js
+// 并发：低优先级 WIP 可能整棵作废
+// Strict Mode：提前把「跑两次」做给你看
+```
 
 ## 看完你应该能
 
 - 说明 `createRoot` 才打开默认的可中断循环，旧的 `ReactDOM.render` 会把 Fiber 同步跑完。
-- 说出调度器用大约 5ms 的时间片和 `MessageChannel`，commit 走立即执行。
-- 用「位可以并存」解释 Lane，并举出点击和 transition 是不同的位。
-- 把一次 `setState` 按顺序讲到 commit 的 mutation，并说出 `useEffect` 在绘制之后。
-- 说明高优先级会丢掉当前算到一半的树，低优先级的更新稍后重做。
+- 说出调度器用大约 5ms 的时间片和 `MessageChannel`，任务放在 `timerQueue` 和 `taskQueue`，commit 走 Immediate。
+- 用「位可以并存」对照 `expirationTime`，并举出点击、连续输入、默认更新、transition 是不同的位。
+- 把一次 `setState` 按 `requestUpdateLane`、`pendingLanes`、`getNextLanes`、work loop、commit 的顺序讲完。
+- 说明高优先级会丢掉当前 WIP，低优先级的位还在根上，等太久会被抬到同步。
+- 说出 `startTransition` 和 `useDeferredValue` 走哪一组 Lane，以及 passive 为什么在绘制之后。

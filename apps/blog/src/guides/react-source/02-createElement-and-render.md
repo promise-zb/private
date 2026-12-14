@@ -2,27 +2,33 @@
 
 对应原文 **Step Zero–II**。[Build your own React](https://pomb.us/build-your-own-react/) 把这份迷你实现叫 **Didact**。这章先丢掉框架，用原生 DOM 把同一棵树画出来，再自己写 `createElement` 和第一次 `render`。
 
-心智对应 **React ≤15**：一次递归走完整棵树，中途不能停。真实 15 还有 class、合成事件、批量更新，教学实现先不做。术语：element 指元素对象，node 指真实 DOM。
+心智对应 **React ≤15**：一次递归走完整棵树，中途不能停。真实 15 还有 class、合成事件、批量更新，这一章只讲元素长什么样，以及这次递归为什么把主线程占满。术语：element 指元素对象，node 指真实 DOM。协调时怎么认 `key`，见 [09](./09-diff.md)。函数组件见 [05](./05-function-components-and-hooks.md)。
 
 ## 入门
 
-写 JSX 像在便签上点菜，还没进厨房。便签上只有两栏：菜名，和这道菜的做法、配菜。`createElement` 负责把便签抄成普通对象。`render` 才是进厨房：按对象创建 DOM，抄属性，再处理每一道配菜，最后端上桌。
+### JSX 是一次函数调用的写法
 
-问题就出在「端上桌」和「做下一道」绑在同一次递归里。树有多深，调用栈就有多深。整桌没做完，浏览器插不进「有人在说话」（点击、输入、动画）。
-
-最小流程：
+尖括号在运行前被编译掉，页面上跑的是函数调用，返回值才是元素。
 
 ```jsx
 const element = <h1 title="foo">Hello</h1>
 ```
 
-编译器把它收成函数调用。17 之前默认是经典运行时，之后仍可选：
+### 经典运行时叫 `createElement`
+
+17 之前默认走这一个函数，配置对象在中间，子节点跟在后面。
 
 ```js
-const element = React.createElement('h1', { title: 'foo' }, 'Hello')
+const element = React.createElement(
+  'h1',
+  { title: 'foo' },
+  'Hello',
+)
 ```
 
-返回值就是一张纸条：
+### 返回值是一张普通纸条
+
+`type` 说明这是什么，`props` 装参数和子节点，这一步不创建 DOM。
 
 ```js
 {
@@ -31,11 +37,61 @@ const element = React.createElement('h1', { title: 'foo' }, 'Hello')
 }
 ```
 
-`type` 是字符串时，就是 host 组件，对应 `document.createElement` 的标签名。函数类型留到 [05](./05-function-components-and-hooks.md)。`props.children` 是字符串，更常见是子元素数组，所以元素本身就是树。
+### `type` 是字符串时表示宿主标签
+
+宿主标签交给 `document.createElement` 的就是这个字符串，函数类型要等执行函数才有子元素。
+
+| `type` | 这一章怎么处理 |
+| --- | --- |
+| `'h1'`、`'div'` | 建一个 DOM 元素 |
+| 函数 | 留给 [05](./05-function-components-and-hooks.md) |
+| 文本 | Didact 用 `'TEXT_ELEMENT'` 占位 |
+
+### `props` 里放的是这一次的参数
+
+属性名和 JSX 上写的名字对应，子节点也收进 `props.children`。
+
+```js
+{
+  title: 'foo',
+  children: 'Hello',
+}
+```
+
+### `key` 和 `ref` 写在标签上
+
+它们和普通属性一起出现在 JSX 里，运行时会被单独拿出来，用来认身份和指实例。
+
+```jsx
+<li key={item.id} ref={itemRef} title="foo" />
+```
+
+### 第一次 `render` 按纸条递归建 DOM
+
+顺序是建节点、抄属性、处理每一个孩子、再挂到父节点上。
+
+```js
+function render(element, container) {
+  const dom = document.createElement(element.type)
+  // 抄 props，递归 children，再 container.appendChild(dom)
+}
+```
+
+### 递归和改 DOM 绑在同一次调用里
+
+孩子的 `render` 还没全部返回，父节点就已经准备 `appendChild`，调用栈不清空，浏览器插不进点击。
+
+```js
+// 父帧还停在「第 i 个 child」
+// 子帧再进入 render
+// 最外层返回之前，这一段 JS 不结束
+```
 
 ## 初级
 
-**第 1 步，不用 React，手动画同一棵树。** 先确认纸条和 DOM 是两样东西。下面只处理一个 `h1` 和一个文本：
+### 先手写 DOM，确认纸条和节点是两样东西
+
+`createElement` 只产生对象，页面上的节点要等 `document.createElement` 和 `appendChild`。
 
 ```js
 const node = document.createElement(element.type)
@@ -46,9 +102,22 @@ node.appendChild(text)
 container.appendChild(node)
 ```
 
-文本走 `createTextNode`，是为了后面把文本也当成一种元素，和标签共用同一套逻辑。`innerText` 会把这条路堵死。
+### 文本单独走 `createTextNode`
 
-**第 2 步，自己写 `createElement`。** `children` 用 rest，保证永远是数组。字符串、数字包成 `TEXT_ELEMENT`：
+教学实现把文本也收成一种元素，后面才能和标签共用同一套递归。
+
+```js
+function createTextElement(text) {
+  return {
+    type: 'TEXT_ELEMENT',
+    props: { nodeValue: text, children: [] },
+  }
+}
+```
+
+### `createElement` 用剩余参数收集子节点
+
+第三个参数开始都是孩子，字符串和数字再包成文本元素。
 
 ```js
 function createElement(type, props, ...children) {
@@ -64,18 +133,30 @@ function createElement(type, props, ...children) {
 }
 ```
 
-```js
-function createTextElement(text) {
-  return {
-    type: 'TEXT_ELEMENT',
-    props: { nodeValue: text, children: [] },
-  }
-}
-```
+### 官方不会预先包一层文本元素
 
-官方不会把原始值预先包成元素，也没有 children 时不会造空数组。Didact 为了少写分支故意简化。告诉编译器用我们的函数，可以写 `/** @jsx Didact.createElement */`。今天的项目一般是 `"jsx": "react-jsx"`，产物里看不到这条 pragma。
+字符串和数字留在 `props.children` 里，协调时再决定要不要建成文本节点，没有孩子时也不会造空数组。
 
-**第 3 步，第一次 `render`：递归创建 DOM。** 这里只处理第一次挂载。更新和删除在 [04](./04-commit-and-reconciliation.md)。
+| | Didact | 官方 `createElement` |
+| --- | --- | --- |
+| 文本子节点 | 提前变成 `TEXT_ELEMENT` | 保持 string / number |
+| 没有孩子 | `children: []` | 可以是 `undefined` |
+| 目的 | 少写分支 | 少分配对象 |
+
+### 一个孩子和多个孩子形状不同
+
+经典运行时里，只有一个孩子时 `props.children` 就是它本身，多个孩子才是数组。
+
+| JSX | `props.children` |
+| --- | --- |
+| `<div />` | `undefined` |
+| `<div>Hi</div>` | `'Hi'` |
+| `<div><a /><b /></div>` | `[a 元素, b 元素]` |
+| `<div>{false}</div>` | `false` |
+
+### 递归四步的顺序是固定的
+
+先按 `type` 建节点，再抄除了 `children` 以外的属性，然后对每个孩子递归，最后 `appendChild`。
 
 ```js
 function render(element, container) {
@@ -93,15 +174,9 @@ function render(element, container) {
 }
 ```
 
-顺序固定：按 `type` 建节点，抄 props，对每个 child 递归，再 `appendChild`。到这里 JSX 已经能出现在页面上。
+### 整棵树自底向上出现在文档里
 
-**第 4 步，看清这一步为什么走不远。** `render` 是同步递归。树一大，主线程被占满，点击和输入都要等整棵树返回。这就是 15 的 Stack Reconciler 卡顿的来源。下一章把工作拆成单元，见 [03](./03-concurrent-and-fibers.md)。
-
-**最容易记混：** 元素对象和 DOM 节点。`createElement` 不碰页面。页面上的节点要等 `render` 里的 `document.createElement` 和 `appendChild`。
-
-## 中级
-
-你在组件里 `return` 的那棵 JSX，运行时就是这种元素树。这一章的 `render` 还不会调用函数组件，它只认识 host。你第一次打开页面、整棵界面一起出现，对上的就是这次同步递归：每个节点建完就挂到父 DOM 上，浏览器要等递归结束才有机会绘制。
+孩子先挂到父 DOM 上，父 DOM 最后才挂到容器上，最外层函数返回时整棵已经在文档里。
 
 ```jsx
 const element = (
@@ -110,37 +185,284 @@ const element = (
     <b />
   </div>
 )
-// render(element, container) 的顺序：
-// div 建节点 → 递归 a → 递归 b → 自底向上 appendChild
+// div 建节点 → 递归 a → 文本挂到 a → a 挂到 div
+// → 递归 b → div 挂到 container
 ```
 
-把上面这棵树展开走一遍，就能对上「第一次打开页面」。先处理 `div`：`type` 是字符串，`document.createElement('div')`，把 `id` 抄到节点上。然后递归第一个孩子 `a`。`a` 的孩子是文本，先包成 `TEXT_ELEMENT`，`createTextNode`，再挂到 `a` 上。`a` 挂到 `div` 上。接着同样处理空的 `b`。最后 `div` 挂到容器上。整段递归返回之前，浏览器插不进绘制，所以你看到的是整棵一起出现。
+### 告诉编译器用哪一个函数
 
-`setState`、调度、Fiber、diff 都还没进场。没有单独的 commit，因为 `appendChild` 就写在递归里面。真实 React 15 的递归发生在 `reconcileChildren` 一类函数里，同样是边调和边碰宿主。16 起这段递归被循环替换。你后来看到的「点一下，数字下一帧才变」，要等更新从「立刻 appendChild」里拆出去。
+教学文件用 pragma 把 `<div>` 指到自己的 `createElement`，今天的工程一般改编译选项。
 
-你在组件里写的是函数，这一章的 `render` 还不会调用它。它收到的是已经调用过 `createElement` 的元素。函数要等 `type` 是函数时才执行，那是 [05](./05-function-components-and-hooks.md)。卡颂讲 JSX 时是同一件事：JSX 是 `createElement` / `jsx()` 的语法糖。运行时看到的是 `{ type, props, key, ref }`。
+```js
+/** @jsx Didact.createElement */
+// 今天的 tsconfig / vite： "jsx": "react-jsx"
+// 产物里不再出现这条 pragma
+```
 
-今天项目里的编译选项一般是 `"jsx": "react-jsx"`。产物不会再依赖文件顶上的 `/** @jsx Didact.createElement */`。教学代码仍用这条 pragma，是为了让 `<div>` 调用我们自己的 `createElement`，而不是 `React.createElement`。
+## 中级
 
-## 高级
+### 元素上有一个 `$$typeof` 标记
 
-再往下读源码，才会碰到两件教学实现故意省掉的事。现在记不住也能写页面。你继续写 JSX 就行，编译器会帮你调用。
+官方元素带 `REACT_ELEMENT_TYPE`，用来确认这是 React 元素，普通 JSON 伪造不了这个 Symbol。
 
-第一，17 起的新 JSX 运行时。产物里的函数名是 `jsx` / `jsxs`。子节点在编译期就能数清时用 `jsxs`，运行时少一次「这是不是数组」的判断。文件在 `packages/react/src/jsx/ReactJSXElement.js`。经典路径仍叫 `createElement`。两种入口交出来的都是元素对象，后面的 `render` 不关心你从哪个函数进来。
+```js
+const element = {
+  $$typeof: REACT_ELEMENT_TYPE,
+  type,
+  key,
+  ref,
+  props,
+}
+```
+
+### `key` 从配置里提出来，不留在 `props` 里
+
+协调靠元素自己的 `key` 字段认人，组件函数读到的参数里没有这份 key。
+
+```js
+function createElement(type, config, ...children) {
+  let key = null
+  const props = {}
+  if (config != null && config.key !== undefined) {
+    key = '' + config.key
+  }
+  // props 里拷贝其余字段，不拷贝 key
+  return { $$typeof: REACT_ELEMENT_TYPE, type, key, props }
+}
+```
+
+### 19 之前 `ref` 也从配置里提出来
+
+函数组件那时接不到 `props.ref`，要包一层 `forwardRef`，提出来的 ref 记在元素的 `ref` 字段上。
+
+| 时期 | `ref` 放哪 | 函数组件怎么读 |
+| --- | --- | --- |
+| ≤18 | 元素的 `ref` 字段 | `forwardRef` 的第二个参数 |
+| **≥19** | 函数组件看 `props.ref` | 直接当普通参数 |
+
+### `_owner` 记下是谁创建了这个元素
+
+开发构建用它指向创建者，警告里才能说出 key 该写在哪一个组件。
+
+```js
+element._owner = ReactCurrentOwner.current
+// 生产路径可以不带这份调试信息
+```
+
+### 开发环境会冻住元素
+
+元素创建之后被冻结，后面改 `props` 会在开发构建里暴露出来。
+
+```js
+if (__DEV__) {
+  Object.freeze(element)
+  Object.freeze(element.props)
+}
+```
+
+### 新 JSX 运行时的函数名是 `jsx` 和 `jsxs`
+
+子节点在编译期就能数清、并且多于一个时用 `jsxs`，运行时知道 `children` 已经是数组。
 
 ```js
 // 经典：React.createElement('h1', { title: 'foo' }, 'Hello')
-// 新运行时：jsx('h1', { title: 'foo', children: 'Hello' })
-// 多个静态子节点：jsxs('div', { children: [...] })
+// 一个子节点：jsx('h1', { title: 'foo', children: 'Hello' })
+// 多个静态子节点：jsxs('div', { children: [a, b] })
 ```
 
-第二，元素上还有 `$$typeof`（`REACT_ELEMENT_TYPE`）。它用来防 XSS。JSON 不能携带 Symbol，服务端若把一段普通对象塞进页面，缺少这个字段就不会被当成元素。Didact 的纸条只有 `type` 和 `props`，够看清递归。读官方 `createElement` 时再看这个字段，以及一并写上的 `key`、`ref`。
+### `jsxDEV` 多带源码位置
 
-官方也不会把字符串预先包成 `TEXT_ELEMENT`，没有 children 时也不会造空数组。那是教学实现为了少写分支。你在页面里写字，不需要模仿这个包装。现在记不住 `jsxs` 和 `$$typeof` 也能写页面。编译器会调用正确的函数，你继续写 JSX 即可。
+开发构建用它把文件名和行号放进元素，key 警告才能指回 JSX。
+
+| 函数 | 何时出现在产物里 |
+| --- | --- |
+| `jsx` | 生产，单个子节点或运行时还要整理的 children |
+| `jsxs` | 生产，编译器已经数清的多个静态子节点 |
+| `jsxDEV` | 开发，多 `_owner`、source、self |
+
+### 空节点不会变成 Fiber
+
+`null`、`undefined`、布尔值可以出现在 `children` 里，协调时跳过，不建节点。
+
+```jsx
+<div>
+  {false}
+  {null}
+  {count > 0 && <span>{count}</span>}
+</div>
+```
+
+### 15 的两层是交替做的
+
+调和器找出一个节点的变化，渲染器立刻碰宿主，再回到调和器处理下一个孩子。
+
+```js
+// ReactCompositeComponent：调用 render，再递归孩子
+// ReactDOMComponent：createElement，再递归孩子，再插入
+// 父组件的这次调用要等所有孩子返回
+```
+
+### 调用栈上的局部变量就是工作现场
+
+循环走到第几个孩子、父 DOM 是谁，都放在这一帧里，函数不返回，外面的代码读不到这些变量。
+
+```js
+function render(element, container) {
+  const dom = document.createElement(element.type)
+  const children = element.props.children
+  for (let i = 0; i < children.length; i++) {
+    render(children[i], dom)
+    // i 还停在这一帧上，点击处理函数进不了这条栈
+  }
+  container.appendChild(dom)
+}
+```
+
+### 主线程要等最外层返回
+
+浏览器里 JS 和布局、绘制、输入处理共用一条主线程，这段递归不结束，点击就排不上。
+
+| 递归进行中 | 要等返回之后 |
+| --- | --- |
+| 调用栈停在某一层 `render` | 布局和绘制 |
+| 已经 `appendChild` 的节点留在文档里 | 点击、输入、动画帧 |
+
+### 树一深，栈也深
+
+每一层组件一次调用，深度跟着组件嵌套走，工作现场堆在调用栈上，而不是堆上的一个可以改指的节点。
+
+```js
+// App → Page → List → Item → span
+// 五层 return 之前，五帧都还在
+```
+
+## 高级
+
+### `type` 除了字符串和函数，还有一组内置对象
+
+协调器靠 `$$typeof` 或类型本身区分片段、上下文、懒加载和传送门，这一章的 `render` 只认字符串。
+
+| `type` | 角色 |
+| --- | --- |
+| 字符串 | 宿主标签 |
+| 函数 / class | 组件，要再执行或再 `render` |
+| `Fragment` | 不产生 DOM，只把孩子交上去 |
+| Provider / Consumer | 上下文 |
+| `memo` / `lazy` / `forwardRef` | 包在组件外的一层类型 |
+| Portal | 孩子渲染到别的 DOM 父节点 |
+
+### `cloneElement` 沿用原来的 `type`
+
+它拷贝旧元素，盖上一层新的 props，可以另给 `key` 和 `ref`。
+
+```js
+const next = React.cloneElement(element, { title: 'bar' })
+// next.type === element.type
+// next.props.title === 'bar'
+// next.key 默认沿用 element.key
+```
+
+### `isValidElement` 看的是 `$$typeof`
+
+普通对象即使有 `type` 和 `props`，缺少这个标记也不会被当成元素。
+
+```js
+function isValidElement(object) {
+  return (
+    typeof object === 'object' &&
+    object !== null &&
+    object.$$typeof === REACT_ELEMENT_TYPE
+  )
+}
+```
+
+### Fragment 自己没有宿主节点
+
+短语法编译成 `Fragment`，多个孩子需要 key 时要写 `Fragment` 这个类型，因为短语法写不上 key。
+
+```jsx
+<React.Fragment key={item.id}>
+  <dt>{item.term}</dt>
+  <dd>{item.desc}</dd>
+</React.Fragment>
+```
+
+### 数组孩子会被打平
+
+`props.children` 里再套一层数组时，官方在协调前把它们展平，Didact 的 `forEach` 没有做这一步。
+
+```jsx
+<div>{[<a key="a" />, [<b key="b" />]]}</div>
+// 协调看到的同级是 a 和 b
+```
+
+### `React.Children` 是读元素的工具
+
+它遍历 `props.children` 的各种形状，不负责建 Fiber，也不负责改 DOM。
+
+| 方法 | 做什么 |
+| --- | --- |
+| `map` / `forEach` | 按孩子遍历，单个孩子和数组都走 |
+| `count` | 数有几个孩子 |
+| `only` | 要求正好一个元素，否则抛错 |
+| `toArray` | 收成数组并给隐式 key |
+
+### `dangerouslySetInnerHTML` 占用孩子的位置
+
+这个属性让宿主节点直接写 `innerHTML`，同一节点上再写子元素会和它冲突。
+
+```js
+{
+  type: 'div',
+  props: { dangerouslySetInnerHTML: { __html: '<b>hi</b>' } },
+}
+```
+
+### 教学赋值和 `react-dom` 的属性配置不是同一条路
+
+Didact 把属性名直接写到 DOM 上，官方按属性配置处理 `className`、`style`、事件名。
+
+| 属性 | Didact 这一章 | `react-dom` |
+| --- | --- | --- |
+| `className` | 赋到节点上 | 写成 DOM 的 `class` |
+| `style` | 整个对象赋上去 | 按字段写 CSS |
+| `onClick` | 若直接赋值，只是一个函数属性 | 走事件系统，见 [04](./04-commit-and-reconciliation.md) |
+
+### 15 的 `shouldComponentUpdate` 只能少走一棵子树
+
+返回 false 时这棵子树不再递归进去，其余兄弟和祖先的这次递归仍然要在同一次调用里走完。
+
+```js
+if (shouldUpdate) {
+  // 仍然是同步递归进孩子
+  this._reconcileChildren(nextElement)
+}
+```
+
+### 同一事件里的多次更新收成一次递归
+
+15 用事务把这一次事件里的 `setState` 收成一次从根开始的递归，递归开始之后仍然要走完才把主线程还回去。队列本身见 [10](./10-state-update.md)。
+
+```js
+// 事件里 setState、setState
+// 事务结束时 flush 一次
+// flush 内部仍是 mount / update 的同步递归
+```
+
+### 停不下来是因为现场在栈上，而且宿主已经被动过
+
+要把「做到第 i 个孩子」留下来，就得把现场从调用栈搬到堆上的节点；已经 `appendChild` 的半截还得从这次递归里挪走。下一章做第一件事，见 [03](./03-concurrent-and-fibers.md)。
+
+| 障碍 | 结果 |
+| --- | --- |
+| 局部变量在未返回的帧上 | 外面无法从「第 i 个孩子」接着做 |
+| 递归过程中已经改 DOM | 即使硬停，屏幕上也是半截树 |
+| 主线程被这一段占住 | 点击要等最外层 `render` 返回 |
 
 ## 看完你应该能
 
-- 把一段 JSX 说成 `createElement` 调用，并写出 `{ type, props }` 里有什么。
+- 把一段 JSX 说成 `createElement` 或 `jsx` / `jsxs` 调用，并写出元素上的 `type`、`props`、`key`、`ref`。
 - 用手写 DOM 的四步复述第一次渲染：建节点、抄属性、递归子节点、`appendChild`。
 - 说明元素是普通对象，DOM 是 `render` 造出来的另一样东西。
-- 说出同步递归为什么会占住主线程，以及这和 15 的卡顿是同一件事。
+- 说出同步递归为什么会占住主线程：现场在调用栈上，15 还边走边改宿主。
+- 区分一个孩子、多个孩子、`null` / 布尔这些 `children` 形状，以及 `$$typeof` 是用来认元素的。

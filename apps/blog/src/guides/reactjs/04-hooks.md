@@ -1,54 +1,172 @@
 # 4. Hooks 详解
 
-**版本：≥16.8.0（2019-02-06）稳定。** `react` 和 `react-dom` 都要 ≥16.8，否则运行时对不上。
+**版本：≥16.8.0（2019-02-06）稳定。** `react` 和 `react-dom` 都要 ≥16.8，否则运行时对不上。18 和 19 的 Hook 在各节标明。
 
-Hooks 让函数组件拥有 state、订阅和 context。class 还在，新代码默认不写 class。
+Hooks 让函数组件拥有 state、订阅和 context。class 还在，新代码默认不写 class。本仓库用 Oxlint，能挡一部分 Hooks 规则。完整的 `rules-of-hooks` 和 `exhaustive-deps` 来自 `eslint-plugin-react-hooks`。
 
 ## 入门
 
-Hook 就是 `use` 开头的函数。React 按调用顺序，把 state 存在组件上。所以有两条规则：
+### 只在顶层调用
 
-只在函数组件的顶层调用，或在自定义 Hook 的顶层调用。不要放进 `if`、循环、嵌套函数。条件调用会让下一次渲染和上一次对错位。
-
-不要在普通函数里调用。名字以 `use` 开头的函数，才能里面再调 Hook。
+Hook 按调用顺序把 state 存在这个组件上。放进 `if`、循环或嵌套函数，下一次渲染会对错位。
 
 ```tsx
-import { useState } from 'react';
-
-function Counter() {
+function Panel({ show }: { show: boolean }) {
   const [n, setN] = useState(0);
-  return <button onClick={() => setN((v) => v + 1)}>{n}</button>;
+  if (!show) return null;
+  return (
+    <button type="button" onClick={() => setN((v) => v + 1)}>
+      {n}
+    </button>
+  );
 }
 ```
 
-点按钮，数字加 1。`n` 会留到下一次渲染。
+### 只在组件或自定义 Hook 里调用
 
-可以先不管：`useMemo`、`useTransition`、`useEffectEvent`、`use`。先把 `useState` 写对。
+普通函数里不要调用 Hook。名字以 `use` 开头的函数，里面才能再调 Hook。
 
-本仓库用 Oxlint，能挡一部分 Hooks 规则。完整的 `rules-of-hooks` 和 `exhaustive-deps` 来自 `eslint-plugin-react-hooks`。
+```tsx
+function useCount(start: number) {
+  return useState(start);
+}
+
+function Counter() {
+  const [n, setN] = useCount(0);
+  return <button type="button" onClick={() => setN((v) => v + 1)}>{n}</button>;
+}
+```
+
+### useState 保存会触发渲染的值
+
+改 state 用更新函数。初值函数只在挂载时跑一次。
+
+```tsx
+function Counter() {
+  const [n, setN] = useState(0);
+  return (
+    <button type="button" onClick={() => setN((v) => v + 1)}>
+      {n}
+    </button>
+  );
+}
+```
+
+### 闭包会抓住渲染当时的值
+
+effect 或定时器里直接读 `n`，拿到的是创建那个函数时的 `n`。要最新值，用更新函数，或把 `n` 写进依赖。
+
+```tsx
+function Ticker() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setN((v) => v + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <p>{n}</p>;
+}
+```
+
+### 空依赖不等于永远看得见最新的 n
+
+`[]` 里的函数只创建一次。里面写 `setN(n + 1)` 时，`n` 一直是 0。
+
+```tsx
+function Ticker() {
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setN(n + 1), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <p>{n}</p>;
+}
+```
 
 ## 初级
 
-每天真正会写的是 `useEffect`、`useRef`、`useContext`。依赖数组决定 effect 什么时候重跑。
+### useEffect 在画完之后跑
+
+用它做订阅、请求、改标题。用户一点击就要请求时，把 `fetch` 放在 `onClick` 里。
 
 ```tsx
-useEffect(() => {
-  const id = setInterval(tick, 1000);
-  return () => clearInterval(id);
-}, []);
+function Title({ text }: { text: string }) {
+  useEffect(() => {
+    document.title = text;
+  }, [text]);
+  return <h1>{text}</h1>;
+}
 ```
 
-挂上之后每秒调用 `tick`。组件卸掉时定时器被清掉。清理函数也会在下一次 effect 重跑之前执行。
+### 依赖数组决定什么时候重跑
+
+不写第二个参数，每次渲染之后都跑。`[]` 是挂载后一次。`[id]` 是 `id` 变了才跑，比较用 `Object.is`。
+
+```tsx
+function User({ id }: { id: string }) {
+  const [name, setName] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetchUser(id).then((u) => {
+      if (!cancelled) setName(u.name);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+  return <p>{name}</p>;
+}
+```
+
+### 清理函数在重跑前和卸掉时执行
+
+返回的函数用来退订、停表、取消请求。下一次 effect 开始前会先清理。
+
+```tsx
+function Clock() {
+  useEffect(() => {
+    const id = setInterval(() => console.log('tick'), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <p>时钟</p>;
+}
+```
+
+### 对象和函数每次渲染常常是新的
+
+把它们放进依赖，effect 会每轮重跑。事件里才用到的值，不必塞进 effect。
+
+```tsx
+function Search({ onPick }: { onPick: (id: string) => void }) {
+  return (
+    <button type="button" onClick={() => onPick('1')}>
+      选择
+    </button>
+  );
+}
+```
+
+### useRef 记住一块不触发渲染的值
+
+`current` 改了，界面不会因此重画。初值只记一次。你传入函数，React 不会帮你调用。
 
 ```tsx
 function Box() {
   const el = useRef<HTMLDivElement>(null);
   const clicks = useRef(0);
-  return <div ref={el} onClick={() => { clicks.current += 1; }} />;
+  return (
+    <div
+      ref={el}
+      onClick={() => {
+        clicks.current += 1;
+      }}
+    />
+  );
 }
 ```
 
-div 挂到 `el.current`。点击次数写在 `clicks.current` 上，界面不会因此重画。`useRef` 的初值只记一次。你传一个函数，它不会帮你调用。
+### useContext 读最近的 Provider
+
+没有 Provider 时，用的是 `createContext` 的默认值。`createContext` 是 **≥16.3**，`useContext` 是 **≥16.8**。
 
 ```tsx
 const ThemeContext = createContext<'light' | 'dark'>('light');
@@ -59,29 +177,40 @@ function Title() {
 }
 ```
 
-标题带上当前主题。没有 Provider 时，用的是 `'light'`。`createContext` 是 **≥16.3**，`useContext` 是 **≥16.8**。
+### 开发时 Strict Mode 会让 effect 走两遍
 
-依赖数组：
+**≥18** 的开发模式会执行 effect、清理、再执行，用来看你有没有清理。生产只走一次。
 
-| 写法 | 什么时候跑 |
-| --- | --- |
-| 不写第二个参数 | 每次渲染之后。几乎总是错的 |
-| `[]` | 挂载后一次，卸掉时清理 |
-| `[a, b]` | `a` 或 `b` 变了才跑（`Object.is`） |
+```tsx
+function Room({ id }: { id: string }) {
+  useEffect(() => {
+    const conn = connect(id);
+    return () => conn.disconnect();
+  }, [id]);
+  return <p>{id}</p>;
+}
+```
 
-最常见的错：`useEffect` 不写依赖数组。组件每渲染一次就再请求一次，停不下来。要「只在挂载后请求」就写 `[]`。要「`id` 变了再请求」就写 `[id]`。
+### useLayoutEffect 在浏览器绘制前跑
 
-对象和函数每次渲染都是新引用。把它们放进依赖，effect 会每轮重跑。事件里才用到的值，不必塞进 effect。稳定函数用 `useCallback`，但没必要时别包。
+量高度、改滚动，放在这里，用户不容易看见闪一下。服务端没有布局，SSR 会警告，那种情况改回 `useEffect`。
 
-`useEffect` 在画完之后跑，适合订阅、请求、改标题。`useLayoutEffect` 在浏览器绘制前同步跑，适合量高度、避免闪一下。服务端没有布局，SSR 会警告，那种情况改回 `useEffect`。
-
-**开发 + Strict Mode（≥18）：** 挂载时 effect 会跑两次，用来检查你有没有清理。生产只跑一次。
-
-用户一点击就要请求时，把 `fetch` 放在 `onClick` 里。不要为了点击再写一个 effect。
+```tsx
+function Box() {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const height = ref.current?.offsetHeight ?? 0;
+    console.log(height);
+  }, []);
+  return <div ref={ref}>正文</div>;
+}
+```
 
 ## 中级
 
-同一段「state + 订阅 + 清理」出现两次以上，抽成自定义 Hook。它复用逻辑，不复用那块 JSX。
+### 同一段逻辑出现两次，抽成自定义 Hook
+
+它复用 state 和订阅，不复用那块 JSX。只用一次的两三行，留在组件里更好读。
 
 ```tsx
 function useOnline() {
@@ -100,80 +229,271 @@ function useOnline() {
 }
 ```
 
-断网时 `on` 变成 `false`，调用它的组件会重画。恢复在线再变回 `true`。
+### useReducer 把下一步收成动作
 
-什么时候用：两处都要知道在不在线，或都要订同一个外部源。相关字段很多、分支也多时，换成 `useReducer`。`dispatch` 的引用是稳定的，适合传到深层，常常不必再包 `useCallback`。惰性初值是 `useReducer(reducer, arg, init)`，同样 **≥16.8**。
-
-什么时候别用：只用一次的两三行 `useState`，留在组件里更好读。Hook 里也不要偷偷改 DOM 去「顺便」画界面。Provider 的 `value` 如果每次都是新对象，所有 `useContext` 的子组件都会重画。对象价值要稳定时再 `useMemo`。
-
-多个独立字段用多个 `useState`。必须一起变的快照，用一个对象 state。
-
-## 高级
-
-下面这些等卡顿、连接、或读到 18/19 文档时再写。现在用不上也没关系。
-
-输入要跟手、旁边有一块很重的列表时，用 **≥18.0** 的 `useTransition`。需要 `createRoot`，旧的 `ReactDOM.render` 拿不到完整能力。
+分支多、字段要一起变时，用 reducer。`dispatch` 的引用是稳定的。惰性初值写成 `useReducer(reducer, arg, init)`。
 
 ```tsx
-const [isPending, startTransition] = useTransition();
+function reducer(n: number, action: 'inc' | 'dec') {
+  return action === 'inc' ? n + 1 : n - 1;
+}
 
-function onChange(e: React.ChangeEvent<HTMLInputElement>) {
-  setQuery(e.target.value);
-  startTransition(() => setListFilter(e.target.value));
+function Counter() {
+  const [n, dispatch] = useReducer(reducer, 0);
+  return (
+    <button type="button" onClick={() => dispatch('inc')}>
+      {n}
+    </button>
+  );
 }
 ```
 
-输入框马上变。列表过滤可以被打断，所以打字不容易卡死。`isPending` 为真时可以显示「筛选中」。也有不在组件里调用的 `startTransition(fn)`。
+### 多个字段用多个 useState
 
-效果相近的还有 `useDeferredValue(query)`：把滞后的值交给重子树。你要包的是某一次 setState，用 transition。你已经有紧急值，只想延迟传下去，用 deferred。
-
-第二件是 **≥19.2（2025-10）** 的 `useEffectEvent`。effect 里有个回调要读最新的 props，但这个回调变化不应该重新订阅：
+彼此无关的输入分开存。必须一起变的快照，用一个对象，或交给 `useReducer`。
 
 ```tsx
-const onConnected = useEffectEvent(() => {
-  showToast(`已连接（主题 ${theme}）`);
-});
-
-useEffect(() => {
-  const conn = connect(roomId);
-  conn.on('open', () => onConnected());
-  return () => conn.disconnect();
-}, [roomId]);
+function Form() {
+  const [name, setName] = useState('');
+  const [city, setCity] = useState('杭州');
+  return (
+    <>
+      <input value={name} onChange={(e) => setName(e.target.value)} />
+      <input value={city} onChange={(e) => setCity(e.target.value)} />
+    </>
+  );
+}
 ```
 
-`theme` 变了不会重新连接。`roomId` 变了会。不要把 `onConnected` 写进依赖。也不要拿它去关掉依赖检查。没有这种「连接一次、回调要最新」的代码，就先别用。
+### useMemo 记住一次计算的结果
 
-其余 Hook，记住名字和版本即可：
+依赖没变时，复用上次的值。没测过慢，就直接在渲染里算。
 
-| Hook | 版本 | 你现在要不要写 |
-| --- | --- | --- |
-| `useMemo` / `useCallback` | ≥16.8 | 测过慢，或要稳住 `memo` 子组件的 props 时再写 |
-| `useImperativeHandle` | ≥16.8 | 父组件通过 ref 只调 `focus()` 这类方法。19 起 ref 见第 8 章 |
-| `useDebugValue` | ≥16.8 | 给 DevTools 看，业务很少写 |
-| `useId` | ≥18 | 无障碍 id。不要当列表 `key`。19.2 前缀是 `_r_` |
-| `useSyncExternalStore` | ≥18 | 状态库用来读到一致快照 |
-| `useInsertionEffect` | ≥18 | CSS-in-JS 插样式，业务别写 |
-| `use` / `useOptimistic` / `useActionState` / `useFormStatus` | ≥19 | 见第 8 章。`use` 可以写在 `if` 里 |
+```tsx
+function List({ rows }: { rows: { id: string; name: string }[] }) {
+  const names = useMemo(() => rows.map((row) => row.name).join(','), [rows]);
+  return <p>{names}</p>;
+}
+```
 
-`useMemo` 缓存计算结果。`useCallback(fn, deps)` 缓存函数引用。没测量就全包上，往往看不出差别。React Compiler（2025-10）会自动做一部分，但要接构建插件，不是升级 React 就有。
+### useCallback 记住一次函数
 
-和 class 的粗略对照，方便读老代码：
+子组件用 `memo`，又拿这个函数当 prop 时，引用稳定才跳得过。没有这种子组件，不必包。
 
-| Class | 函数组件里 |
-| --- | --- |
-| `constructor` 里的 `this.state` | `useState` 的初值 |
-| `componentDidMount` | `useEffect(..., [])` |
-| `componentDidUpdate` | `useEffect(..., [deps])`，挂载后也会跑 |
-| `componentWillUnmount` | effect 的清理函数 |
-| `PureComponent` | `memo` 加稳定 props |
-| `componentDidCatch` | 没有 Hook，仍用 class，见第 5 章 |
+```tsx
+function Page({ id }: { id: string }) {
+  const save = useCallback(() => {
+    console.log(id);
+  }, [id]);
+  return <button type="button" onClick={save}>保存</button>;
+}
+```
 
-`componentDidUpdate` 不会在第一次挂载时跑。`useEffect` 会。迁移时要多看一眼。
+### 不要先把每个值都包进 memo
+
+包了 `memo` 的子组件，只要有一个 prop 每次都是新对象或新函数，比较就失败。先少画 DOM，再谈缓存。React Compiler（2025-10）是构建插件，本仓库没有默认打开。
+
+```tsx
+const Row = memo(function Row({ name }: { name: string }) {
+  return <li>{name}</li>;
+});
+
+function List({ name }: { name: string }) {
+  return <Row name={name} />;
+}
+```
+
+### Provider 的 value 要稳定
+
+每次渲染都写新对象，所有 `useContext` 的子组件都会重画。把 state 自己当 value，或把对象放进 `useMemo`。
+
+```tsx
+function App() {
+  const [user, setUser] = useState({ name: 'Ada' });
+  return (
+    <UserContext.Provider value={user}>
+      <button type="button" onClick={() => setUser({ name: 'Grace' })}>
+        换人
+      </button>
+    </UserContext.Provider>
+  );
+}
+```
+
+### 和 class 生命周期只是大致对应
+
+`useEffect(..., [])` 在挂载后也会跑。`componentDidUpdate` 第一次挂载时不跑。迁移时多看一眼。对照表的 class 写法在第 5 章。
+
+```tsx
+function User({ id }: { id: string }) {
+  useEffect(() => {
+    load(id);
+  }, [id]);
+  return <p>{id}</p>;
+}
+```
+
+## 高级
+
+日常页面可以晚一点用。这些 Hook 都已经稳定，写到无障碍 id、大列表、外部 store、或 19 的表单时再拿出来。
+
+### useImperativeHandle 只露出少数方法
+
+父组件通过 ref 调 `focus`，拿不到整个 DOM。**≥19** 时 ref 可以当普通 prop，见第 8 章。
+
+```tsx
+function Field({ ref }: { ref: React.Ref<{ focus: () => void }> }) {
+  const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle(ref, () => ({
+    focus() {
+      input.current?.focus();
+    },
+  }));
+  return <input ref={input} />;
+}
+```
+
+### useId 生成一对稳定 id
+
+给 `label` 和 input 配对。不要拿它当列表 `key`。**≥18**。**19.2** 的前缀是 `_r_`。
+
+```tsx
+function Field({ label }: { label: string }) {
+  const id = useId();
+  return (
+    <>
+      <label htmlFor={id}>{label}</label>
+      <input id={id} />
+    </>
+  );
+}
+```
+
+### useTransition 把慢更新标成可以让一让
+
+输入立刻写进紧急 state。筛选放进 `startTransition`，大列表可以被点击打断。需要 `createRoot`。**≥18**。
+
+```tsx
+function Search() {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [isPending, startTransition] = useTransition();
+  return (
+    <>
+      <input
+        value={query}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          startTransition(() => setFilter(e.target.value));
+        }}
+      />
+      {isPending ? <p>筛选中</p> : <p>{filter}</p>}
+    </>
+  );
+}
+```
+
+### useDeferredValue 把一份值推迟传下去
+
+你已经有紧急的 `query`。列表用滞后的那一份，空闲再跟上。**≥18**。
+
+```tsx
+function Search({ query }: { query: string }) {
+  const deferred = useDeferredValue(query);
+  return <HugeList query={deferred} />;
+}
+```
+
+### useSyncExternalStore 读外部存储的快照
+
+浏览器 API 或自写 store 不在 React state 里时，用它订阅。并发渲染下能读到一致的一份。状态库作者才会常写。**≥18**。
+
+```tsx
+function Online() {
+  const on = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener('online', cb);
+      window.addEventListener('offline', cb);
+      return () => {
+        window.removeEventListener('online', cb);
+        window.removeEventListener('offline', cb);
+      };
+    },
+    () => navigator.onLine,
+  );
+  return <p>{on ? '在线' : '离线'}</p>;
+}
+```
+
+### use 可以读 Context，也可以读 Promise
+
+**≥19**。和别的 Hook 不同，它可以写在 `if` 后面。Promise 还没完成时会挂起，上面要有 `Suspense`。每次渲染都 `fetch()` 出新 Promise，会反复挂起。
+
+```tsx
+function Title({ fancy }: { fancy: boolean }) {
+  if (!fancy) return <p>普通</p>;
+  const theme = use(ThemeContext);
+  return <p>{theme}</p>;
+}
+```
+
+### useActionState 拿上一次的结果和 pending
+
+提交函数的参数是上一次的 state 和 `FormData`。返回值成为下一次的 state。**≥19**。表单场景在第 8 章。
+
+```tsx
+function Editor() {
+  const [error, submit, pending] = useActionState(async (_prev: string | null, formData: FormData) => {
+    return save(String(formData.get('name')));
+  }, null);
+  return (
+    <form action={submit}>
+      <button type="submit" disabled={pending}>保存</button>
+      {error ? <p>{error}</p> : null}
+    </form>
+  );
+}
+```
+
+### useOptimistic 先把预计的结果画出来
+
+请求还在飞时，界面用乐观值。失败后回到原来的 state。更新要包在 transition 里。**≥19**。
+
+```tsx
+function TodoAdd({ todos }: { todos: string[] }) {
+  const [optimistic, addOptimistic] = useOptimistic(todos, (current, text: string) => [...current, text]);
+  function onAdd(text: string) {
+    startTransition(() => {
+      addOptimistic(text);
+    });
+  }
+  return <button type="button" onClick={() => onAdd('新事项')}>{optimistic.length}</button>;
+}
+```
+
+### useEffectEvent 让回调读到最新值，却不重新订阅
+
+**≥19.2**。连接只跟 `roomId` 走。主题变了，不重新连接，回调里仍能读到新主题。不要把它写进依赖数组。
+
+```tsx
+function Room({ roomId, theme }: { roomId: string; theme: string }) {
+  const onConnected = useEffectEvent(() => {
+    console.log(theme);
+  });
+  useEffect(() => {
+    const conn = connect(roomId);
+    conn.on('open', () => onConnected());
+    return () => conn.disconnect();
+  }, [roomId]);
+  return <p>{roomId}</p>;
+}
+```
 
 ## 看完你应该能
 
-- 在组件顶层调用 `useState`，不把它放进 `if`
-- 写出带清理函数的 `useEffect`，并写对 `[]` 或 `[id]`
-- 用 `useRef` 记住 DOM 或一个不触发渲染的数字
-- 抽出一个像 `useOnline` 这样的自定义 Hook
-- 说出 `useTransition` 是 18、`useEffectEvent` 是 19.2，现在可以先不写
+- 在组件顶层调用 Hook，并用更新函数避开陈旧的 `n`
+- 写出带清理函数的 `useEffect`，依赖写成 `[]` 或 `[id]`
+- 用 `useRef`、`useContext`、`useReducer` 和自定义 Hook 组织逻辑
+- 在测过慢、或要稳住 `memo` 子组件时才写 `useMemo` / `useCallback`
+- 说出 `useTransition` 和 `useDeferredValue` 是 18，`use`、`useActionState`、`useOptimistic` 是 19
+- 知道开发时 Strict Mode 会让 effect 执行、清理、再执行

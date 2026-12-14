@@ -6,6 +6,8 @@
 
 当前主线（2026-08）：**Docker Engine 29.x**（29.0 起于 **2025-11**）。很多 Linux 发行版包、旧文档仍写 24–28，概念通用。
 
+开发仍是本机 Node + Vite。Docker 在这个仓库里只做生产镜像。
+
 ## 怎么读
 
 | 顺序 | 文档 | 版本基线 |
@@ -29,52 +31,144 @@
 
 继续：[Kubernetes](../kubernetes/) · [k3s](../k3s/)
 
-下面按阅读顺序：每一步只要会这一层，后面的先放着。
+Kubernetes 负责「跑几份、挂了重启」，k3s 是轻量的那一版 Kubernetes。入口、副本那些写法留在那两篇。
 
 ## 入门
 
-这一步只回答：Docker 在这条链上干什么。它把前端构建结果封成镜像。Kubernetes 负责「跑几份、挂了重启」，k3s 是轻量的那一版 Kubernetes，不要在这篇里展开。
+这一层把 Docker 放回这条链：它把前端构建结果封成镜像。
 
-先确认本机 CLI 是哪一代：
+### 镜像是打好的包
+
+镜像是只读的文件层，加上默认命令和环境变量，用标签来引用。
+
+```bash
+docker image ls
+```
+
+`nginx:alpine` 和 `node:20-bookworm-slim` 都是这种标签。本仓库构建阶段用后者，跑起来的阶段用前者。
+
+### 容器是包跑起来的进程
+
+容器在只读镜像上加一层可写层，然后启动里面的进程；停掉容器，这层可写改动跟着消失。
+
+```bash
+docker run --rm -p 8080:80 nginx:alpine
+```
+
+浏览器打开 `http://localhost:8080` 能看到欢迎页。`--rm` 让容器一停就删掉，镜像还在。
+
+### 先看 Engine 版本
+
+文档和报错要对上 Engine，而不是套件外壳的版本号。
 
 ```bash
 docker version
 ```
 
-输出里的 Engine 版本落在 29.x，就和本稿主线一致；落在 24–28 也照样能读后面的概念。Desktop 的 4.x 是 Mac/Windows 套件的版本，和 Engine 的 29 不是同一个数。
+输出里的 Engine 落在 29.x，就和本稿主线一致；落在 24–28 也照样能读后面的概念。
 
-## 初级
+### Desktop 的 4.x 是另一套编号
 
-读[概念](./02-concepts.md)时，每天会用的就是构建和看一眼是否跑起来。开发仍是本机 Node + Vite，这两条只在要看生产镜像时才敲。
+Mac 或 Windows 上的 Docker Desktop 是虚拟机加界面，版本号停在 4.x，和 Engine 的 29 不是同一个数。
 
-打一个单应用镜像：
+```bash
+docker version --format 'engine={{.Server.Version}}'
+```
+
+排错时看这一行的 Server。关于页上的 Desktop 4.x 不能用来判断多阶段或 BuildKit 能不能用。
+
+### 开发机继续跑 Vite
+
+改组件、看热更新，还是本机的 Node 和 Vite；镜像里没有开发服务器。
+
+```bash
+pnpm exec turbo run build --filter=main
+```
+
+这条和镜像里的构建是同一条路径。只有要看生产包长什么样时，才需要 `docker build`。
+
+### 打出来的是 OCI 镜像
+
+2015 年的 OCI 把镜像格式定成了公共标准，所以这份镜像可以交给别的运行时。
 
 ```bash
 docker build --build-arg APP=main -t private-main:dev .
 ```
 
-`APP` 默认就是 `main`，这条和默认值相同。
+标签 `private-main:dev` 是你在本机起的名字。集群节点上用 containerd 拉同一份镜像即可，不必再装一套 Docker Engine。
 
-在本机映射端口看页面：
+## 初级
+
+这一层是每天会敲的几条：打一个单应用镜像，映射端口，看它有没有活着。
+
+### 在仓库根目录构建
+
+当前目录是构建上下文，Dockerfile 在这个上下文里执行。
+
+```bash
+docker build --build-arg APP=main -t private-main:dev .
+```
+
+`APP` 默认就是 `main`，这条和默认值相同。产物镜像里是 nginx 和 `dist/main`。
+
+### 把容器端口送到本机
+
+`-p` 的左边是你电脑上的端口，右边是容器里进程在听的端口。
 
 ```bash
 docker run --rm -e PORT=80 -p 8080:80 private-main:dev
 ```
 
-浏览器开 `http://localhost:8080`。容器停掉后这次运行也删掉，镜像还在。
+浏览器开 `http://localhost:8080`。`-e PORT=80` 让镜像里的模板把 nginx 的 `listen` 写成 80，所以右边也是 80。
 
-看有没有在跑、退出前打了什么：
+### 看谁还在跑
+
+`docker ps` 只列还在跑的容器，名字和端口映射都在这一张表里。
 
 ```bash
 docker ps
+```
+
+STATUS 里如果是 `Up`，进程还在。表格是空的，说明容器已经退出，接着去看日志。
+
+### 退出前打了什么
+
+容器的标准输出就是日志，nginx 报错会先出现在这里。
+
+```bash
 docker logs <id>
 ```
 
-最常见的一个错：把 Desktop 的 4.x 当成 Engine 版本，或把 `localhost` 理解成自己的电脑。容器里的 `localhost` 是容器自己。
+`<id>` 用 `docker ps` 或 `docker ps -a` 里的那一列。配置里的端口和 `-e PORT` 对不上时，日志里通常有 listen 失败。
+
+### 镜像清单和容器清单是两份
+
+镜像还在，只说明包没删；页面打不开，要再看容器有没有起来、端口有没有映射。
+
+```bash
+docker images
+docker ps -a
+```
+
+`docker ps -a` 连已经退出的容器一起列出来。退出的容器不占端口，可写层还在，直到 `docker rm`。
+
+### 容器里的 localhost 是它自己
+
+你在浏览器里打开的 `localhost` 是你的电脑；容器里的进程访问 `localhost`，到达的是容器自己的网卡。
+
+```bash
+docker run --rm private-main:dev wget -q -O- http://127.0.0.1/
+```
+
+这条在容器内部请求 nginx。容器要访问你电脑上的 Vite，Linux 用宿主机 IP，Desktop 常用 `host.docker.internal`。
 
 ## 中级
 
-读 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md) 时，只要会把「编译」和「对外提供页面」拆开。本仓库根 `Dockerfile` 就是两阶段：builder 用 `node:20-bookworm-slim`，runtime 用 `nginx:alpine`。
+这一层把「编译」和「对外提供页面」拆开，并学会读一份别人写的 Compose。
+
+### 根 Dockerfile 是两阶段
+
+builder 用 `node:20-bookworm-slim` 编页面，runtime 用 `nginx:alpine` 只接收静态文件。
 
 ```dockerfile
 FROM node:20-bookworm-slim AS builder
@@ -87,17 +181,110 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 ```
 
-这是结构缩略，锁文件拷贝和 `nginx.conf.template` 以仓库里的文件为准。最终镜像里没有 Node。什么时候用：要一份可推送的生产镜像。什么时候别用：改组件、看热更新，继续本机 Vite。本仓库没有 `docker-compose.yml`，不必为了单页先学 Compose。
+这是结构缩略。锁文件拷贝、`ENV APP` 和 `nginx.conf.template` 以仓库里的文件为准，细节在[和本仓库](./04-this-repo.md)。
+
+### 最终镜像里没有 Node
+
+第二阶段从 nginx 重新开始，builder 里的 pnpm 和源码不会自动跟过来。
+
+```bash
+docker run --rm private-main:dev nginx -v
+```
+
+打印的是 nginx 版本。运行时镜像没有 `pnpm`，也没有仓库源码。
+
+### 端口写在启动时
+
+根 Dockerfile 的启动命令用 `envsubst` 把 `${PORT}` 写进 nginx 配置，再前台跑 nginx。
+
+```bash
+docker run --rm -e PORT=8081 -p 8081:8081 private-main:dev
+```
+
+`-e` 和 `-p` 的容器侧要是同一个数字。本机习惯用 `PORT=80` 配 `-p 8080:80`。
+
+### 刷新靠镜像里的回退
+
+单页应用的路径在服务器上没有对应文件，模板用 `try_files … /index.html` 把请求交回前端路由。
+
+```nginx
+try_files $uri $uri/ /index.html;
+```
+
+这一步发生在生产镜像里，不是 Vite 开发服务器。完整模板在仓库的 `nginx.conf.template`。
+
+### 本仓库没有 Compose 文件
+
+`docker-compose.yml` 不在仓库里。别人的项目里如果有，先看 `services` 下面每个名字是一个容器。
+
+```yaml
+services:
+  web:
+    image: private-main:dev
+    ports:
+      - "8080:80"
+    environment:
+      PORT: "80"
+```
+
+`ports` 等价于 `docker run -p`，`environment` 等价于 `-e`。`volumes` 和 `networks` 的读法在[Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
+
+### 构建上下文别把依赖再送一遍
+
+`.dockerignore` 的作用和 `.gitignore` 类似，把 `node_modules`、`.git` 挡在发送给守护进程的目录之外。
+
+```text
+node_modules
+.git
+dist
+```
+
+依赖是在镜像里 `pnpm install --frozen-lockfile` 装的。本机 `node_modules` 送进去又大又慢，Mac 上编出来的原生模块在 Linux 容器里还对不上。
 
 ## 高级
 
-读[本仓库](./04-this-repo.md) 时再处理「整站」和「以后要不要进集群」。qiankun 生产 base 是 `/main/`、`/login/` 等，根 `Dockerfile` 只拷 `dist/${APP}`，对不上整站。整站用 [`Dockerfile.cvm`](../../Dockerfile.cvm)。
+这一层把镜像交出去：整站布局、不可变标签、以及节点上谁来跑。
+
+### 整站用另一份菜谱
+
+qiankun 生产 base 是 `/main/`、`/login/` 等。根 `Dockerfile` 只把 `dist/${APP}` 放到站点根，路径对不上整站。
 
 ```bash
 docker build -f Dockerfile.cvm -t private-site:dev .
 ```
 
-步骤（推 TCR、CVM 上 `-e PORT=80 -p 80:80`）见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。集群节点不必装 Docker，containerd 即可；入口怎么写见 [Kubernetes](../kubernetes/) 和 [k3s](../k3s/)。现在只在本机打镜像的话，这些用不上也没关系。
+`Dockerfile.cvm` 执行 `pnpm run build` 和 `postbuild`，把整棵 `dist` 拷进 html。单应用继续用根文件和 `APP`。
+
+### 腾讯云单机按那份文档走
+
+推 TCR、在 CVM 上映射 80 的步骤写在仓库文档里，这篇只保留命令的形状。
+
+```bash
+docker run --rm -e PORT=80 -p 80:80 private-site:dev
+```
+
+步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。根 `Dockerfile` 是单应用或 Render 那种布局。
+
+### 生产标签用不可变的名字
+
+`:latest` 会被机器缓存，看起来像更新了，跑的仍是旧层。交出去的标签用 git sha 或明确的版本号。
+
+```bash
+docker tag private-site:dev registry.example.com/private/site:abc1234
+docker push registry.example.com/private/site:abc1234
+```
+
+本机的 `:dev` 可以天天覆盖。推进仓库、交给集群的那一个不要覆盖。
+
+### 集群节点跑的是 containerd
+
+**1.24** 去掉的是 kubelet 里的 dockershim。节点上拉起容器的是 containerd 或 CRI-O。
+
+```bash
+docker build --build-arg APP=main -t private-main:dev .
+```
+
+构建留在装了 Docker Engine 的本机或 CI。节点不必为了跑这个 nginx 镜像再装 Docker。副本和入口见 [Kubernetes](../kubernetes/) 与 [k3s](../k3s/)。
 
 ## 看完你应该能
 
@@ -105,4 +292,5 @@ docker build -f Dockerfile.cvm -t private-site:dev .
 - 用 `docker version` 分清 Engine 29.x 和 Desktop 4.x
 - 用根 `Dockerfile` 打出 `private-main:dev` 并在 8080 打开
 - 指出整站要换 `Dockerfile.cvm`，因为生产路径是 `/main/`、`/login/`
+- 读一份只有 `services` 的 Compose，并知道本仓库没有这份文件
 - 按上面的表决定下一篇读概念、Dockerfile 还是本仓库

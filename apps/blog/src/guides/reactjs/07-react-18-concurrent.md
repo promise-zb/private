@@ -1,14 +1,16 @@
 # 7. React 18：并发渲染
 
-**版本：≥18.0.0（2022-03-29）。** 本仓库已经是 19。18 的入口和「更新可以让一让」仍然是基础。
+**版本：≥18.0.0（2022-03-29）。** 本仓库已经是 19。18 的入口、自动批处理，以及「更新可以让一让」，仍然是基础。
 
-JS 还是单线程。并发的意思是：React 可以暂停、甚至丢掉一次没画完的渲染，先处理点击和输入，再回来画重的结果。
+JS 还是单线程。并发的意思是：React 可以暂停、丢掉一次没画完的渲染，先处理点击和输入，再回来画重的结果。
 
 紧急更新要马上看见，例如输入框里的字。过渡更新用 `startTransition` 包起来，可以被打断。
 
 ## 入门
 
-18 起，应用从 `createRoot` 挂上去。不换入口，`useTransition` 和自动批处理都不完整。19 已经删掉 `ReactDOM.render`。
+### 应用从 createRoot 挂上去
+
+**≥18** 用 `createRoot`。不换入口，`useTransition` 和自动批处理都不完整。**19** 已经删掉 `ReactDOM.render`。卸掉调用 `root.unmount()`。
 
 ```tsx
 import { createRoot } from 'react-dom/client';
@@ -17,33 +19,33 @@ const root = createRoot(document.getElementById('root')!);
 root.render(<App />);
 ```
 
-`#root` 里出现 App。卸掉调用 `root.unmount()`。
+### 同一次事件里的多次 setState 只画一轮
 
-可以先不管：`useTransition`、`useDeferredValue`、流式 SSR、`flushSync`。普通页面用第 3 章的 `useState` 就够。
-
-开发时 Strict Mode 会让 effect 多跑一轮，用来查没写清理。不要假设「挂载逻辑只会跑一次」。生产环境不会故意跑两遍。
-
-## 初级
-
-每天先记住批处理：同一轮里多次 setState，通常只渲染一次。18 把这件事扩大到了异步代码。
+点一次，A 和 B 一起变。17 只在 React 的事件函数里合并。
 
 ```tsx
-function onClick() {
+function onClick(setA: (fn: (v: number) => number) => void, setB: (fn: (v: number) => number) => void) {
   setA((x) => x + 1);
   setB((x) => x + 1);
 }
 ```
 
-点一次，A 和 B 一起变，只画一轮。17 只在 React 的事件函数里合并。**18** 在 `setTimeout`、Promise、原生 `addEventListener` 里也合并。
+### 18 起，定时器和 Promise 里也会合并
+
+`setTimeout`、Promise、原生 `addEventListener` 里连续 `setState`，也是一轮。旧代码若靠「下一行 DOM 已经变了」来量高度，会量不到中间那一帧。
 
 ```tsx
-setTimeout(() => {
-  setA((x) => x + 1);
-  setB((x) => x + 1);
-}, 0);
+function later(setA: (fn: (v: number) => number) => void, setB: (fn: (v: number) => number) => void) {
+  setTimeout(() => {
+    setA((x) => x + 1);
+    setB((x) => x + 1);
+  }, 0);
+}
 ```
 
-定时器到了也只画一轮。旧代码如果靠「`setA` 之后下一行 DOM 已经变了」来量高度，18 以后会量不到中间那一帧。
+### 紧急更新和过渡更新分开
+
+输入框马上写成 `next`。列表用的筛选可以慢一点，打字不会被大列表堵住。
 
 ```tsx
 function onChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -53,7 +55,48 @@ function onChange(e: React.ChangeEvent<HTMLInputElement>) {
 }
 ```
 
-输入框马上变成 `next`。列表用的 `filter` 可以慢一点，打字不会被大列表堵住。`startTransition` 也可以在组件外调用。
+### startTransition 可以写在组件外面
+
+它不需要组件实例。包进去的 `setState` 是过渡更新。组件里要显示「还在算」，用 `useTransition`。
+
+```tsx
+import { startTransition } from 'react';
+
+function applyFilter(next: string, setFilter: (value: string) => void) {
+  startTransition(() => setFilter(next));
+}
+```
+
+## 初级
+
+### useTransition 给出 isPending
+
+`isPending` 为真时，过渡更新还没画完。输入用的另一次 `setState` 不放进 transition，所以框仍然跟手。
+
+```tsx
+function Search() {
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('');
+  const [isPending, startTransition] = useTransition();
+  return (
+    <>
+      <input
+        value={query}
+        onChange={(e) => {
+          const next = e.target.value;
+          setQuery(next);
+          startTransition(() => setFilter(next));
+        }}
+      />
+      {isPending ? <p>筛选中</p> : <p>{filter}</p>}
+    </>
+  );
+}
+```
+
+### useDeferredValue 滞后一份已经有的值
+
+框用最新的 `query`。列表先用上一次的 `deferred`，空闲再跟上。你不用自己包那一次 `setState`。
 
 ```tsx
 function Search({ query }: { query: string }) {
@@ -62,15 +105,9 @@ function Search({ query }: { query: string }) {
 }
 ```
 
-框里用最新的 `query`。列表先用上一次的 `deferred`，空闲再跟上。
+### 两者不相等时，就是还在跟上
 
-最常见的错：升级之后仍以为 `setA` 的下一行，DOM 已经变了。18 把更多路径并成一次渲染，中间那一帧不一定存在。真的要读到中间 DOM，才用 `flushSync`。平时别用。
-
-旧代码若还写着 `ReactDOM.render(<App />, el)`，在 19 会直接失败。SSR 用 `hydrateRoot`，不要用 `ReactDOM.hydrate`。
-
-## 中级
-
-搜索页就是「紧急的输入」加「可以慢的列表」。分不清两种 API 时，用延迟值更直观。
+`query !== deferred` 可以当「筛选中」。等滞后值追上，提示消失。
 
 ```tsx
 function SearchPage() {
@@ -87,24 +124,136 @@ function SearchPage() {
 }
 ```
 
-打字立刻出现在输入框里。列表还在用旧关键字时，上面显示「筛选中」。
+### 你清楚哪一次 setState 可以慢，用 transition
 
-什么时候用：大列表、大树，而且输入必须跟手。你清楚「这一次 setState 可以慢」，用 `startTransition`。你已经有一份紧急 state，只想把滞后的值传给子树，用 `useDeferredValue`。
+筛选、切 Tab 之后的大树，放进 `startTransition`。输入本身留在外面。
 
-什么时候别用：普通表单、几十个节点。什么都不要包。并发也画不完一万行 DOM，那种要分页、虚拟列表，或第 6 章的 `memo`。
+```tsx
+function onPick(id: string) {
+  startTransition(() => setTab(id));
+}
+```
 
-选择可以记成：
+### 你已经有紧急 state，只想延迟传下去，用 deferred
 
-| 手段 | 场景 |
-| --- | --- |
-| 什么都不包 | 普通表单、少量 DOM |
-| `startTransition` | 你知道这次 setState 可以慢一点 |
-| `useDeferredValue` | 已有紧急 state，派生一份延迟值 |
-| `memo` / 少画 DOM | 行数多到并发也忙不过来 |
+父组件已经 `setQuery`。子树只接收 `useDeferredValue` 的结果。
 
-## 高级
+```tsx
+function Panel({ query }: { query: string }) {
+  const deferred = useDeferredValue(query);
+  return <HugeList query={deferred} />;
+}
+```
 
-服务端把 HTML 吐出来再在浏览器接上事件，才用 `hydrateRoot`。本仓库是 Vite SPA，没有流式 SSR。这条现在用不上也没关系。
+### Suspense 先显示 fallback，再换成真正的子树
+
+`lazy` 的代码还在加载时，最近的边界显示「加载中」。**16.6** 就能等代码。18 把它接进了并发渲染。
+
+```tsx
+const Editor = lazy(() => import('./Editor'));
+
+function Page() {
+  return (
+    <Suspense fallback={<p>加载中</p>}>
+      <Editor />
+    </Suspense>
+  );
+}
+```
+
+### 开发时 Strict Mode 会双调用渲染和 effect
+
+**18** 起，开发环境会把组件函数再跑一遍，用来看渲染是不是纯的。effect 会执行、清理、再执行。生产不会故意这样。
+
+```tsx
+function Room({ id }: { id: string }) {
+  useEffect(() => {
+    const conn = connect(id);
+    return () => conn.disconnect();
+  }, [id]);
+  return <p>{id}</p>;
+}
+```
+
+### 渲染函数有副作用时，双调用会暴露它
+
+往组件外的变量 `push`，开发时可能推进去两次。渲染只应该算出界面。
+
+```tsx
+function Item({ name }: { name: string }) {
+  return <li>{name}</li>;
+}
+```
+
+## 中级
+
+### 普通表单不要包 transition
+
+几十个节点、一次点击改两三个 state，批处理已经并成一轮。什么都包上，看不出差别。
+
+```tsx
+function Save() {
+  const [name, setName] = useState('');
+  return <input value={name} onChange={(e) => setName(e.target.value)} />;
+}
+```
+
+### 一万行 DOM 不会因为并发就变轻
+
+并发能让输入先画。行数本身还在。那种列表要分页、虚拟列表，或第 6 章的 `memo`。
+
+```tsx
+function Page({ rows }: { rows: { id: string; name: string }[] }) {
+  const deferred = useDeferredValue(rows);
+  return (
+    <ul>
+      {deferred.map((row) => (
+        <li key={row.id}>{row.name}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+### 过渡更新可以被新的输入丢掉
+
+用户继续打字时，上一轮还没画完的筛选可以作废。最后留在屏幕上的是最新一次。
+
+```tsx
+function onChange(value: string) {
+  setQuery(value);
+  startTransition(() => setFilter(value));
+}
+```
+
+### useDeferredValue 的初值可以单独给
+
+**≥18** 的后面版本允许第二参数当第一次的值。不传时，第一次就是当前的 `query`。
+
+```tsx
+function Search({ query }: { query: string }) {
+  const deferred = useDeferredValue(query, '');
+  return <HugeList query={deferred} />;
+}
+```
+
+### 流式 SSR 是把 HTML 分成多段推出去
+
+服务器先推外壳和 `Suspense` 的 fallback，数据好了再推后面的 HTML。这是 React 的 `renderToPipeableStream`，不是某个服务器框架的页面写法。本仓库是 Vite SPA，没有这条链路。
+
+```tsx
+import { renderToPipeableStream } from 'react-dom/server';
+
+renderToPipeableStream(<App />, {
+  onShellReady() {
+    console.log('外壳可以先发出去');
+  },
+});
+```
+
+### 浏览器接上已有 HTML 时用 hydrateRoot
+
+节点已经在页面上，React 给它们补事件，而不是再 `createRoot` 画一遍。纯客户端入口不要换这个。**18** 起用 `hydrateRoot`，不要用 `ReactDOM.hydrate`。
 
 ```tsx
 import { hydrateRoot } from 'react-dom/client';
@@ -112,11 +261,23 @@ import { hydrateRoot } from 'react-dom/client';
 hydrateRoot(document.getElementById('root')!, <App />);
 ```
 
-浏览器沿用已有的 HTML，并绑上点击。不要在纯客户端入口里换这个。
+### 客户端自己抛 Promise 等数据，缺少缓存会反复挂起
 
-**≥18** 的 `renderToPipeableStream` 能把 HTML 一块块推出去，Suspense 的 fallback 先到浏览器。本仓库没有这条链路。自己在客户端 `throw promise` 等数据，缺少缓存时容易反复挂起。等数据的正式写法，更多在框架和 19 的 `use` 里，见第 8 章。
+18 可以在渲染时挂起。每次渲染都创建新 Promise，边界会一直停在 fallback。等数据的稳定写法在第 8 章的 `use`。
 
-无障碍要一对稳定 id 时，用 `useId`。不要拿它当列表 `key`。
+```tsx
+function Page() {
+  return (
+    <Suspense fallback={<p>加载中</p>}>
+      <Profile />
+    </Suspense>
+  );
+}
+```
+
+### useId 让服务端和浏览器对上同一个 id
+
+无障碍要一对稳定 id 时用它。不要拿它当列表 `key`。**19.2** 起默认前缀是 `_r_`。
 
 ```tsx
 function Field({ label }: { label: string }) {
@@ -130,16 +291,110 @@ function Field({ label }: { label: string }) {
 }
 ```
 
-点 label 能聚焦到旁边的输入框。服务端和浏览器生成的 id 一致，不会对不上。**19.2** 起默认前缀是 `_r_`，方便拿去当 CSS 的 `view-transition-name`。普通表单还没碰到无障碍 id 时，可以先不写。
+## 高级
 
-`useSyncExternalStore` 给 Redux 这类外部存储用，避免并发渲染读到撕开的两半状态。`useInsertionEffect` 给 CSS-in-JS 在 DOM 变更前插样式。这两个业务页面通常都不写。
+日常页面可以晚一点用。下面是出口和给库用的 Hook。业务表单保持普通 `setState`。
 
-**18.3（2024）** 没有新模型，主要是升 19 之前的弃用警告，例如函数组件上的 `defaultProps`。看到警告，去对 [版本时间线](./01-version-timeline.md) 的移除表。
+### 非要在下一行读到新 DOM，才用 flushSync
+
+它立刻画出这次更新，并打断并发。量高度的旧代码才会碰到。平时让自动批处理合并。
+
+```tsx
+import { flushSync } from 'react-dom';
+
+function commit(setN: (value: number) => void) {
+  flushSync(() => setN(1));
+  console.log(document.getElementById('n')?.textContent);
+}
+```
+
+### useSyncExternalStore 避免读到撕开的两半
+
+外部 store 在并发渲染里可能被读两次。这个 Hook 保证一次渲染看到同一份快照。Redux 这类库在用。业务页面通常直接 `useState`。**≥18**。
+
+```tsx
+function Online() {
+  const on = useSyncExternalStore(
+    (cb) => {
+      window.addEventListener('online', cb);
+      return () => window.removeEventListener('online', cb);
+    },
+    () => navigator.onLine,
+  );
+  return <p>{on ? '在线' : '离线'}</p>;
+}
+```
+
+### useInsertionEffect 在 DOM 变更前插入样式
+
+CSS-in-JS 库用它，避免用户看见没样式的一帧。本仓库没有这种库，页面写 scss 和 antd。业务组件不要调用它。
+
+```tsx
+function Styled() {
+  useInsertionEffect(() => {
+    document.querySelector('#css')?.append('p{color:inherit}');
+  }, []);
+  return <p>正文</p>;
+}
+```
+
+### 18.3 没有新的页面模型
+
+**18.3（2024）** 主要是升 19 之前的弃用警告，例如函数组件上的 `defaultProps`。看到警告，去对 [版本时间线](./01-version-timeline.md) 的移除表。
+
+```tsx
+function Avatar({ size = 40 }: { size?: number }) {
+  return <span>{size}</span>;
+}
+```
+
+### 选择可以按这四档记
+
+普通表单什么都不包。你知道这次 `setState` 可以慢，用 `startTransition`。已有紧急 state，用 `useDeferredValue`。行数多到并发也忙不过来，就少画 DOM。
+
+```tsx
+function onSearch(next: string) {
+  setQuery(next);
+  startTransition(() => setFilter(next));
+}
+```
+
+### 本仓库的入口已经是 createRoot
+
+子应用在 `main.tsx` 里 `createRoot`，qiankun 卸载时 `root.unmount()`。业务页不用再写一遍，也不要换回 `ReactDOM.render`。
+
+```tsx
+const root = createRoot(document.getElementById('root')!);
+root.render(<App />);
+```
+
+### Strict Mode 包在入口，不包在每一个按钮上
+
+本仓库登录等入口的 `render` 里有 `StrictMode`。开发时 effect 走两遍是预期。生产构建不会故意双调用。
+
+```tsx
+root.render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);
+```
+
+### 并发没有改单向数据流
+
+过渡更新只是优先级低。数据仍然是 props 往下、回调往上。不要在渲染里改 DOM 来「抢先画完」。
+
+```tsx
+function Child({ query }: { query: string }) {
+  return <p>{query}</p>;
+}
+```
 
 ## 看完你应该能
 
 - 用 `createRoot` 挂上应用，并知道 19 不能再用 `ReactDOM.render`
-- 在一次点击里连续 setState，预期只渲染一轮
-- 用 `useDeferredValue` 让输入框先更新、大列表后跟上
+- 在事件、定时器和 Promise 里连续 `setState`，预期只渲染一轮
+- 用 `useTransition` 或 `useDeferredValue` 让输入先更新、大列表后跟上
 - 说出普通表单不必包 `startTransition`
-- 知道本仓库没有 `hydrateRoot` 和流式 SSR，可以先不写
+- 用一句话说明流式 SSR 是分段推出 HTML，本仓库的 Vite SPA 不走这条链路
+- 知道开发时 Strict Mode 会双调用渲染和 effect，生产不会

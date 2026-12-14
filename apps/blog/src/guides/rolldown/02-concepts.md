@@ -2,41 +2,75 @@
 
 Rolldown 是 Rust 写的 Rollup 后继：插件钩子对齐 Rollup，速度接近 esbuild。在本仓库里，你通过 Vite 8 用到它。生产打包和 `node_modules` 的预构建都是这条链。转换是 Oxc，不是再默认走 esbuild。
 
+根依赖 `vite: ^8.0.1`。没有单独的 rolldown 脚本。改配置只改 `apps/*/vite.config.ts` 的 `build.rolldownOptions`，以及已经接好的 `appManualChunks`。
+
 ## 入门
 
-做 Vite 应用时用它，但日常不必执行 `npx rolldown`。打开 `vite.config.ts`，只写打包器那一段：
+### 日常不必执行 rolldown
+
+做 Vite 应用时用它，打开 `vite.config.ts`，只写打包器那一段。
 
 ```ts
 export default {
   build: {
     rolldownOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-        },
+        manualChunks: appManualChunks,
       },
     },
   },
 };
 ```
 
-`vite build` 之后，React 进单独的块，业务代码和它分开缓存。
+`vite build` 之后，React 进 `react-vendor`，其余依赖进 `vendor`。这是本仓库函数的结果，不是再手写一个对象。
 
-对着 `dist` 可以核对三样东西：业务入口一个文件，`react-vendor` 另一个文件，懒加载页面再是单独的 chunk。hash 来自内容。只改业务组件时，vendor 文件名可以不变，用户就不用重新下载 React。
+### 对着 dist 核对
 
-开发时不要到 `dist` 里找这次改动。`vite` 仍按模块把源码交给浏览器。Rolldown 在开发期只做依赖预构建，结果在 `node_modules/.vite`。没换依赖就会复用。升级了 `react` 却还看到旧接口，清这个目录，不要先改 `manualChunks`。
+产物在 `build.outDir`。本仓库是 `../../dist/<应用名>`。
 
-`manualChunks` 写包名，不写每个页面的路径。页面用动态 `import()` 就会自己拆出去。把所有页面都写进 `manualChunks`，缓存会碎，一次发版要下很多小文件。
+```text
+dist/blog/jse/index-....js
+dist/blog/js/react-vendor-....js
+dist/blog/js/vendor-....js
+```
 
-开发服务器仍然是 Vite：浏览器按 ESM 要源码，改组件走 HMR。Rolldown 在开发期负责把依赖预构建成少量 ESM，在生产期负责把应用打进 `dist/`。Vite 2 到 7 这两件事分别是 esbuild 和 Rollup。看到旧配置里的 `rollupOptions`，先确认 Vite 是不是 8。
+入口在 `jse/`，异步块和拆出来的块在 `js/`。hash 来自内容。只改业务组件时，vendor 文件名可以不变。
 
-本仓库 `apps/main/vite.config.ts` 已经在用这种出口，拆包函数来自 `@packages/vite-build-utils` 的 `appManualChunks`。读那个文件时，你看到的对象或函数，就是在配 Rolldown。
+### 开发期不要去 dist 找
+
+`vite` 仍按模块把源码交给浏览器。Rolldown 在开发期只做依赖预构建。
+
+```bash
+vite
+```
+
+结果在 `node_modules/.vite`。没换依赖就会复用。升级了 `react` 却还看到旧接口，清这个目录，不要先改 `manualChunks`。
+
+### 页面用动态 import 自己拆
+
+`manualChunks` 写依赖的归属，不写每个页面的路径。
+
+```ts
+const Page = () => import('./pages/list');
+```
+
+把所有页面都写进 `manualChunks`，缓存会碎。`appManualChunks` 对不含 `node_modules` 的 id 直接返回，页面块留给动态导入。
+
+### 和旧配置的分界
+
+看到旧配置里的 `rollupOptions`，先确认 Vite 是不是 8。
+
+```bash
+vite --version
+```
+
+8.x 用 `rolldownOptions`。Vite 2 到 7 的预构建是 esbuild，生产是 Rollup。
 
 ## 初级
 
-每天会改的是块名字、文件名、过期缓存。插件坏了再查兼容，不要先换打包器。
+### 依赖拆块的对象写法
 
-**依赖拆块**
+对象的键是块名，值是包名数组。这是教学形状。
 
 ```ts
 output: {
@@ -44,9 +78,27 @@ output: {
 }
 ```
 
-React 打进 `react-vendor`，业务包变小，React 可以长期缓存。
+本仓库用函数，不用这个对象。两套一起写时，后写的会盖掉 `appManualChunks`。
 
-**产物文件名**
+### 本仓库的函数
+
+`packages/vite-build-utils/manualChunks.mjs` 按 id 归类。
+
+```js
+export function appManualChunks(id) {
+  if (!id.includes('node_modules')) return;
+  if (/\/node_modules\/react-dom\//.test(id)) return 'react-vendor';
+  if (/\/node_modules\/react\//.test(id)) return 'react-vendor';
+  if (/\/node_modules\/scheduler\//.test(id)) return 'react-vendor';
+  return 'vendor';
+}
+```
+
+真实文件里 `react`、`react-dom`、`scheduler` 写在同一个判断里。其余依赖返回 `vendor`。文件里还有几段注释掉的分组（路由、qiankun、antd），现在没有生效。
+
+### 产物文件名
+
+chunk 落在 `js/` 下，文件名带 hash。
 
 ```ts
 output: {
@@ -54,48 +106,75 @@ output: {
 }
 ```
 
-chunk 落在 `js/` 下，文件名带 hash。内容变了，浏览器才会重新下载。
+入口文件用 `entryFileNames`，静态资源用 `assetFileNames`。本仓库三行都写了。没有需求就不要再改模板。
 
-**预构建过期**
+### 预构建过期
+
+升级依赖后页面还是旧模块时，丢掉缓存再启动。
 
 ```bash
 vite --force
 ```
 
-升级依赖后页面还是旧模块时，用它丢掉 `node_modules/.vite` 里的预构建缓存再启动。
+这是 Vite 的参数，会忽略 `node_modules/.vite`。业务源码的 HMR 不需要它。
 
-**最常见的错：** 新代码仍写 `build.rollupOptions` 或 `optimizeDeps.esbuildOptions`。Vite 8 写 `build.rolldownOptions` 和 `optimizeDeps.rolldownOptions`。旧键会自动映射一段时间，并提示弃用。映射期能跑，不代表你该继续写旧键。
+### login 的 include
 
-多数 Rollup 插件的 `resolveId`、`load`、`transform` 还能用。插件如果依赖 Rollup 的内部对象或只存在于 JS 实现里的细节，会在 8 上失败。先对官方迁移表，不要先把 Vite 降回 7。
+某个依赖要提前打进预构建时，写 `optimizeDeps.include`。
 
-`manualChunks` 可以是对象，也可以是函数。函数签名以当前安装的 `rolldown` / `vite` 类型为准。本仓库两种都有。类型报错时改到和类型一致，不要同时留两套互相覆盖的拆包。
+```ts
+optimizeDeps: {
+  include: ['react', 'react-dom', 'react-router-dom', 'antd'],
+}
+```
+
+只有 `apps/login/vite.config.ts` 有这段。其它应用预构建正常时不要复制。
+
+**最常见的错：** 新代码仍写 `build.rollupOptions` 或 `optimizeDeps.esbuildOptions`。Vite 8 写 `build.rolldownOptions` 和 `optimizeDeps.rolldownOptions`。
+
+### 插件先对钩子
+
+多数 Rollup 插件的 `resolveId`、`load`、`transform` 还能用。
+
+```ts
+export default {
+  plugins: [react()],
+};
+```
+
+插件如果依赖 Rollup 的内部对象，会在 8 上失败。主应用的插件数组是 `@vitejs/plugin-react`。子应用开发期是 `vite-plugin-qiankun`，生产构建才把 `react()` 加回去。
 
 ## 中级
 
-真正上线的应用，把文件名和拆包写在一处。15 行以内：
+### 文件名和拆包写在一处
+
+真正上线的应用，覆盖打包器选项，开发服务器仍写在 `server`。
 
 ```ts
 import { defineConfig } from 'vite';
+import { appManualChunks } from '@packages/vite-build-utils';
 
 export default defineConfig({
   build: {
+    outDir: '../../dist/blog',
+    target: 'es2015',
     rolldownOptions: {
       output: {
-        manualChunks: {
-          'react-vendor': ['react', 'react-dom'],
-        },
+        manualChunks: appManualChunks,
         chunkFileNames: 'js/[name]-[hash].js',
+        entryFileNames: 'jse/index-[name]-[hash].js',
+        assetFileNames: '[ext]/[name]-[hash].[ext]',
       },
     },
   },
 });
 ```
 
-- `rolldownOptions`：只覆盖打包器选项，开发服务器的端口和代理仍写在 `server`。
-- `manualChunks`：按包名把稳定的大依赖拆出去。
-- `chunkFileNames`：异步块和拆出来的块都用这个模板。入口文件名如果也要改，再用 `entryFileNames`，没有需求就别加。
+`outDir` 和 `target` 是 Vite 的 `build` 字段，不是 Rolldown 专有的。八个应用的 `target` 都是 `es2015`。`chunkSizeWarningLimit` 只提高警告线，多数应用是 900，login 和 utils 是 1600。
 
-和另外两个打包器的位置：
+### 和 Rollup、esbuild 的位置
+
+同一张表用来读旧文章。
 
 | | Rollup 4 | esbuild | Rolldown |
 | --- | --- | --- | --- |
@@ -104,13 +183,72 @@ export default defineConfig({
 | Vite 里 | 7 及以前生产 | 7 及以前预构建+minify | **8 默认全程** |
 | 拆 chunk | 强 | 弱一些 | 对齐 Rollup 并增强 |
 
-什么时候用上面这份配置：Vite 8 应用的生产包太大，你要指定 React 单独成块，并统一 hash 文件名。什么时候别动：`apps/main/vite.config.ts` 已经通过 `appManualChunks` 拆过。再写一个 `manualChunks` 对象会盖掉工具函数。应用还小、网络里也没有一份特别大的 vendor 时，留空即可。打库不要为了这份应用配置去跑 Rolldown，库继续用 Rollup 或 tsup，除非你在做独立 CLI 实验。
+「8 默认全程」指的是生产和依赖预构建，以及压缩落在这条链上。源码转换是 Oxc，开发服务器是 Vite。
 
-预构建没有报错时，不要写 `optimizeDeps.rolldownOptions`。minify 在 Vite 8 也落在这条链上，不要再按 Vite 7 的习惯指定 esbuild 压缩。
+### 相同的配置名字
+
+这些键和 Rollup 相同，写在 Vite 里时套一层 `rolldownOptions`。
+
+```ts
+build: {
+  rolldownOptions: {
+    external: ['react'],
+    output: { format: 'es', manualChunks: appManualChunks },
+  },
+}
+```
+
+应用站点不要写 `external: ['react']`，否则页面会缺 React。`external` 留给库。本仓库应用只在 `output` 里写了文件名和 `manualChunks`，没有写 `external`。独立配置里的 `format: 'esm'` 是库的输出格式；站点的格式由 Vite 按浏览器包来定。
+
+### 什么时候改、什么时候留着
+
+生产包太大、你要指定 React 单独成块时，改 `manualChunks.mjs`。
+
+```js
+return 'vendor';
+```
+
+`apps/main/vite.config.ts` 已经通过 `appManualChunks` 拆过。再写一个 `manualChunks` 对象会盖掉工具函数。应用还小、网络里也没有一份特别大的 vendor 时，保持现在的函数。打库不要为了这份应用配置去跑 Rolldown。
+
+### 预构建和压缩不要退回 esbuild
+
+预构建没有报错时，不要写 `optimizeDeps.rolldownOptions`。
+
+```ts
+optimizeDeps: { include: ['react'] }
+```
+
+minify 在 Vite 8 也落在这条链上，不要再按 Vite 7 的习惯指定 esbuild 压缩。本仓库没有 `esbuild` 配置块。
+
+### 开发服务器的字段不要塞进来
+
+端口、代理、前缀、环境变量仍是 Vite 的。
+
+```ts
+export default {
+  base: '/blog/',
+  server: { port: 9002, host: true, cors: true },
+  define: deployTagDefine(),
+};
+```
+
+主应用 `base` 在开发是 `/`、生产是 `/main/`，`server.proxy` 来自 `microAppsDev`。子应用没有 `proxy`。这些写进 `rolldownOptions` 不会生效。
+
+### 日志
+
+打包或插件报错时，先看 Vite 打出来的插件名。
+
+```bash
+vite --debug
+```
+
+这是 Vite 的参数，不是新的 npm 脚本。确认是某个第三方插件碰了 Rollup 内部之后，再决定换插件。不要为了这条日志去改 `manualChunks`。
 
 ## 高级
 
-脱离 Vite、单独打一个库时，才用 CLI。应用开发用不上也没关系。
+### 独立 CLI 的配置
+
+脱离 Vite、单独打一个库时，才用 CLI。字段大体抄 Rollup。
 
 ```js
 export default {
@@ -127,14 +265,101 @@ export default {
 rolldown -c rolldown.config.js
 ```
 
-`input`、`output`、`external`、`plugins` 大体抄 Rollup。`external` 让 React 留在包外面。这不是本仓库应用的构建命令，仓库里也没有要求你新增这个文件。
+`external` 让 React 留在包外面。这不是本仓库应用的构建命令。仓库里的 `packages/*` 也没有这份文件，它们由 Vite 在 workspace 里解析源码。双格式、声明文件若要一条命令做完，看 tsup 那篇；本仓库同样没有 tsup。
 
-后面才可能开的能力还有更灵活的 chunk、模块级持久缓存、Module Federation、full bundle mode。它们还在 Vite 文档稳定之前，应用里先别开。插件要自己写时，按 Rollup 的 `resolveId` / `load` / `transform` 写；Vite 独有的开发服务器中间件仍然放在 Vite 插件的 `configureServer`，不要指望 Rolldown 配置去挂端口。
+### output 还可以是数组
+
+库要同时出 ESM 和 CJS 时，`output` 用数组，和 Rollup 一样。
+
+```js
+output: [
+  { file: 'dist/index.js', format: 'esm' },
+  { file: 'dist/index.cjs', format: 'cjs' },
+]
+```
+
+站点构建不要写成数组去模仿库。本仓库站点只有一个 `output` 对象，里面是文件名和 `manualChunks`。UMD 的 `name`、`globals` 也是库要进 `<script>` 时才写，应用配置里没有。
+
+### 插件钩子
+
+自己写打包插件时，按 Rollup 的顺序理解：`resolveId`，然后 `load`，然后 `transform`。
+
+```js
+function banner() {
+  return {
+    name: 'banner',
+    resolveId() { return null; },
+    load() { return null; },
+    transform(code, id) {
+      if (!id.endsWith('index.ts')) return null;
+      return code;
+    },
+  };
+}
+```
+
+返回 `null` 表示交给下一个插件。这段不是本仓库的文件。Vite 独有的开发服务器中间件仍然放在 Vite 插件的 `configureServer`，不要指望 Rolldown 配置去挂端口。
+
+### 还不能当独立打包器替掉的部分
+
+用人话讲，独立的 Rolldown 现在能按 Rollup 的 `input`、`output`、`external`、`plugins` 打出一个库。它还不能换掉本仓库这一整条应用链路：
+
+```ts
+export default defineConfig((config) => {
+  return {
+    base: '/main/',
+    plugins: [react()],
+    server: { port: 9000 },
+  };
+});
+```
+
+- 浏览器开发时的原生 ESM、HMR、报错浮层，是 Vite 开发服务器。
+- `index.html` 作为入口、按 `base` 改写资源地址，是 Vite。
+- `.env` 里的 `VITE_`、`loadEnv`、`define` 注入 `VITE_DEPLOY_TAG`，是 Vite。
+- 主应用把 `/blog` 转到 9002，并在整页刷新时 `bypass` 回自己的 HTML，是 `server.proxy`。
+- 子应用作为 qiankun 微应用，靠 `vite-plugin-qiankun` 的 `useDevMode`。
+- `configureServer` 这种中间件钩子不在 Rolldown 的配置里。
+- 依赖 Rollup 内部实现的插件不能假设已经能跑。
+- 原文里的 Module Federation、full bundle mode、模块级持久缓存、更灵活的 chunk，还没有写成要在本仓库打开的默认项。不要编一个不存在的键去打开它们。
+
+打库也可以仍用 Rollup 或 tsup。本仓库哪条都还没用在 `packages/*` 上。
+
+### 和 webpack 的 splitChunks
+
+webpack 的 `splitChunks` 在这里对应 `output.manualChunks`。
+
+```js
+splitChunks: { chunks: 'all' }
+```
+
+本仓库没有 webpack。已经用函数拆过 React 和 vendor 时，不要再引入一份 webpack 配置去「对齐概念」。
+
+### sourcemap 仍是 Vite 的 build 字段
+
+产物要带映射时，写在 `build.sourcemap`。
+
+```ts
+build: { sourcemap: true }
+```
+
+本仓库八份配置都没写。打开后映射会进 `dist/<应用名>/`。排完关掉。这不是 `rolldownOptions` 里才能写的键。库的 Rollup 配置则把 `sourcemap: true` 放在 `output` 上。
+
+### SSR 不归这个对象
+
+`build.ssr` 指向 Node 入口，是 Vite 的构建模式。
+
+```ts
+build: { ssr: 'src/entry-server.ts' }
+```
+
+本仓库没有这个字段。不要把它塞进 `rolldownOptions`。服务器中间件若要嵌 Vite，用 `server.middlewareMode`，那也是 Vite 的开发服务器选项。现有应用使用 `server.port`。
 
 ## 看完你应该能
 
-- 在 Vite 配置里用 `manualChunks` 把 React 拆成单独的块。
-- 用 `chunkFileNames` 给产物加上 hash 路径。
+- 在 Vite 配置里说明 `manualChunks` 为什么必须继续用 `appManualChunks`。
+- 用三个文件名模板对上 `dist/<应用名>/` 里的 `jse/`、`js/` 和按扩展名分的资源。
 - 依赖更新后执行 `vite --force`，清掉 `node_modules/.vite`。
-- 判断该改 `appManualChunks`，还是不要再写第二份 `manualChunks`。
-- 知道独立的 `rolldown -c` 是打库实验，当前应用可以不用。
+- 列出和 Rollup 相同的 `input`、`output`、`external`、`plugins`、`manualChunks`。
+- 用人话说明开发服务器、HMR、`base`、代理、环境变量和 qiankun 仍是 Vite 的事。
+- 独立 `rolldown -c` 只作为库的形状来认识，并且不为实验功能编造配置键。

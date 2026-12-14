@@ -1,159 +1,510 @@
 # 2. 类型系统
 
-TypeScript 是带静态类型的 JavaScript。类型在编译的时候检查。默认情况下，真正跑起来之前，类型会被擦掉。浏览器执行的仍是 JavaScript。
+TypeScript 在 JavaScript 上加了一层类型。类型在检查时起作用。检查通过之后，类型会被擦掉，浏览器里跑的仍是 JavaScript。
+
+本仓库的 `tsc` 是 `typescript: ~6.0.3`。`strict` 在 6/7 默认是 `true`。下面的例子都按这个前提来写。
 
 ## 入门
 
-类型用来在运行之前抓住写错的调用。你改了函数参数，调用的地方马上出现红线，而不是上线以后才碰到 `undefined.foo`。编辑器里的补全，也是从类型来的，不是猜的。改名、挪文件时，类型能帮你把引用一起对上。
+### 类型标在名字旁边
 
-它不做运行时校验。用户提交的 JSON 要在运行时拦截，那是校验库的事。你写的 `interface` 不会出现在打包产物里。
-
-最小例子：
+类型写在变量、参数、返回值旁边，用来在运行之前拦住写错的调用。
 
 ```ts
 function add(a: number, b: number) {
   return a + b;
 }
-
 add(1, 2);
 ```
+### 原始类型
 
-结果：`add(1, 2)` 得到数字 `3`。把其中一个参数写成字符串，检查阶段就会报错，这行到不了浏览器。
-
-这一层可以不管泛型、`satisfies`、条件类型、映射类型，也可以不管 `enum` 和 `.d.ts`。先把「在参数上写类型」用熟。
-
-## 初级
-
-每天写函数和数据，用下面几种就够。
+`string`、`number`、`boolean`、`bigint`、`symbol`、`null`、`undefined` 是原始类型；`strict` 打开时 `null` 不能赋给单独的 `string`。
 
 ```ts
 let count: number = 1;
-const pair: [string, number] = ['age', 1];
-const title: string | null = null;
+let title: string = 'hi';
+let ok: boolean = true;
+let big: bigint = 10n;
+let empty: null = null;
 ```
+### 字面量类型
 
-这是在干什么：给值标上类型；`pair` 固定是「字符串、数字」两位，`title` 允许为空。
+一个具体的值也可以当类型。变量只能是那一个值，或者那几个值里的一个。
 
-`strict` 在 **6/7 默认 true**。这时单独的 `string` 不能放 `null`，要写成 `string | null`。这项检查叫 `strictNullChecks`，**≥2.0** 就有。5.x 的项目如果没写 `"strict": true`，以前常常是放过的。
+```ts
+let mode: 'on' | 'off' = 'on';
+let port: 80 | 443 = 80;
+mode = 'off';
+```
+### 类型会被擦掉
+
+你写的 `interface` 和 `: number` 不会出现在打包产物里。用户提交的 JSON 要在运行时拦截，那是校验库的事。
+
+```ts
+interface User {
+  id: string;
+}
+function nameOf(user: User) {
+  return user.id;
+}
+```
+## 初级
+
+### 数组和只读数组
+
+`string[]` 是一串字符串，`readonly string[]` 不能再 `push`；默认下标仍是元素类型，要带上 `undefined` 见 [编译选项](./03-compiler-and-project.md) 的 `noUncheckedIndexedAccess`。
+
+```ts
+const names: string[] = ['Ada', 'Grace'];
+names.push('Lin');
+const frozen: readonly string[] = ['Ada'];
+const first = frozen[0];
+```
+### 元组
+
+元组把每一位的类型和长度写死。
+
+```ts
+const pair: [string, number] = ['age', 1];
+const label = pair[0];
+```
+### 可选元组和剩余元组
+
+某一位可以缺，就在那一位后面加 `?`。后面位数不固定，就写成 `...类型[]`。
+
+```ts
+type Point = [number, number, number?];
+type Tags = [string, ...string[]];
+const a: Point = [1, 2];
+const b: Tags = ['js', 'ts', 'vite'];
+```
+### 联合类型
+
+`A | B` 表示这个值是 A 或 B。用之前先收窄，才能调用某一种才有的方法。
 
 ```ts
 type Id = string | number;
-
 function label(id: Id) {
   if (typeof id === 'string') return id.toUpperCase();
   return String(id);
 }
 ```
+### 交叉类型
 
-这是在干什么：`Id` 表示字符串或数字，`typeof` 确认是字符串之后才能调用 `toUpperCase`。
-
-这种「先判断、再使用」叫收窄。除了 `typeof`，还可以用 `in`、`instanceof`，或者和某个具体值比较。自定义判断可以写成 `value is Cat` 这种谓词，告诉编译器「这个分支里它就是 Cat」。日常先把 `typeof` 用会。
+`A & B` 表示这个值同时满足 A 和 B。字段会叠在一起。
 
 ```ts
-interface User {
-  id: string;
-  name?: string;
+type WithId = { id: string };
+type WithName = { name: string };
+type User = WithId & WithName;
+const user: User = { id: '1', name: 'Ada' };
+```
+### any、unknown、never、void、object
+
+这五个是顶层类型，用途差很远。
+
+| 类型 | 它是什么 |
+| --- | --- |
+| `any` | 关掉检查。赋给谁都行，也能当任何方法来调 |
+| `unknown` | 还不知道是什么。先收窄，再使用。**≥3.0** |
+| `never` | 不会有值。用来表示走不到的分支 |
+| `void` | 函数没有要交给调用方的返回值 |
+| `object` | 非原始值。范围很宽，字段都读不出来 |
+
+```ts
+function show(value: unknown) {
+  if (typeof value === 'string') return value.toUpperCase();
+  return '';
 }
 ```
+### never 用来确认分支写全了
 
-这是在干什么：描述一个对象；`name?` 表示这个字段可以不写，不写时读出来仍可能是 `undefined`。
+每种输入都已经返回时，剩下的类型是 `never`。再给它赋值会报错，用来抓住漏掉的分支。
 
-`interface` 可以分成几次声明，最后合并成一个类型。给别人的库补字段时用这个。联合和元组更适合写成 `type`，例如 `type Id = string | number`。字段前面加 `readonly`，表示不要再改它。键不固定时，用 `Record<string, number>`，或者 `{ [key: string]: number }`。
+```ts
+type Status = 'on' | 'off';
+function text(status: Status): string {
+  if (status === 'on') return '开';
+  if (status === 'off') return '关';
+  return status satisfies never;
+}
+```
+### 用 typeof、相等和真值收窄
+
+`typeof` 看原始类型。和具体值比较，会把联合收成那一个字面量。`if (value)` 会排除 `null`、`undefined`、`0`、`''` 这些真值为假的值。
+
+```ts
+function read(value: string | number | null) {
+  if (value === null) return '';
+  if (value === 0) return '0';
+  if (typeof value === 'string') return value.trim();
+  return String(value);
+}
+```
+### 用 in 和 instanceof 收窄
+
+`in` 看对象上有没有某个键。`instanceof` 看值是不是某个构造函数 `new` 出来的。
+
+```ts
+type Cat = { meow: () => string };
+type Dog = { bark: () => string };
+function speak(pet: Cat | Dog) {
+  if ('meow' in pet) return pet.meow();
+  return pet.bark();
+}
+function tag(node: EventTarget) {
+  return node instanceof HTMLElement ? node.tagName : '';
+}
+```
+### 可辨识联合
+
+几种对象共用一个字段，字段的值各不相同。先比这个字段，再读只有这一种才有的属性。
 
 ```ts
 type Event =
   | { type: 'click'; x: number }
   | { type: 'key'; code: string };
-
 function readX(event: Event) {
   if (event.type === 'click') return event.x;
   return 0;
 }
 ```
+### 类型谓词
 
-这是在干什么：用共同的 `type` 字段区分两种形状，判断过 `'click'` 之后才能读 `x`。
+函数返回 `value is Cat` 时，调用方在 `if` 里会把参数收成 `Cat`。
 
-这叫可辨识联合。分支一多，比写一串可选字段清楚：可选字段是「也许有」，可辨识联合是「这一种里面一定有」。
+```ts
+type Cat = { kind: 'cat'; meow: () => string };
+type Dog = { kind: 'dog' };
+type Animal = Cat | Dog;
+function isCat(value: Animal): value is Cat {
+  return value.kind === 'cat';
+}
+```
+### 断言函数
 
-还会反复看到这几个顶层类型：
+`asserts value is string` 表示函数正常返回之后，参数就是 `string`。对不上时函数自己抛错。断言函数从 **3.7** 开始有。
 
-| 类型 | 含义 |
-| --- | --- |
-| `any` | 关掉检查。能不用就不用 |
-| `unknown` **≥3.0** | 还不知道是什么。先收窄，再使用 |
-| `never` | 不该走到的分支，用来确认每种情况都写了 |
-| `void` | 函数没有要交给调用方的返回值 |
-| `object` | 非原始值。范围太宽，少用 |
+```ts
+function assertString(value: unknown): asserts value is string {
+  if (typeof value !== 'string') throw new Error('not string');
+}
+function upper(value: unknown) {
+  assertString(value);
+  return value.toUpperCase();
+}
+```
+### 可选字段和 readonly
 
-函数可以写成声明，也可以写成箭头函数，例如 `(a: number, b: number) => a + b`。参数类型通常要写。返回值很多时候能推断出来，写出来是为了让调用方一眼看见。
+`name?` 表示这个字段可以不写。`readonly` 表示这个字段不要再赋值。
 
-可选参数放在参数列表的后面。`b?: number` 表示可以不传，值可能是 `undefined`。`b = 0` 表示不传就用 `0`。这两件不是同一件事。个数不固定时写成 `...args: number[]`。传给 `map`、`filter` 的回调，参数尽量让 TypeScript 自己推断，不必每个都手写一遍。函数类型本身可以写成 `type Unary = (value: number) => number`，用来描述「接受一个数字、返回一个数字」的回调。
+```ts
+interface User {
+  readonly id: string;
+  name?: string;
+}
+function hello(user: User) {
+  return user.name ?? user.id;
+}
+```
+### 索引签名
 
-最常见的一个错：写成 `any`，把红线按掉。检查没了，补全也没了。一时不知道类型时写成 `unknown`，确认过再往下用。
+键的名字不固定、值的类型固定时，用索引签名。键是有限的几个名字时，把每个字段写出来。
 
+```ts
+interface Scores {
+  [name: string]: number;
+}
+const scores: Scores = { ada: 1, grace: 2 };
+const ada = scores.ada;
+```
+### 多余属性检查
+
+把对象字面量直接传给函数时，多出来的字段会报错。先放进变量再传，这项检查就不再挡这个变量。
+
+```ts
+function take(user: { id: string }) {
+  return user.id;
+}
+take({ id: 'a' });
+const box = { id: 'a', extra: 1 };
+take(box);
+```
+### interface、type 和 extends
+
+`interface` 描述对象，可以 `extends`。`type` 可以给联合、元组、原始类型起名字。
+
+```ts
+interface Named {
+  name: string;
+}
+interface User extends Named {
+  id: string;
+}
+type Id = string | number;
+```
+### 声明合并
+
+同名的 `interface` 会合并成一个。给已经存在的类型补字段时用这个。`type` 同名不能再声明一次来合并。
+
+```ts
+interface Box {
+  id: string;
+}
+interface Box {
+  name: string;
+}
+const box: Box = { id: '1', name: 'ada' };
+```
+### 可选参数、默认值和剩余参数
+
+`b?: number` 表示可以不传，函数里看到的值可能是 `undefined`。`b = 0` 表示不传就用 `0`。个数不固定时写成 `...args`。
+
+```ts
+function sum(a: number, b = 0, ...rest: number[]) {
+  return rest.reduce((total, item) => total + item, a + b);
+}
+sum(1);
+sum(1, 2, 3, 4);
+```
+### this 参数
+
+参数列表的第一位可以写成 `this: 某类型`。它不占调用时的实参，只约束函数被调用时的 `this`。
+
+```ts
+function label(this: { name: string }) {
+  return this.name;
+}
+const user = { name: 'Ada', label };
+user.label();
+```
+### 函数重载
+
+重载是好几条调用声明，加上一个实现。调用方按声明来检查。实现里用更宽的参数把这些声明都接住。
+
+```ts
+function len(value: string): number;
+function len(value: string[]): number;
+function len(value: string | string[]) {
+  return value.length;
+}
+```
+### void 返回和回调推断
+
+返回类型写成 `void`，表示调用方不要使用返回值。回调写成 `() => void` 时，传进去的函数可以有返回值，这个返回值会被忽略。
+
+```ts
+function run(task: () => void) {
+  task();
+}
+const nums = [1, 2, 3];
+const doubled = nums.map((item) => item * 2);
+run(() => doubled.length);
+```
 ## 中级
 
-项目里常见一张写死的表：路由、权限、事件名。你希望写错字段名会报错，同时调用处还能按真实的名字补全。`satisfies` 负责检查，`as const` 负责把具体的字符串留下来。泛型负责把「这一项自己的类型」带到函数外面。
+### 泛型
+
+泛型是先留一个类型空位。调用时由参数把这个空位填上，返回值再带出去。
+
+```ts
+function first<T>(items: readonly T[]) {
+  return items[0];
+}
+const name = first(['Ada', 'Grace']);
+```
+### 约束和默认类型参数
+
+`T extends { id: string }` 表示这个空位至少要有 `id`。`T = { id: string }` 表示调用方不写时用这个默认。
+
+```ts
+function idOf<T extends { id: string } = { id: string }>(value: T) {
+  return value.id;
+}
+idOf({ id: '1', name: 'Ada' });
+```
+### const 类型参数
+
+在类型参数前写 `const`，传入的字面量会保持窄类型。这是 **≥5.0** 的写法。
+
+```ts
+function keep<const T extends readonly string[]>(list: T) {
+  return list;
+}
+const names = keep(['home', 'blog']);
+```
+### keyof、typeof 和索引访问
+
+`typeof` 从值反推类型。`keyof` 拿出类型上的键。`T[K]` 按键取出对应的值类型。`keyof` 从 **2.1** 开始有。
+
+```ts
+const user = { id: '1', name: 'Ada' };
+type User = typeof user;
+type UserKey = keyof User;
+type UserName = User['name'];
+```
+### 映射类型和修饰符
+
+映射类型按一组键把字段重新写一遍。`readonly` 和 `?` 前面加 `-`，用来去掉这些修饰。映射类型从 **2.1** 开始有。
+
+```ts
+type Nullable<T> = { [Key in keyof T]: T[Key] | null };
+type Frozen<T> = { readonly [Key in keyof T]: T[Key] };
+type RequiredFields<T> = { [Key in keyof T]-?: T[Key] };
+```
+### key remapping
+
+映射时可以用 `as` 把键换成另一个名字。新名字是 `never` 的键会被丢掉。这是 **≥4.1** 的写法。
+
+```ts
+type Getters<T> = {
+  [Key in keyof T as `get${Capitalize<string & Key>}`]: () => T[Key];
+};
+type UserGetters = Getters<{ name: string }>;
+```
+### 工具类型
+
+标准库已经准备了一批从旧类型裁新类型的工具。业务代码先用这些名字。
+
+| 工具 | 得到什么 |
+| --- | --- |
+| `Partial<T>` | 每个字段都变成可选 |
+| `Required<T>` | 每个字段都变成必填 |
+| `Readonly<T>` | 每个字段都变成只读 |
+| `Pick<T, K>` | 只留下选出的键 |
+| `Omit<T, K>` | 去掉选出的键 |
+| `Record<K, V>` | 一组键，值都是 V |
+| `Exclude<T, U>` | 从联合里去掉能赋给 U 的成员 |
+| `Extract<T, U>` | 从联合里留下能赋给 U 的成员 |
+| `NonNullable<T>` | 去掉 `null` 和 `undefined` |
+| `ReturnType<T>` | 函数的返回类型 |
+| `Parameters<T>` | 函数参数组成的元组 |
+| `ConstructorParameters<T>` | 构造函数参数组成的元组 |
+| `InstanceType<T>` | 构造函数 `new` 出来的实例类型 |
+| `Awaited<T>` | 剥掉 Promise 之后的类型。**≥4.5** |
+
+大小写工具是 `Uppercase`、`Lowercase`、`Capitalize`、`Uncapitalize`。`Awaited<ReturnType<typeof load>>` 用来剥掉一个返回 `Promise` 的函数。
+
+### satisfies、as、非空断言和 as const
+
+`satisfies` 检查形状，同时把更具体的字面量留下来。这是 **≥4.9**。`as` 是你指定按哪个类型看。`!` 表示这里不是 `null` 或 `undefined`。`as const` 把值收成只读字面量。
 
 ```ts
 const routes = [
   { path: '/', name: 'home' },
   { path: '/blog', name: 'blog' },
 ] as const satisfies readonly { path: string; name: string }[];
-
 type RouteName = (typeof routes)[number]['name'];
+```
+### 类的字段和 implements
 
-function go(name: RouteName) {
-  return routes.find((item) => item.name === name)?.path;
+类的字段可以写类型，`implements` 表示这个类满足某个 `interface`；本仓库用 `type` 描述数据，并且 `erasableSyntaxOnly` 会拒绝构造函数参数属性。
+
+```ts
+interface Printable {
+  print(): string;
+}
+class Note implements Printable {
+  text = '';
+  print() {
+    return this.text;
+  }
 }
 ```
+### import type
 
-这是在干什么：`satisfies`（**≥4.9**）检查每一项都有 `path` 和 `name`；`as const` 让 `name` 停留在 `'home' | 'blog'`；`go` 只能接收这两个名字。
+只在类型位置出现的名字用 `import type`，同一行混写时给类型加上 `type`；这和 [编译选项](./03-compiler-and-project.md) 里的 `verbatimModuleSyntax` 是一套。
 
-`typeof routes` 是从这个值反推类型。`[number]` 取出数组里的一项。`['name']` 再取出名字那一栏。`keyof` 则是拿出一个类型上全部的键，**2.1** 起就有，映射类型也是那一版开始的。例如 `{ [Key in keyof User]: User[Key] | null }` 表示「原样保留每个字段，但都再允许 `null`」。业务表用上面的 `satisfies` 就够，映射类型可以先放着。
-
-什么时候用：取值在写代码时就定死，例如路由名、配置键。`satisfies` 比单独的 `as` 合适。`as { path: string }[]` 会把类型拓宽，写错字段名也可能被你强行按过去。
-
-什么时候别用：值来自输入框或接口，本来就是任意字符串。不要对这种值写 `as const`。函数只处理一种具体类型时，参数直接写成 `string` 或 `User`，不必做泛型。多种调用方式如果用一个联合就说得清，不要写函数重载。重载是好几个调用声明加上一个实现，实现要用更宽的类型，读的人更容易改错。
-
-从现有函数反推类型时，用标准库的工具类型，不必自己造：`Partial`、`Required`、`Pick`、`Omit`、`Record`、`ReturnType`、`Parameters`。`Awaited`（**≥4.5**）用来拿出 Promise 里面的类型。
-
-类的字段类型、`implements`、`public` 这类修饰符很早就有。本仓库描述数据时用 `type` 和 `interface`。DOM 节点这种编译器看不到的场合，才偶尔写 `as HTMLDivElement`。少用。`document.querySelector('#a')!` 里的 `!` 是在保证「这里不是空」。一旦真是空的，运行时会抛。能用 `if` 判断掉空值，就不要写 `!`。
-
+```ts
+import type { User } from './user';
+import { getUser, type User as UserAgain } from './user';
+```
 ## 高级
 
-下面两件会在读库类型、或写很通用的函数时出现。现在用不上也没关系。
+这一层的写法在读库类型、或写很通用的函数时出现。日常页面先用不上。页面上的异步函数，返回值写成 `Promise<User>` 即可。
+
+### 条件类型
+
+`T extends U ? X : Y` 按「能不能赋给 U」选一个结果。条件类型从 **2.8** 开始有。
+
+```ts
+type IsString<T> = T extends string ? true : false;
+type A = IsString<'hi'>;
+type B = IsString<number>;
+```
+### infer
+
+`infer` 在条件类型里声明一个待推断的空位，用来把类型的一部分抽出来。
 
 ```ts
 type Unpack<T> = T extends Promise<infer R> ? R : T;
+type UserPromise = Unpack<Promise<{ id: string }>>;
 ```
+### 分配条件类型
 
-这是在干什么：条件类型（**≥2.8**）判断 `T` 是不是 Promise；`infer R` 把里面的类型抽出来，否则保持 `T` 不变。
+裸的类型参数写在 `extends` 左边时，联合会拆开逐个判断，再把结果联回去。包进元组可以不拆。
 
-页面上的异步函数，返回值写成 `Promise<User>` 即可。需要从别的函数上摘类型时，先用 `Awaited<T>` 和 `ReturnType`。自己写 `infer` 之前，先看标准库里有没有同名的工具。
+```ts
+type ToArray<T> = T extends unknown ? T[] : never;
+type Together<T> = [T] extends [unknown] ? T[] : never;
+type Split = ToArray<string | number>;
+type Whole = Together<string | number>;
+```
+### 模板字面量类型
+
+模板字面量类型把字符串类型拼起来，也能按模式拆开。从 **4.1** 开始有。
 
 ```ts
 type Handler<K extends string> = `on${Capitalize<K>}`;
+type Click = Handler<'click'>;
+type SplitPath<T extends string> = T extends `/${infer Name}` ? Name : never;
+type Blog = SplitPath<'/blog'>;
 ```
+### enum 和字面量联合
 
-这是在干什么：模板字面量类型（**≥4.1**）把 `'click'` 变成 `'onClick'` 这种字符串类型。
-
-组件库的事件名里看得到。一个普通按钮的点击回调，写成函数就行。`const` 类型参数（**≥5.0**）是另一件类似的事：`function keep<const T>(value: T) { return value; }` 会把传入的字面量留窄。你把 `as const` 写在对象旁边，就能覆盖日常需要。
-
-还有一件本仓库已经定死了。`enum` 会生成一个真正的对象，留在运行时。`erasableSyntaxOnly`（**≥5.8**）不允许这种擦不掉的语法，参数属性、`namespace` 也一样。状态写成联合：
+`enum` 会生成一个运行时对象。本仓库的 `erasableSyntaxOnly`（**≥5.8**）拒绝它，`namespace` 同样会被拒绝。状态用字面量联合。
 
 ```ts
 type Status = 'on' | 'off';
+function isOn(status: Status) {
+  return status === 'on';
+}
 ```
+### .d.ts
 
-这是在干什么：用两个字符串字面量表示开关，运行时不会多出一个对象。
+`.d.ts` 只放声明，用来给没有类型的 JavaScript 补上类型。它不会变成你的业务函数。
 
-`.d.ts` 是给 JavaScript 库补类型的文件，里面的声明也不会变成你的业务逻辑。完全没有类型的包，可以用 `declare module '某个包'` 补一个模块名。React 的类型在 `@types/react`。本仓库开了 `skipLibCheck: true`，不深究依赖里那些声明文件的内部错误，检查会快一些。
+```ts
+declare function padLeft(value: string, count: number): string;
+const text = padLeft('hi', 2);
+```
+### declare module
 
+完全没有类型的包，可以用 `declare module` 补一个模块名。补过之后，`import` 这个名字才有类型。
+
+```ts
+declare module 'left-pad' {
+  export default function pad(value: string, count: number): string;
+}
+```
+### 模块增补
+
+已经有类型的模块，可以在 `declare module` 里把 `interface` 再合并一次；文件里要有 `import` 或 `export`。本仓库的全局补充见 [和本仓库](./04-this-repo.md) 的 `common.d.ts`。
+
+```ts
+export {};
+declare module './user' {
+  interface User {
+    role: string;
+  }
+}
+```
 ## 看完你应该能
 
 - 写一个参数为 `number` 的函数，并说明传入字符串会在检查期报错。
 - 写出 `string | number`，用 `typeof` 分成两支再调用方法。
-- 写一个带 `name?` 的 `interface`，并说明这个字段可以缺，读出来可能是 `undefined`。
-- 用 `as const satisfies` 写一张两行的路由表，让 `name` 停留在具体字符串上。
-- 用 `'on' | 'off'` 表示状态，不写 `enum`。
+- 写一个带 `name?` 的 `interface`，并说明这个字段可以缺。
+- 用可辨识联合区分两种事件，判断过 `type` 再读对应字段。
+- 用 `as const satisfies` 写一张路由表，让 `name` 停留在具体字符串上。
+- 用 `Partial`、`Pick`、`ReturnType`、`Awaited` 从已有类型裁出新类型。
+- 用 `'on' | 'off'` 表示状态。`enum` 在本仓库过不了 `erasableSyntaxOnly`。

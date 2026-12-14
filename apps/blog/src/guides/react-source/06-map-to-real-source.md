@@ -1,75 +1,53 @@
 # 6. Didact 对照真实源码（16.8–17）
 
-Pombo 写 Didact 的目的之一：变量名、函数名尽量和官方一致，方便你在真实调用栈里对上号。这一章把教学实现钉到 **facebook/react**，并列出原文 Epilogue 说的「React 多做了什么」。
+Pombo 写 Didact 的目的之一：变量名、函数名尽量和官方一致，方便你在真实调用栈里对上号。这一章把教学实现钉到 **facebook/react**，并写清什么时候整棵子树可以不再执行。优先级字段的算法见 [07](./07-react-18-source.md)，列表匹配见 [09](./09-diff.md)。
 
 读 tag 时：**16.8–17.x** 仍能看到 expirationTime；**18+** 同一文件里换成 Lane / `flags`。骨架没变。
 
 ## 入门
 
-Didact 像一份同名路标的小区地图。小区里的路还在，正式城区把一条路拆成了上车线和下车线，还加了限行。你带着小区地图进城，先对路名，再看哪几条限行是后来加的。
+### 向下和向上在真实循环里是两步
 
-路名对上之后，最小的一条街是这样：
+`beginWork` 返回 child，返回空则改为 `completeUnitOfWork`。
 
 ```js
-// 概念对齐，不是源码摘抄
 function performUnitOfWork(unitOfWork) {
   const next = beginWork(current, unitOfWork, renderLanes)
+  unitOfWork.memoizedProps = unitOfWork.pendingProps
   if (next === null) completeUnitOfWork(unitOfWork)
   else workInProgress = next
 }
 ```
 
-`beginWork` 负责向下：调你的组件、调和子节点。没有 child 了，`completeUnitOfWork` 里会走到 `completeWork`：创建 host 实例，把子树的标记冒泡到 `subtreeFlags`。Didact 把这两段揉进一个函数，而且在向下的阶段就 `createDom`。官方多在向上时创建，这样子节点先完成，父节点才能一次把孩子挂好。
+### 你的函数在 `renderWithHooks` 里面
 
-对着上面这几行，把名字读出声。`current` 是屏幕上那棵树上的对应节点。`unitOfWork` 是正在算的这一个。`renderLanes` 是这一趟允许处理的优先级。返回值 `next` 若还有 child，循环就把 `workInProgress` 设成它，相当于 Didact 里 `nextUnitOfWork = fiber.child`。返回空，说明这条枝走到头了，改成向上收尾。
-
-你在自己的函数组件里下断点，调用栈会比这个草图多两层：`updateFunctionComponent`，然后 `renderWithHooks`，最里面才是你的函数。草图先记住「向下 / 向上」这一分叉即可。初级的表负责把 Didact 的变量名逐个换掉。
-
-## 初级
-
-**第 1 步，先对调用栈。** 在真实应用的函数组件里打一个断点，开发构建下大致是：
+开发构建里，组件外面是调和，不是浏览器直接调用。
 
 ```js
-// workLoopSync / workLoopConcurrent   ReactFiberWorkLoop.js
-//   performUnitOfWork                 ReactFiberWorkLoop.js
-//     beginWork                       ReactFiberBeginWork.js
-//       updateFunctionComponent       ReactFiberBeginWork.js
-//         renderWithHooks             ReactFiberHooks.js
-//           YourComponent()           你的源码
+// workLoopSync / workLoopConcurrent    ReactFiberWorkLoop.js
+//   performUnitOfWork                  ReactFiberWorkLoop.js
+//     beginWork                        ReactFiberBeginWork.js
+//       updateFunctionComponent        ReactFiberBeginWork.js
+//         renderWithHooks              ReactFiberHooks.js
+//           YourComponent()
 ```
 
-你的函数出现在 `renderWithHooks` 里面。再往上是调和，浏览器不会直接调用你的组件。
+### 每一层只做一件事
 
-从上往下，每一层只做一件事：
+从工作循环到你的 return，DOM 还没改。
 
-- `workLoopSync` / `workLoopConcurrent`：这一趟要不要让出主线程。17 的默认更常是 sync。
-- `performUnitOfWork`：处理当前这一个 fiber，和 Didact 同名。
-- `beginWork`：向下。决定 mount 还是 update，然后调和子节点。
-- `updateFunctionComponent`：因为这个 fiber 的 tag 是函数组件。
-- `renderWithHooks`：选好 dispatcher，沿着 hook 链表取出上一次的 state。
-- `YourComponent`：你写的函数。它 return 的元素这一刻还不是 DOM。
+| 函数 | 做的事 |
+| --- | --- |
+| `workLoopSync` / `workLoopConcurrent` | 这一趟让不让出 |
+| `performUnitOfWork` | 处理当前这一个 fiber |
+| `beginWork` | 向下，mount 或 update，再调和孩子 |
+| `updateFunctionComponent` | tag 是函数组件时进来 |
+| `renderWithHooks` | 换 dispatcher，取出上一次的 state |
+| `YourComponent` | 返回元素，这一刻还不是 DOM |
 
-断点停在你的函数里时，页面上多半仍是上一次 commit 的样子。DOM 要等子树走完，`completeWork` 向上创建 host，再进入 commit 才会变。
+### 名字按这张表换
 
-这串栈对应的文件就在名字右边。工作循环和 `performUnitOfWork` 在 `ReactFiberWorkLoop.js`。`beginWork` 和 `updateFunctionComponent` 在 `ReactFiberBeginWork.js`。`renderWithHooks` 在 `ReactFiberHooks.js`。
-
-你不用一次打开这三个大文件。先在断点的调用栈里点进去，对上函数名即可。17 的开发构建里，这几个名字都还在；变的是优先级字段，从 expirationTime 换成后面的 Lane。
-
-**第 2 步，`beginWork` 用 current 区分首次和更新。** `beginWork(current, workInProgress, renderLanes)` 里，`current === null` 表示 mount。[卡颂](https://react.iamkasong.com/process/beginWork.html) 把更新时的短路写清楚了：旧 props 和新 props 相同、type 没变、当前 fiber 的 lanes 不在这次 `renderLanes` 里，就走 `bailoutOnAlreadyFinishedWork`，直接复用 `current.child`。否则按 `workInProgress.tag` 进入 `updateFunctionComponent` / `updateHostComponent`，最后都进 `reconcileChildren`。
-
-```js
-if (current === null) {
-  workInProgress.child = mountChildFibers(...)
-} else {
-  workInProgress.child = reconcileChildFibers(...)
-}
-```
-
-`mountChildFibers` 不打 `Placement`。`reconcileChildFibers` 才打 effect 标记。
-
-**第 3 步，`completeWork` 向上。** 函数组件多数 tag 直接返回，没有 DOM 可建。`HostComponent` 创建 `stateNode`，`appendAllChildren`，再把子树 flags 冒泡。16/17 在 `completeUnitOfWork` 里把带 `effectTag` 的节点接到 `effectList` 上，commit 从 `rootFiber.firstEffect` 走到 `lastEffect`。见 [completeWork](https://react.iamkasong.com/process/completeWork.html)。
-
-**第 4 步，把教学名字换成源码名字。** 读 16.8 及以后的文件时，按这张表找：
+读 16.8 及以后的文件时，先对上 Didact 的变量。
 
 | Didact | 真实源码（约 16.8+） |
 | --- | --- |
@@ -80,20 +58,113 @@ if (current === null) {
 | `workLoop` | `workLoopSync` / `workLoopConcurrent` |
 | `parent` | **`return`** |
 | `dom` | host 组件的 **`stateNode`** |
-| `wipRoot` | `FiberRoot.current.alternate` |
+| `wipRoot` | 正在算的 rootFiber，挂在 `FiberRoot.current.alternate` |
 | `currentRoot` | `FiberRoot.current` |
 | `alternate` | 同名 |
-| `effectTag` | **`flags`** 位掩码 |
-| `deletions` 数组 | fiber 上的 `deletions`，再冒泡 |
+| `effectTag` | **`flags`** |
+| `deletions` 数组 | fiber 上的 `deletions` |
 | `wipFiber.hooks` 数组 | **`memoizedState` 链表** |
-| `hookIndex` | 遍历 `hook.next` |
+| `hookIndex` | 顺着 `hook.next` |
 | `requestIdleCallback` | **`scheduler` 包** |
 
-**最容易记混：** `wipRoot` 不是一个全局变量的名字。源码里正在算的那棵，是 `FiberRoot.current.alternate`。`workInProgress` 这个模块级变量才对应 Didact 的 `nextUnitOfWork`，它沿着树走，走完不一定等于根。
+## 初级
+
+### `beginWork` 的三个参数是旧节点、新节点、这一趟的优先级
+
+`current === null` 表示这个 fiber 是新建的。
+
+```js
+beginWork(current, workInProgress, renderLanes)
+```
+
+### props 相同而且没有待处理更新，就准备跳过
+
+旧 props 和新 props 是同一引用、类型没变、这一趟的 `renderLanes` 也碰不到这个节点的更新时，不再调用组件函数。
+
+| 条件 | 结果 |
+| --- | --- |
+| `oldProps !== newProps` | 要更新，`didReceiveUpdate` |
+| context 变了 | 要更新 |
+| `lanes` 和 `renderLanes` 有交集 | 要更新 |
+| 上面都没有 | 走 bailout |
+
+### bailout 复用 current 上的子链表
+
+`bailoutOnAlreadyFinishedWork` 在子树也没有待处理优先级时直接返回，父组件函数不再执行，孩子也不会重新建。
+
+```js
+function bailoutOnAlreadyFinishedWork(current, workInProgress, renderLanes) {
+  if (!includesSomeLane(renderLanes, workInProgress.childLanes)) {
+    return null
+  }
+  cloneChildFibers(current, workInProgress)
+  return workInProgress.child
+}
+```
+
+### 子树还有优先级时，父函数可以不跑，孩子仍要走进去
+
+`cloneChildFibers` 把 current 的孩子复制到 workInProgress 上，返回第一个孩子，循环继续处理那些还挂着更新的子孙。
+
+| `childLanes` 与 `renderLanes` | 行为 |
+| --- | --- |
+| 没有交集 | 返回 `null`，整枝跳过 |
+| 有交集 | 克隆孩子链表，返回 `child` |
+
+### 跳过时要把没算到的优先级记下来
+
+`markSkippedUpdateLanes` 让这一趟没包含的 lane 留在根上，否则被跳过的更新会丢。
+
+```js
+// bailout 时
+markSkippedUpdateLanes(workInProgress.lanes)
+markSkippedUpdateLanes(workInProgress.childLanes)
+```
+
+### `mountChildFibers` 不打 `Placement`
+
+`current === null` 时走它，更新才走 `reconcileChildFibers`，避免首屏每个节点都标成插入。
+
+```js
+function reconcileChildren(current, workInProgress, nextChildren, renderLanes) {
+  if (current === null) {
+    workInProgress.child = mountChildFibers(workInProgress, null, nextChildren, renderLanes)
+  } else {
+    workInProgress.child = reconcileChildFibers(
+      workInProgress,
+      current.child,
+      nextChildren,
+      renderLanes,
+    )
+  }
+}
+```
+
+### `completeWork` 向上创建宿主并冒泡标记
+
+函数组件多数没有 DOM，`HostComponent` 创建 `stateNode` 并 `appendAllChildren`。
+
+```js
+// completeUnitOfWork
+//   completeWork
+//   把 flags 并进父节点的 subtreeFlags
+//   有 sibling 就把它设成下一个 workInProgress
+```
+
+### 16/17 的 commit 从 effect 链表走
+
+`completeUnitOfWork` 把带标记的节点接到 `firstEffect` / `lastEffect`，18 起改成看 `subtreeFlags`，两种都是「只处理有副作用的枝」。
+
+| 时期 | 结构 |
+| --- | --- |
+| 16/17 | `rootFiber.firstEffect` 走到 `lastEffect` |
+| **≥18** | `subtreeFlags` 为 0 则跳过 |
 
 ## 中级
 
-你在组件里打断点时，看到的现象可以逐层对上表。下面这个按钮一被点击，开发构建的栈就是第 1 步那一串。
+### 一次点击对上这串栈
+
+`setN` 之后从 `updateContainer` 进入循环，数字要等 commit 才出现在按钮上。
 
 ```jsx
 function Counter() {
@@ -102,39 +173,196 @@ function Counter() {
 }
 ```
 
-`setN` 之后，根通过 `updateContainer` 进入工作循环（18 起入口是 `root.render`，17 是 `ReactDOM.render`）。`performUnitOfWork` 走到 Counter 的 fiber，`beginWork` 发现它是函数组件，`renderWithHooks` 调用你的函数，`useState` 沿 `memoizedState` 链表取出上一轮的 `n`。返回的 `<button>` 在 `reconcileChildFibers` 里和 current 上的 button 比 type。type 没变，复用 `stateNode`，打上更新标记。子节点做完，`completeWork` 向上冒泡。commit 从带标记的节点改按钮文字。
+| 步骤 | 函数 |
+| --- | --- |
+| 入口 | `updateContainer` |
+| 走到 Counter | `performUnitOfWork` → `beginWork` |
+| 执行函数 | `renderWithHooks` |
+| 取出 `n` | 沿 `memoizedState` |
+| 比较 `<button>` | `reconcileChildFibers` |
+| 向上 | `completeWork` |
+| 改文字 | commit 里的 mutation |
 
-若父组件 props 没变、也没有待处理更新，`bailoutOnAlreadyFinishedWork` 会跳过整棵子树，直接复用 `current.child`。你给子组件套 `React.memo`，子函数没再执行，就是这条短路。`PureComponent` 也走这里。Didact 没有这层，每次都从根把函数重新跑完，所以教学实现里看不到「子组件没刷新」。
+### `React.memo` 走的就是 props 比较加 bailout
 
-调度上的让出仍看 `workLoopConcurrent`。这一章的版本基线是 16.8–17，那时默认更常走 `workLoopSync`，while 中间不询问要不要让出。你在 17 的页面上感觉点击很同步，和「已经有 Fiber」不矛盾：结构能暂停，入口仍把循环跑完。
+比较函数认为 props 相等，而且没有自己的更新时，子函数不再进入 `renderWithHooks`。
 
-再往下看 commit。16/17 在 `completeUnitOfWork` 里把带标记的节点接到 `effectList`，从 `firstEffect` 走到 `lastEffect`。按钮文字变了，是这条链表上的更新节点在 commit 里改了 `stateNode`，不是 `renderWithHooks` 里改的。
+```jsx
+const Child = React.memo(function Child({ text }) {
+  return <span>{text}</span>
+})
+```
+
+| 写在组件上的 | 源码里的落点 |
+| --- | --- |
+| `React.memo(fn)` | 类型是 memo，更新时先比较 props |
+| `React.memo(fn, compare)` | `compare` 返回 true 表示相等，可以 bailout |
+| `PureComponent` | class 上的浅比较，同样进 bailout |
+| `shouldComponentUpdate` | 返回 false 时这棵子树按 bailout 处理 |
+
+### 默认比较是浅比较
+
+`memo` 不传第二个参数时，每个 prop 用 `Object.is` 比一次，对象字面量每次都是新引用，比较会失败。
+
+| props | 浅比较 |
+| --- | --- |
+| `text="a"` 再次传入 `"a"` | 相等 |
+| `style={{ color: 'red' }}` 每次新建 | 不相等 |
+| `onClick={setN}`，`setN` 身份稳定 | 相等 |
+
+### context 变了不能 bailout
+
+`checkScheduledUpdateOrContext` 看到 `dependencies` 里的 context 版本变了，即使 props 是同一引用，也要重新执行函数。
+
+```js
+// fiber.dependencies 里记下读过的 context
+// provider 的 value 变了 → 消费者 didReceiveUpdate
+```
+
+### Hooks 在 bailout 时整条链表复用
+
+`bailoutHooks` 把 current 的 `memoizedState` 抄到 workInProgress 上，这一轮不再 `mountWorkInProgressHook`。
+
+```js
+function bailoutHooks(current, workInProgress, renderLanes) {
+  workInProgress.memoizedState = current.memoizedState
+  workInProgress.updateQueue = current.updateQueue
+}
+```
+
+### Fiber 对象也复用
+
+`createWorkInProgress` 优先拿 `current.alternate`，两套节点轮流当 current 和 WIP。
+
+| 轮次 | A 对象 | B 对象 |
+| --- | --- | --- |
+| 第一次 commit 之后 | current | alternate |
+| 下一次 render | 被读 | 被写成 workInProgress |
+| 下一次 commit | alternate | current |
+
+### 17 的默认循环多半是 sync
+
+结构从 16 就能在节点之间停下，`ReactDOM.render` 仍走 `workLoopSync`，中间不问 `shouldYield`。
+
+```js
+function workLoopSync() {
+  while (workInProgress !== null) {
+    performUnitOfWork(workInProgress)
+  }
+}
+```
+
+### 打开仓库时一次只搜一个名字
+
+路径都在 `packages/` 下面，Diff 和队列分别留给后面两章。
+
+| 顺序 | 去哪 |
+| --- | --- |
+| 1 | `react/src/jsx/ReactJSXElement.js` |
+| 2 | `react-reconciler/src/ReactFiber.js` |
+| 3 | `ReactFiberWorkLoop.js` 搜 `performUnitOfWork` |
+| 4 | `ReactFiberBeginWork.js` 搜 `updateFunctionComponent`、`bailoutOnAlreadyFinishedWork` |
+| 5 | `ReactFiberCompleteWork.js` 搜 `appendAllChildren` |
+| 6 | `ReactFiberHooks.js` 搜 `renderWithHooks` |
+| 7 | `ReactFiberCommitWork.js` 搜 `commitMutationEffects` |
+| 8 | `ReactChildFiber.js` 配合 [09](./09-diff.md) |
 
 ## 高级
 
-原文 Epilogue 里，生产环境比教学实现多做的事，现在记不住也能写页面。你写组件时按普通的 props、state、列表来即可。读性能问题或读源码时再回来看这两条。
+### `attemptEarlyBailoutIfNoScheduledUpdate` 是更新路径上的总入口
 
-第一，跳过和复用。Didact 每次从根走完整棵树，WIP 也总是新对象。官方在 props 没变、没有 pending update、context 没变时 `bailout`，子树不进 `updateFunctionComponent`。`PureComponent` 和 hooks 的 `bailoutOnAlreadyFinishedWork` 都走这里。Commit 侧，子树 `flags` / `subtreeFlags` 为 0 就整枝跳过；16 早期还有一条更显眼的 effect list，只串「要改 DOM 或要跑 effect」的 fiber。Fiber 对象本身也复用：`createWorkInProgress` 优先拿 `current.alternate` 那块内存改字段，两套节点轮流当 current 和 WIP，减少 GC。
+props 相同且这次没有排到自己身上的更新时，先尝试整棵 bailout，子树有 `childLanes` 才继续往下克隆。
 
-第二，优先级，以及 17 你能看见的表面变化。Didact 在 render 中途又来一次 `setState`，会丢掉整棵 WIP，从根再来。16 用 `expirationTime` 决定这次算不算、能不能被打断；18 换成 Lane，见 [07](./07-react-18-source.md)。高优先级可以打断低优先级的 WIP，打断后低优先级的工作会重做。17 把事件委托从 `document` 改到根容器，JSX 新运行时是 `jsx()`，对外几乎没有新特性。Lane 已在实验路径出现，稳定并发仍要等 18。合成事件、受控表单、Suspense、Error Boundary、Profiler、hydration 都挂在同一套 Fiber 上，不另起调和器。
+```js
+if (oldProps === newProps && !hasContextChanged() && !hasScheduledUpdateOrContext) {
+  return attemptEarlyBailoutIfNoScheduledUpdate(current, workInProgress, renderLanes)
+}
+```
 
-打开仓库按这个顺序，一次只搜一个名字：
+### 只有孩子要更新时，函数组件可以跳过自己的 Hooks
 
-1. `packages/react/src/jsx/ReactJSXElement.js`：元素长什么样。
-2. `packages/react-reconciler/src/ReactFiber.js`：节点字段。
-3. `ReactFiberWorkLoop.js`：搜 `performUnitOfWork`。
-4. `ReactFiberBeginWork.js`：搜 `updateFunctionComponent`。
-5. `ReactFiberCompleteWork.js`：搜 `appendAllChildren`。
-6. `ReactFiberHooks.js`：搜 `updateReducer` 或 `mountWorkInProgressHook`。
-7. `ReactFiberCommitWork.js`：搜 `commitMutationEffects`。
-8. `ReactChildFiber.js`：Diff，配合 [09](./09-diff.md)。
+当前 fiber 的 `lanes` 不在这趟 `renderLanes` 里，就 `bailoutHooks`，然后仍根据 `childLanes` 决定要不要进入孩子。
 
-然后带着「Didact 缺了优先级」去读 18 的 `ReactFiberLane.js`，以及 [10](./10-state-update.md) 的 Update 队列。现在背不下这八个文件也能写页面。你在自己的组件里打断点，能对上 `beginWork` 和 `renderWithHooks`，这篇的目标就达到了。17 还有几处表面上的变化，不影响这条主路径：事件委托从 `document` 改到根容器，JSX 运行时换成 `jsx()`，对外几乎没有新特性。Lane 已在实验路径出现，稳定并发仍要等 18。
+| 自己的 `lanes` | 子树的 `childLanes` | 结果 |
+| --- | --- | --- |
+| 不在这趟里 | 不在这趟里 | 返回 `null` |
+| 不在这趟里 | 在这趟里 | 不执行函数，克隆孩子后返回 child |
+| 在这趟里 | 任意 | 进入 `renderWithHooks` |
+
+### `SimpleMemoComponent` 把比较嵌进 beginWork
+
+函数组件外面包了 `memo` 且使用默认比较时，会走这条更短的类型，比较失败才把 `tag` 转去真正渲染。
+
+| 类型 | 行为 |
+| --- | --- |
+| 普通函数组件 | 父组件重新执行就一定会调用它，除非父级已经 bailout |
+| `memo` | 自己在 `beginWork` 里再比一次 props |
+| `PureComponent` | 在 class 更新里浅比较 `state` 和 `props` |
+
+### 开发环境的 Strict Mode 会多渲染一次
+
+多出来的那一次用来模拟「render 被丢掉再重做」，commit 仍是你看得见的那一轮，所以组件函数要能重复执行。
+
+```js
+// 开发构建：renderWithHooks 可能连续进入两次
+// 第一次的结果丢掉
+// 第二次的结果进入 completeWork
+```
+
+### Hydration 仍走同一套 begin / complete
+
+`hydrateRoot` 给已有 DOM 打上 `Hydrating`，`completeWork` 去对现成节点，对不上再退回客户端创建，宿主配置变了，Fiber 链表没变。
+
+| 模式 | `completeWork` 对宿主 |
+| --- | --- |
+| 普通客户端渲染 | `createInstance` |
+| hydration | 复用容器里已有的 DOM，能对上就不创建 |
+
+### 16 的 `expirationTime` 决定这一趟算不算
+
+节点上一个数字表示优先级，18 起同一位置换成 `lanes`。bailout 看的「这趟碰不碰得到我」从比较数字变成按位与。
+
+```js
+// 16：fiber.expirationTime 和当前渲染的 expirationTime 比较
+// 18：includesSomeLane(renderLanes, fiber.lanes)
+// 跳过的条件变了，cloneChildFibers 这条路还在
+```
+
+### 高优先级打断之后，bailout 的前提要重新看
+
+WIP 丢掉重来时，上一轮已经判过「可以跳过」的节点会再走一次 `beginWork`，props 和 lanes 以新的 current 为准。
+
+| 事件 | bailout |
+| --- | --- |
+| 低优先级渲染进行中 | 已经跳过的枝留在未完成的 WIP 上 |
+| 点击打断 | 那份 WIP 作废 |
+| 点击这次 render | 按点击的 `renderLanes` 重新判断 |
+
+### 错误边界接在同一条 work loop 上
+
+子树抛错时 `throwException` 向上找 `ErrorBoundary`，被接住的那一层改成渲染 fallback，不另起一套遍历。
+
+```js
+// beginWork / 子调用抛错
+// unwind 到最近的 class 边界或 Suspense
+// 该 fiber 再走一遍 beginWork，孩子换成 fallback
+```
+
+### Didact 每次从根把函数跑完
+
+教学实现没有 `childLanes`，也没有 `React.memo`，所以看不到「父组件更新了、子函数没执行」。
+
+| | Didact | 官方 |
+| --- | --- | --- |
+| 每次 `setState` | 从根执行遇到的函数组件 | 能 bailout 的枝跳过 |
+| Fiber 对象 | 常是新对象 | `alternate` 复用 |
+| 优先级 | 没有，来了就重做整棵 WIP | 16 用 expirationTime，18 用 Lane |
 
 ## 看完你应该能
 
-- 在脑中放下一串调用栈：工作循环、`beginWork`、你的函数组件、`renderWithHooks`。
+- 在脑中放下一串调用栈：工作循环、`beginWork`、`renderWithHooks`、你的函数组件。
 - 把 Didact 的 `parent`、`dom`、`effectTag`、`hooks` 说成 `return`、`stateNode`、`flags`、`memoizedState`。
-- 说明向下是调和，向上才创建 host 实例并冒泡标记。
-- 说出 bailout 是「props 没变就复用旧的子 fiber」，以及这和 `React.memo` 是一条路。
-- 知道 17 换了事件挂载点和 JSX 运行时，Fiber 主路径的文件还在。
+- 说明向下是调和，向上才创建 host 实例并冒泡 `subtreeFlags`。
+- 说出 bailout 是 props 没变、这一趟也没有自己的更新时复用 `current.child`，子树还有 `childLanes` 就只克隆孩子继续向下。
+- 把 `React.memo`、`PureComponent`、`shouldComponentUpdate` 对上同一次「可以不调用渲染函数」的判断。
+- 知道 17 换了事件挂载点和 JSX 运行时，Fiber 主路径的文件还在，默认循环仍常是 `workLoopSync`。

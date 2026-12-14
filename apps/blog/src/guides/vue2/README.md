@@ -4,6 +4,8 @@
 
 官方归档：[v2.vuejs.org](https://v2.vuejs.org/)（中文常在 [v2.cn.vuejs.org](https://v2.cn.vuejs.org/)）。本仓库前端是 React，这里没有 Vue 运行时，笔记只供学习和读老项目。对照可以看 [Vue 3](../vue3/README.md) 和 [React](../reactjs/README.md)。
 
+新项目不要再选 Vue 2，请直接学 [Vue 3](../vue3/README.md)。这里往后都是在读存量代码。
+
 **阅读顺序**
 
 | 顺序 | 文档 | 内容 | 版本基线 |
@@ -22,13 +24,18 @@
 
 ## 入门
 
-先读第 1、2 篇。你只要会三件事：
+### 先看版本号
 
-1. 在 `package.json` 或 `Vue.version` 里认出这是 2.6 还是 2.7。
-2. 看懂一个单文件组件：模板用 `{{ }}`，数据从 `data` 函数返回。
-3. 知道页面入口是 `new Vue(...).$mount('#app')`。
+`package.json` 里的 `"vue": "^2.6.14"` 表示这条线停在 2.6 的补丁，不会自己变成 2.7。
 
-最小的一页长这样：
+```js
+import Vue from 'vue';
+console.log(Vue.version);
+```
+
+### 页面显示的是数据
+
+模板里的 `{{ title }}` 读 `data` 返回的字段，改字段，字就换。
 
 ```vue
 <template>
@@ -43,17 +50,44 @@ export default {
 </script>
 ```
 
-挂到页面上之后，段落里是「你好」。
+### 入口把根组件挂到节点上
 
-这一层可以先不管：`v-for`、组件传参、`$set`、生命周期、Vuex。表格里的小版本号，先只分清 2.6 和 2.7。
+`new Vue` 配 `render`，再 `$mount('#app')`，空节点的位置换成根组件。
 
-新项目不要再选 Vue 2，请直接学 [Vue 3](../vue3/README.md)。这里往后都是在读存量代码。
+```js
+import Vue from 'vue';
+import App from './App.vue';
+
+new Vue({
+  render: (h) => h(App),
+}).$mount('#app');
+```
+
+### 一个文件就是一块界面
+
+`<template>` 写结构，`<script>` 里 `export default` 写选项，`<style>` 写样式。
+
+```vue
+<template>
+  <p class="tip">{{ title }}</p>
+</template>
+<script>
+export default {
+  data() {
+    return { title: '公告' };
+  },
+};
+</script>
+<style>
+.tip { color: #333; }
+</style>
+```
 
 ## 初级
 
-接着读第 3、4 篇。每天改页面，就是这几样：`data`、`computed`、`methods`、`watch`，再加上 `v-if`、`v-for`、`v-model`。
+### 点按钮改数字
 
-计数器：
+`methods` 里的函数用 `this` 改 `data`，模板上的字会跟着变。
 
 ```vue
 <template>
@@ -67,9 +101,9 @@ export default {
 </script>
 ```
 
-每点一次，按钮上的数字加 1。
+### 输入写回字段
 
-输入框：
+`v-model` 把输入框和 `data` 连起来，你打什么，`this.name` 就是什么。
 
 ```vue
 <template>
@@ -82,9 +116,9 @@ export default {
 </script>
 ```
 
-你打什么，`this.name` 就是什么。
+### 展示用的字用计算属性
 
-派生文案：
+`name` 为空时模板是「请输入」，有字时是问候，这个结果会缓存。
 
 ```js
 computed: {
@@ -94,13 +128,60 @@ computed: {
 },
 ```
 
-`name` 为空时模板显示「请输入」，有字时显示问候。
+### 列表要带稳定的 key
 
-最常见的一个错：拿 Vue 3 的入口去改 2.x 文件，写成 `createApp`。2.x 的入口是 `new Vue`。`data` 也不要写成一个对象，要写成函数。
+`:key` 用每行自己的 id，Vue 才能认出哪一行是哪一行。
+
+```vue
+<template>
+  <ul>
+    <li v-for="item in list" :key="item.id">{{ item.name }}</li>
+  </ul>
+</template>
+<script>
+export default {
+  data() {
+    return { list: [{ id: 1, name: '苹果' }] };
+  },
+};
+</script>
+```
+
+### 2.x 的入口不是 createApp
+
+仓库还是 Vue 2 时，启动写 `new Vue`，不要写成 Vue 3 的 `createApp`。
+
+```js
+import Vue from 'vue';
+import App from './App.vue';
+
+new Vue({
+  render: (h) => h(App),
+}).$mount('#app');
+```
 
 ## 中级
 
-第 5、6 篇是在拼真正的页面：父组件把数据传给子组件，列表用会触发更新的写法改。
+### 父组件把数据传给子组件
+
+子组件用 `props` 接收，父组件用 `:title` 传入，子组件里模板直接写 `title`。
+
+```vue
+<template>
+  <task-item :title="title" />
+</template>
+<script>
+import TaskItem from './TaskItem.vue';
+export default {
+  components: { TaskItem },
+  data() { return { title: '周报' }; },
+};
+</script>
+```
+
+### 子组件用事件把结果交回来
+
+子组件 `this.$emit('save', v)`，父组件的 `@save` 进到 `onSave`，标题换成新值。
 
 ```vue
 <template>
@@ -116,13 +197,35 @@ export default {
 </script>
 ```
 
-子组件收到 `title`。它 `$emit('save', v)` 时，父组件的标题换成新值。
+### 后来才有的字段要用 $set
 
-什么时候用：一块界面要复用，或一个对象要加原来没有的字段、一条列表要按下标改。什么时候别用：只改一句静态文案，不必拆组件，也不必翻 `$set`。
+`user` 创建时没有 `age`，直接赋值页面不刷新，`$set` 会补上跟踪并更新。
+
+```js
+methods: {
+  grow() {
+    this.$set(this.user, 'age', 18);
+  },
+},
+```
+
+### 按下标改数组要用 splice
+
+`push` 能刷新，`this.list[0] = item` 不能，换成 `splice` 列表才会重画。
+
+```js
+methods: {
+  replace(item) {
+    this.list.splice(0, 1, item);
+  },
+},
+```
 
 ## 高级
 
-第 7、8、9 篇是后面维护才碰到的：定时器要清、2.7 的新写法、路由和 Vuex。
+### 离开页面时拆掉定时器
+
+`mounted` 里启动的 `setInterval`，要在 `beforeDestroy` 里 `clearInterval`，否则组件没了定时器还在跑。
 
 ```js
 mounted() {
@@ -133,9 +236,45 @@ beforeDestroy() {
 },
 ```
 
-组件还在页面上时每秒走一次，离开后定时器停。
+### 同名方法会被组件自己盖住
 
-现在用不上也没关系：mixin、事件总线、`<script setup>`、把 vue-cli 换成 Vite。读到旧文件再回第 7 到第 9 篇。2.7 的 `ref` 底下仍是 getter/setter，数组下标那套坑还在，细节在第 6 篇和第 8 篇。
+`mixins` 里的 `log` 和组件自己的 `log` 撞名时，模板调用到的是组件这份，混入那份不会跑。
+
+```js
+const logger = {
+  methods: { log() { console.log('mixin'); } },
+};
+export default {
+  mixins: [logger],
+  methods: { log() { console.log('self'); } },
+};
+```
+
+### 缓存住的面板走另一套钩子
+
+`<keep-alive>` 包住的组件切走时走 `deactivated`，不会走 `destroyed`，再显示时走 `activated`。
+
+```vue
+<template>
+  <keep-alive><component :is="cur" /></keep-alive>
+</template>
+<script>
+export default {
+  data() { return { cur: 'Draft' }; },
+};
+</script>
+```
+
+### 路由和仓库仍是选项式
+
+Vue 2 配 Vue Router 3 和 Vuex 3，跳转用 `this.$router`，改共享数字用 `commit`。
+
+```js
+methods: {
+  go() { this.$router.push('/home'); },
+  add() { this.$store.commit('add'); },
+},
+```
 
 ## 看完你应该能
 
@@ -143,4 +282,5 @@ beforeDestroy() {
 - 写一个带 `v-model` 和 `v-for` 的小表单，并给列表一个稳定的 `key`。
 - 写一对父子组件，用 props 下发、用 `$emit` 回传。
 - 遇到「赋值了页面不刷新」，会换成 `$set` 或 `splice`。
+- 在 `beforeDestroy` 里清掉自己启动的定时器，认得出 `mixins` 里被盖住的同名方法。
 - 在 `package.json` 里确认版本后，决定这行语法能不能用。

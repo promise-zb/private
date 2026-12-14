@@ -2,6 +2,8 @@
 
 项目 2014 年由 Google 开源，**1.0 在 2015-07**。之后约每四个月一个 minor。API 按 **组/版本** 独立弃用，这是踩坑第一来源。
 
+对象怎么写见 [对象模型](./02-concepts.md)。这份表只回答「这个 `apiVersion` 在你的 Server 上还认不认」。
+
 ## 上游 minor（够用的节点）
 
 | 版本 | 时间 | 一句话 |
@@ -46,25 +48,50 @@ kubelet 通过 CRI 调用 containerd 或 CRI-O，再由 OCI 运行时 `runc` 拉
 
 最近 **3 个 minor** 收补丁。升级一次跳不超过 **1 个 minor**（1.34 → 1.35 → 1.36，不要 1.34 直接 1.36）。发行版（EKS/GKE/AKS/k3s）会再滞后或多打补丁，以发行版说明为准。大约每年 3 个 minor，每个 minor 补丁支持约 14 个月。
 
-表用来对 `apiVersion` 和「节点还要不要装 Docker」。下面说写前端清单时怎么用。
-
 ## 入门
 
-版本号解决的是：这份 YAML 在你的集群上还认不认。当前（2026-08）同时维护 **1.36 / 1.35 / 1.34**。1.33 已在 **2026-06-28** 结束支持。
+版本号解决的是：这份 YAML 在你的集群上还认不认。
 
-先看 Server，而不是你电脑上 kubectl 客户端的版本：
+### 看 Server 的版本行
+
+客户端版本只说明你电脑上的 kubectl。集群能力看 Server。
 
 ```bash
 kubectl version
 ```
 
-Server 是 1.36.4 这类补丁号时，写 `apps/v1` 和 `networking.k8s.io/v1`。镜像仍由 Docker 打，节点用 containerd 跑。
+Server 是 1.36.4 这类补丁号时，写 `apps/v1` 和 `networking.k8s.io/v1`。当前（2026-08）同时维护 **1.36 / 1.35 / 1.34**。1.33 已在 **2026-06-28** 结束支持。
+
+### 1.0 就已经有 Service
+
+**1.0（2015-07）** 的承诺里有复制控制器和 Service。Deployment 是后来才稳定的。
+
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+```
+
+Service 的组一直是 `v1`。Deployment 则要写 `apps/v1`，那是 **≥1.9** 的事。
+
+### 镜像仍然用 Docker 打
+
+**1.24（2022-05）** 去掉的是 dockershim。OCI 镜像的格式没变。
+
+```bash
+docker build --build-arg APP=main -t private-main:dev .
+```
+
+节点用 containerd 跑这份镜像。构建留在装了 Engine 的机器上，细节见 [Docker](../docker/)。k3s 的 tag 把上游补丁写在前面，读法见 [k3s 时间线](../k3s/01-version-timeline.md)。
 
 ## 初级
 
-写一份前端 Deployment 时，对照弃用表选组名。每天会碰到的是下面三种。
+写一份前端 Deployment 时，对照弃用表选组名。
 
-无状态页面用 2018 年就稳定的组：
+### 无状态页面用 apps/v1
+
+Deployment、ReplicaSet、DaemonSet、StatefulSet 都在这个稳定组里。
 
 ```yaml
 apiVersion: apps/v1
@@ -73,9 +100,11 @@ metadata:
   name: web
 ```
 
-这是 **≥1.9** 的写法。`extensions/v1beta1` 在 **1.16（2019）** 去掉了。
+`extensions/v1beta1` 在 **1.16（2019）** 去掉了。把旧博客里的头两行换成上面这两行，再核对 `spec`。
 
-对外 HTTP 用：
+### 对外 HTTP 用 networking.k8s.io/v1
+
+Ingress 的稳定组从 **≥1.19** 开始，**1.22（2021）** 起不再 serve `v1beta1`。
 
 ```yaml
 apiVersion: networking.k8s.io/v1
@@ -84,29 +113,58 @@ metadata:
   name: web
 ```
 
-**≥1.19** 才有这个稳定组，**1.22（2021）** 起不再 serve `v1beta1`。
+旧字段 `serviceName` 现在写成 `service.name`，`pathType` 必填。片段见 [工作负载与流量](./03-workloads-and-network.md)。
 
-确认集群还提供哪些组：
+### 集群还提供哪些组可以列出来
+
+`api-versions` 打印的是这个 Server 正在 serve 的组，不是你电脑上记住的教程。
 
 ```bash
 kubectl api-versions
 ```
 
-列表里有 `apps/v1` 才能 `apply` 上面的 Deployment。
+列表里有 `apps/v1` 才能 `apply` Deployment。没有 `networking.k8s.io/v1` 时，先升级集群或换一份 Ingress 写法，改镜像没有用。
 
-看节点用的是不是容器运行时、而不是 Docker Engine：
+### 节点运行时看 wide 输出
+
+CONTAINER-RUNTIME 写的是 kubelet 正在用的 CRI，不是你笔记本上的 Docker Desktop。
 
 ```bash
 kubectl get nodes -o wide
 ```
 
-CONTAINER-RUNTIME 一列常见 `containerd`。**1.24（2022-05）** 之后这是预期情况。
+常见值是 `containerd`。**1.24** 之后这是预期情况。k3s 自带 containerd，不必为了跑前端再装 Docker Engine。
 
-最常见的一个错：报错 `no matches for kind` 时去改镜像 tag。要改的是 `apiVersion` 那一行。
+### 报错先改 apiVersion
+
+`no matches for kind "Deployment"` 表示这个 Server 不认识你写的组。
+
+```text
+no matches for kind "Deployment" in version "extensions/v1beta1"
+```
+
+把版本改成 `apps/v1`。镜像标签、`PORT`、副本数都还没轮到。
+
+### CronJob 和 HPA 也换过组
+
+定时任务现在写 `batch/v1`（**1.25** 去掉 beta）。水平扩容写 `autoscaling/v2`（**1.26** 去掉 `v2beta2`）。
+
+```yaml
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: rebuild-hint
+```
+
+静态页面用 Deployment 就够。上面只标了组名，完整的 `jobTemplate` 要按 `kubectl explain cronjob.spec` 补，不要拿半份去 apply。
 
 ## 中级
 
 要交付能跑的服务，YAML 停在「现在写」那一列，升级路径一次只走一个 minor。
+
+### 一份能对上 1.34 到 1.36 的 Deployment
+
+selector 和模板标签用同一套，镜像用不可变 tag。
 
 ```yaml
 apiVersion: apps/v1
@@ -126,24 +184,105 @@ spec:
           image: registry.example.com/private-main:abc1234
 ```
 
-什么时候用：集群 Server 在 1.34 到 1.36，前端镜像已经推上仓库。什么时候别用：手头只有 2019 年的示例，里面是 `extensions/v1beta1` 或 Ingress `v1beta1`。先改组名再 `apply`。从 1.34 升到 1.36 要经过 1.35，不要跳。
+集群 Server 在 1.34 到 1.36、镜像已经在仓库里时，用这一份。手头只有 `extensions/v1beta1` 的示例时，先改组名再 `apply`。
+
+### 升级从 1.34 到 1.35 再到 1.36
+
+一次只跨一个 minor。控制面和节点的 kubelet 跟着同一条路径走。
+
+```text
+1.34 → 1.35 → 1.36
+```
+
+1.34 直接到 1.36 会跳过中间的 API 迁移。发行版按钮若一次只提供下一个 minor，按那个按钮走。1.33 已于 **2026-06-28** EOL，新集群用 1.34、1.35 或 1.36。
+
+### Pod 安全换了实现
+
+**1.25** 去掉 PodSecurityPolicy。替代品是 Pod Security Admission，用命名空间上的标签选择受限级别。
+
+```yaml
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: web
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+```
+
+静态 nginx 用默认用户时，先用 `baseline` 看它能不能起来。这是准入策略，不是镜像里的 `USER` 指令，两边要一起看。原生 sidecar 在 **1.33（2025-04）** GA，静态页一个 nginx 容器就够。
+
+### 解释字段以集群为准
+
+`kubectl explain` 读的是当前集群的 OpenAPI，比记住某一年的博客可靠。
+
+```bash
+kubectl explain deployment.spec.template.spec.containers
+```
+
+输出里的版本跟你的 Server 走。字段名和本文表冲突时，以 explain 为准，再回来对弃用表看它是不是旧组。
 
 ## 高级
 
-定时任务、自动扩容、sidecar 是后面才用的 API。静态页面现在用不上也没关系。
+定时任务、自动扩容、准入和运行时胶水，是版本表后半段在教的事。静态页面的日常清单用不到每一行，但读到旧 YAML 时要能对上号。
 
-定时任务用 **1.25** 之后只剩的稳定组（`batch/v1` 自 **≥1.21** 稳定）：
+### PDB 用 policy/v1
+
+PodDisruptionBudget 限制自愿中断时能同时拿走几份副本。**1.25** 起只剩 `policy/v1`。
 
 ```yaml
-apiVersion: batch/v1
-kind: CronJob
+apiVersion: policy/v1
+kind: PodDisruptionBudget
 metadata:
-  name: rebuild-hint
+  name: web
 spec:
-  schedule: "0 4 * * *"
+  minAvailable: 1
+  selector:
+    matchLabels: { app: web }
 ```
 
-上面只标了组名和日程，没有 `jobTemplate`，不要直接 apply。水平扩容写 `autoscaling/v2`（**1.26** 去掉 `v2beta2`）。原生 sidecar 在 **1.28–1.29** 推进，**1.33（2025-04）** GA。前端 nginx 一个容器就够，不必配 sidecar。PodSecurityPolicy 已在 **1.25** 去掉，替代品是 Pod Security Admission。
+一份副本配 `minAvailable: 1` 时，自愿驱逐会等。静态页有两份以上再加这份预算更有意义。
+
+### HPA 用 autoscaling/v2
+
+水平扩容按 CPU 或其他指标改 Deployment 的副本数。**1.26** 去掉 `v2beta2`。
+
+```yaml
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web
+  minReplicas: 1
+  maxReplicas: 3
+```
+
+还要有 metrics-server，指标才读得到。前端流量很平时，固定 `replicas` 更直接。
+
+### dockershim 的替代是 CRI
+
+**1.20** 弃用、**1.24** 删除之后，kubelet 只认 CRI。containerd 和 CRI-O 都是 CRI 实现。
+
+```text
+kubelet → containerd → runc → 容器进程
+```
+
+继续用 Docker Engine 当运行时时，中间要有 cri-dockerd。k3s 默认不走这条，它自带 containerd。Ingress 仍写 `networking.k8s.io/v1`；Gateway API 是另一套 CRD，1.0 GA 在 **2023-10**。同一条 minor 上的补丁（例如 1.36.4）不改变组名。
+
+### 对照 k3s 的 tag 而不是只看上游
+
+k3s 把上游补丁写进 tag。选 minor 时让它落在 1.34、1.35 或 1.36。
+
+```text
+v1.36.3+k3s1
+v1.35.7+k3s1
+v1.34.10+k3s1
+```
+
+`v1.33.13+k3s2` 对应的上游已经 EOL。新集群不用这一条。嵌入的 Traefik 大版本还可能改 Ingress 注解，那是 k3s 发行说明里的事。
 
 ## 看完你应该能
 
@@ -152,3 +291,4 @@ spec:
 - 遇到 `no matches for kind` 时改 API 组，而不是改镜像
 - 说明 **1.24** 去掉的是 dockershim，Docker 打的镜像仍然能跑
 - 升级时从 1.34 到 1.35 再到 1.36，一次一个 minor
+- 认出 CronJob、PDB、HPA 现在各自的组名
