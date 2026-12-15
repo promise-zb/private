@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import Modal from './Modal'
+import { Button, Modal, Space, Typography } from 'antd'
 import metroData from '../src/metro-data.js'
 import {
   cadastralLegend,
@@ -46,21 +46,19 @@ export default function SzMapPage() {
   return (
     <main className="sz-map">
       <div className="title-row">
-        <h1>深圳规划地图</h1>
-        <div className="title-actions">
-          <button type="button" onClick={() => setLayered((current) => !current)}>
+        <Typography.Title level={4}>深圳规划地图</Typography.Title>
+        <Space>
+          <Button onClick={() => setLayered((current) => !current)}>
             {layered ? '线划地图' : '高德对照'}
-          </button>
-          <button type="button" onClick={() => window.location.assign(sources.cadastral)}>
-            官方地图
-          </button>
-        </div>
+          </Button>
+          <Button onClick={() => window.location.assign(sources.cadastral)}>官方地图</Button>
+        </Space>
       </div>
-      <p className="lead">
+      <Typography.Paragraph type="secondary">
         {layered
           ? `下面一层是高德地图。比例尺到 1:${cadastralScale} 及更细时，才在上面盖半透明的地籍宗地。`
           : '底图是深圳市行政区，上面是地籍图的宗地。绿色是登记发证，黄色是备案。放大后标出道路和地铁站。'}
-      </p>
+      </Typography.Paragraph>
       <div className="layout">
         <aside className="board legend">
           <section className="cadastral-legend">
@@ -104,25 +102,26 @@ export default function SzMapPage() {
           )}
         </div>
       </div>
-      {notice ? (
-        <Modal
-          title={queryNotice.title}
-          width={560}
-          contentText={
-            <div className="notice-pop">
-              <p>{queryNotice.lead}</p>
-              <ul>
-                {queryNotice.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            </div>
-          }
-          cancelFn={() => setNotice(false)}
-          successFn={() => setNotice(false)}
-          confirmText="知道了"
-        />
-      ) : null}
+      <Modal
+        open={notice}
+        title={queryNotice.title}
+        width={560}
+        onCancel={() => setNotice(false)}
+        footer={
+          <Button type="primary" onClick={() => setNotice(false)}>
+            知道了
+          </Button>
+        }
+      >
+        <div className="notice-pop">
+          <p>{queryNotice.lead}</p>
+          <ul>
+            {queryNotice.items.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
+      </Modal>
     </main>
   )
 }

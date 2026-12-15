@@ -1,11 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
-import Modal from './Modal'
+import { useEffect, useState } from 'react'
+import { Alert, Button, Modal, Typography, Upload } from 'antd'
 import { areaStatus, calcAreas, formatResult, type AreaResult } from '../src/index'
 import { recognize } from './ocr'
 import './page.css'
 
 export default function FloorAreaPage() {
-  const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState('')
   const [result, setResult] = useState<AreaResult | null>(null)
@@ -39,38 +38,40 @@ export default function FloorAreaPage() {
 
   return (
     <main className="floor-area">
-      <h1>图纸面积计算</h1>
-      <p>选择图纸后自动识别。只计算标了长度或面积的区域。</p>
-      <button type="button" onClick={() => inputRef.current?.click()} disabled={loading}>
-        {loading ? '识别中…' : '选择图纸'}
-      </button>
-      <input
-        ref={inputRef}
-        type="file"
+      <Typography.Title level={4}>图纸面积计算</Typography.Title>
+      <Typography.Paragraph type="secondary">选择图纸后自动识别。只计算标了长度或面积的区域。</Typography.Paragraph>
+      <Upload
         accept="image/*"
-        hidden
-        onChange={(event) => {
-          const next = event.target.files?.[0]
-          if (next) void onFile(next)
-          event.target.value = ''
+        showUploadList={false}
+        disabled={loading}
+        beforeUpload={(next) => {
+          void onFile(next)
+          return false
         }}
-      />
-      {error ? <p className="floor-error">{error}</p> : null}
+      >
+        <Button type="primary" disabled={loading}>
+          {loading ? '识别中…' : '选择图纸'}
+        </Button>
+      </Upload>
+      {error ? <Alert type="error" showIcon message={error} style={{ marginTop: 16 }} /> : null}
       {preview || result ? (
         <section className="floor-layout">
           {preview ? <img src={preview} alt="图纸预览" /> : <span />}
           {result ? <pre className="report">{formatResult(result)}</pre> : null}
         </section>
       ) : null}
-      {notice && result ? (
-        <Modal
-          title="计算结果"
-          contentText={result.message}
-          cancelFn={() => setNotice(false)}
-          successFn={() => setNotice(false)}
-          confirmText="知道了"
-        />
-      ) : null}
+      <Modal
+        open={notice && !!result}
+        title="计算结果"
+        onCancel={() => setNotice(false)}
+        footer={
+          <Button type="primary" onClick={() => setNotice(false)}>
+            知道了
+          </Button>
+        }
+      >
+        {result?.message}
+      </Modal>
     </main>
   )
 }

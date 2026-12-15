@@ -50,7 +50,7 @@ export default defineConfig((config) => {
     },
     resolve: {
       // 工具包的 peer 会被手机端 React 19.3 满足，网页构建固定用站点这份。
-      dedupe: ['react', 'react-dom'],
+      dedupe: ['react', 'react-dom', 'antd', '@ant-design/icons'],
       alias: {
         '@': path.resolve(__dirname, 'src'),
         '@style-config': path.resolve(__dirname, '../../packages/style-config/scss'),

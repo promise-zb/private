@@ -1,5 +1,12 @@
 import { useState } from 'react'
+import { Button, Input, Select, Space, Tag, Typography } from 'antd'
 import { netMessage, netSideOf, readCidr } from '../src/index'
+
+const netColor = {
+  internal: 'green',
+  external: 'blue',
+  mixed: 'default',
+} as const
 
 interface CidrFieldProps {
   label: string
@@ -39,41 +46,33 @@ export default function CidrField({
   }
 
   return (
-    <div className="cidr-entry">
-      <span className="cidr-label">{label}</span>
-      <input
-        className="cidr-input"
+    <Space wrap align="center" style={{ marginBottom: 16 }}>
+      <Typography.Text type="secondary">{label}</Typography.Text>
+      <Input
         aria-label={label}
         placeholder="例如 10.0.0.0/8"
         value={text}
+        status={hint ? 'error' : undefined}
+        style={{ width: 320 }}
         onChange={(event) => {
           setText(event.target.value)
           setHint('')
         }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') commit()
-        }}
+        onPressEnter={commit}
       />
-      <button type="button" className="cidr-confirm" disabled={!cidr} onClick={commit}>
+      <Button type="primary" disabled={!cidr} onClick={commit}>
         {action}
-      </button>
-      {side ? <strong className={`cidr-net ${side}`}>{netMessage[side]}</strong> : null}
-      <select
-        className="cidr-history"
+      </Button>
+      {side ? <Tag color={netColor[side]}>{netMessage[side]}</Tag> : null}
+      <Select
         aria-label="选择已测网段"
-        value=""
-        onChange={(event) => {
-          if (event.target.value) pickCidr(event.target.value)
-        }}
-      >
-        <option value="">选择已测网段</option>
-        {history.map((item) => (
-          <option key={item} value={item}>
-            {item}
-          </option>
-        ))}
-      </select>
-      {hint ? <p className="cidr-hint">{hint}</p> : null}
-    </div>
+        placeholder="选择已测网段"
+        value={null}
+        style={{ width: 220 }}
+        options={history.map((item) => ({ value: item, label: item }))}
+        onChange={pickCidr}
+      />
+      {hint ? <Typography.Text type="danger">{hint}</Typography.Text> : null}
+    </Space>
   )
 }

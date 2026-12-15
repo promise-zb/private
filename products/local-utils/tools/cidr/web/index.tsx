@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Button, Space, Tag, Typography } from 'antd'
 import {
   compareCovers,
   coverMessage,
@@ -7,9 +8,24 @@ import {
   netMessage,
   netSideOf,
   saveHistory,
+  type CoverStatus,
 } from '../src/index'
 import CidrField from './CidrField'
 import './page.css'
+
+const coverColor: Record<CoverStatus, string> = {
+  same: 'blue',
+  covers: 'blue',
+  covered: 'cyan',
+  overlap: 'default',
+  apart: 'default',
+}
+
+const netColor = {
+  internal: 'green',
+  external: 'blue',
+  mixed: 'default',
+} as const
 
 function readHistory(): string[] {
   try {
@@ -33,11 +49,10 @@ export default function CidrPage() {
 
   return (
     <main className="cidr">
-      <h1>CIDR 是否覆盖的对比</h1>
-      <p>
-        先确定基准网段，再加入要对比的网段。只接受网段，例如
-        10.0.0.0/8。测过的网段会留在这台浏览器里。
-      </p>
+      <Typography.Title level={4}>CIDR 是否覆盖的对比</Typography.Title>
+      <Typography.Paragraph type="secondary">
+        先确定基准网段，再加入要对比的网段。只接受网段，例如 10.0.0.0/8。测过的网段会留在这台浏览器里。
+      </Typography.Paragraph>
       <CidrField
         label="基准"
         action="确定"
@@ -60,24 +75,24 @@ export default function CidrPage() {
         />
       ) : null}
       {rows.length > 0 ? (
-        <ul className="cidr-rows">
+        <Space direction="vertical" size={8} style={{ display: 'flex' }}>
           {rows.map((row) => {
             const side = netSideOf(row.cidr)
             return (
-              <li key={row.cidr}>
-                <span>{row.cidr}</span>
-                {side ? <strong className={`cidr-net ${side}`}>{netMessage[side]}</strong> : null}
-                <strong className={row.status}>{coverMessage[row.status]}</strong>
-                <button
-                  type="button"
+              <Space key={row.cidr} className="cidr-row">
+                <Typography.Text code>{row.cidr}</Typography.Text>
+                {side ? <Tag color={netColor[side]}>{netMessage[side]}</Tag> : null}
+                <Tag color={coverColor[row.status]}>{coverMessage[row.status]}</Tag>
+                <Button
+                  type="text"
                   onClick={() => setOthers((list) => list.filter((item) => item !== row.cidr))}
                 >
                   移除
-                </button>
-              </li>
+                </Button>
+              </Space>
             )
           })}
-        </ul>
+        </Space>
       ) : null}
     </main>
   )

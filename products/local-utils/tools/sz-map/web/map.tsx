@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
-import Modal from './Modal'
+import { SettingOutlined } from '@ant-design/icons'
+import { Button, Modal, Slider } from 'antd'
 import metroData from '../src/metro-data.js'
 import parcels from '../src/parcels.js'
 import placeData from '../src/place-data.js'
@@ -831,17 +832,6 @@ function drawCommunityNames(
   }
 }
 
-function GearIcon() {
-  return (
-    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
-      <path
-        fill="currentColor"
-        d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.4 8.8a.5.5 0 0 0 .1.6L4.5 11a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"
-      />
-    </svg>
-  )
-}
-
 function zoomView(current: ViewBox, px: number, py: number, factor: number) {
   const focusX = current.x + px * current.w
   const focusY = current.y + py * current.h
@@ -1141,18 +1131,15 @@ export default function CadastralMap({ district, onDistrict }: CadastralMapProps
           }}
         />
         <div className="zoom">
-          <button
-            type="button"
+          <Button
             aria-label="设置"
+            icon={<SettingOutlined />}
             onClick={() => {
               setDraft(sensitivity)
               setSettingsOpen(true)
             }}
-          >
-            <GearIcon />
-          </button>
-          <button
-            type="button"
+          />
+          <Button
             onClick={() => {
               const factor = zoomButtonFactor(sensitivityRef.current)
               viewRef.current = zoomView(viewRef.current, 0.5, 0.5, 1 / factor)
@@ -1161,9 +1148,8 @@ export default function CadastralMap({ district, onDistrict }: CadastralMapProps
             }}
           >
             +
-          </button>
-          <button
-            type="button"
+          </Button>
+          <Button
             onClick={() => {
               const factor = zoomButtonFactor(sensitivityRef.current)
               viewRef.current = zoomView(viewRef.current, 0.5, 0.5, factor)
@@ -1172,32 +1158,29 @@ export default function CadastralMap({ district, onDistrict }: CadastralMapProps
             }}
           >
             −
-          </button>
+          </Button>
         </div>
       </div>
-      {settingsOpen ? (
-        <Modal
-          title="设置"
-          width={360}
-          contentText={
-            <label className="zoom-setting">
-              缩放灵敏度
-              <input
-                type="range"
-                min={zoomSensitivityMin}
-                max={zoomSensitivityMax}
-                value={draft}
-                onChange={(event) => setDraft(Number(event.target.value))}
-              />
-            </label>
-          }
-          cancelFn={() => setSettingsOpen(false)}
-          successFn={() => {
-            setSensitivity(draft)
-            setSettingsOpen(false)
-          }}
-        />
-      ) : null}
+      <Modal
+        open={settingsOpen}
+        title="设置"
+        width={360}
+        onCancel={() => setSettingsOpen(false)}
+        onOk={() => {
+          setSensitivity(draft)
+          setSettingsOpen(false)
+        }}
+      >
+        <div className="zoom-setting">
+          缩放灵敏度
+          <Slider
+            min={zoomSensitivityMin}
+            max={zoomSensitivityMax}
+            value={draft}
+            onChange={setDraft}
+          />
+        </div>
+      </Modal>
       <p className="note">
         {ready
           ? `${parcels.length} 宗地。滚轮或加号放大后显示道路、地铁站和宗地号，拖动可以平移。`

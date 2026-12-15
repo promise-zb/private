@@ -25,8 +25,8 @@ description: >-
 - 安卓安装包只打 arm64，体积相关设置留在 `products/local-utils/app.json`。说明见 [docs/apk.md](../../../products/local-utils/docs/apk.md)。
 - 代码保持直接。不要过度封装，不要为了一处调用抽 hook、context、工厂。
 - 不要使用 TypeScript `enum`。状态、文案用单个字段的常量映射，例如 `areaStatus`、`areaMessage`、`roomName`。
-- 组件默认导出函数。props 用一个 interface，默认值写在解构里。调用处保持短，由父组件决定是否渲染。参照 `products/local-utils/tools/floor-area/web/Modal.tsx`。
-- 站点页面能用 Ant Design 就用 Ant Design。工具页里已有的画布、地图、签名板保持现有写法。
+- 组件默认导出函数。props 用一个 interface，默认值写在解构里。调用处保持短，由父组件决定是否渲染。
+- 网页端控件遵循 [web-antd](../web-antd/SKILL.md)。画布、地图、签名板这些 antd 没有的交互保持现有写法。手机端不用 antd。
 
 ## 改完
 

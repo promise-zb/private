@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Alert, App, Button, Card, Slider, Space, Tag, Typography, Upload } from 'antd'
 import type { PDFDocumentProxy } from 'pdfjs-dist'
 import {
   bytesToArrayBuffer,
@@ -11,8 +12,16 @@ import {
 import './polyfills'
 import { loadPdf, renderPdfPage } from './pdf'
 import { savePdf } from './save'
-import SignaturePad, { type SignaturePadHandle } from './SignaturePad'
+import SignModal from './SignModal'
+import { deleteSignature, loadSignatures, saveSignature } from './signatureStore'
 import './page.css'
+
+type SavedSign = { id: string; png: Uint8Array; url: string }
+type Editor = { id: string | null; png: Uint8Array | null }
+
+function previewUrl(png: Uint8Array) {
+  return URL.createObjectURL(new Blob([bytesToArrayBuffer(png)], { type: 'image/png' }))
+}
 
 type PlacedSignature = {
   id: string
@@ -23,6 +32,7 @@ type PlacedSignature = {
 }
 
 const accept = '.pdf,application/pdf'
+const signLimit = 10
 const defaultPlacement: SignaturePlacement = { x: 0.58, y: 0.78, width: 0.16 }
 const sizeMin = 4
 const sizeMax = 55
@@ -32,15 +42,14 @@ function revokeStamps(list: PlacedSignature[]) {
 }
 
 export default function SignPage() {
-  const padRef = useRef<SignaturePadHandle>(null)
   const pdfCanvasRef = useRef<HTMLCanvasElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
   const pdfRef = useRef<PDFDocumentProxy | null>(null)
   const dragOffset = useRef<{ x: number; y: number } | null>(null)
   const draggingId = useRef<string | null>(null)
-  const lastSigBytes = useRef<Uint8Array | null>(null)
   const stampsRef = useRef<PlacedSignature[]>([])
+  const savedRef = useRef<SavedSign[]>([])
 
   const [file, setFile] = useState<File | null>(null)
   const [opened, setOpened] = useState(false)
@@ -52,21 +61,35 @@ export default function SignPage() {
   const [stamps, setStamps] = useState<PlacedSignature[]>([])
   const [activeId, setActiveId] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [toast, setToast] = useState<string>()
   const [docError, setDocError] = useState<string>()
+  const [saved, setSaved] = useState<SavedSign[]>([])
+  const [activeSignId, setActiveSignId] = useState<string | null>(null)
+  const [editor, setEditor] = useState<Editor | null>(null)
 
   stampsRef.current = stamps
+  savedRef.current = saved
 
+  const { message } = App.useApp()
   const showToast = (text: string) => {
-    setToast(text)
-    window.setTimeout(() => setToast(undefined), 2800)
+    void message.info(text)
   }
 
   useEffect(() => {
+    let alive = true
+    void loadSignatures()
+      .then((rows) => {
+        if (!alive) return
+        setSaved(rows.map((row) => ({ ...row, url: previewUrl(row.png) })))
+      })
+      .catch(() => {
+        if (alive) showToast('读不到已保存的签名')
+      })
     return () => {
+      alive = false
       pdfRef.current?.cleanup()
       pdfRef.current = null
       revokeStamps(stampsRef.current)
+      savedRef.current.forEach((item) => URL.revokeObjectURL(item.url))
     }
   }, [])
 
@@ -108,7 +131,6 @@ export default function SignPage() {
     setPage(1)
     setPageCount(1)
     replaceStamps([])
-    lastSigBytes.current = null
     const data = await next.arrayBuffer()
     const bytes = new Uint8Array(data)
     setBuffer(data)
@@ -136,47 +158,70 @@ export default function SignPage() {
   }
 
   function applySignature() {
-    const pad = padRef.current
-    if (!pad) return
-
-    const fromPad = !pad.isEmpty()
-    const reuse = lastSigBytes.current
-    if (!fromPad && !reuse) {
-      showToast('请先在签名板里手写签名')
+    const chosen = saved.find((item) => item.id === activeSignId)
+    if (!chosen) {
+      showToast('请先写好签名')
       return
     }
     if (!file || !pdfRef.current) {
       showToast('请先选择 PDF')
       return
     }
+    const bytes = chosen.png
+    const blob = new Blob([bytesToArrayBuffer(bytes)], { type: 'image/png' })
+    const url = URL.createObjectURL(blob)
+    const id = crypto.randomUUID()
+    setStamps((prev) => {
+      const offset = prev.filter((stamp) => stamp.page === page).length
+      const placement: SignaturePlacement = {
+        ...defaultPlacement,
+        y: Math.max(0.06, defaultPlacement.y - offset * 0.1),
+      }
+      return [...prev, { id, page, url, bytes, placement }]
+    })
+    setActiveId(id)
+    requestAnimationFrame(() => {
+      pageRef.current
+        ?.querySelector('.sig.is-active')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    })
+    showToast(`已盖到第 ${page} 页，可拖动。翻页后再点一次可继续盖`)
+  }
 
-    const finish = (bytes: Uint8Array) => {
-      lastSigBytes.current = bytes
-      const blob = new Blob([bytesToArrayBuffer(bytes)], { type: 'image/png' })
-      const url = URL.createObjectURL(blob)
-      const id = crypto.randomUUID()
-      setStamps((prev) => {
-        const offset = prev.filter((stamp) => stamp.page === page).length
-        const placement: SignaturePlacement = {
-          ...defaultPlacement,
-          y: Math.max(0.06, defaultPlacement.y - offset * 0.1),
-        }
-        return [...prev, { id, page, url, bytes, placement }]
-      })
-      setActiveId(id)
-      requestAnimationFrame(() => {
-        pageRef.current
-          ?.querySelector('.sig.is-active')
-          ?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-      })
-      showToast(`已盖到第 ${page} 页，可拖动。翻页后再点一次可继续盖`)
-    }
-
-    if (fromPad) {
-      void pad.toPngBytes().then(finish)
+  function openNewSignature() {
+    if (saved.length >= signLimit) {
+      showToast('最多保存 10 个签名，请先删掉不用的')
       return
     }
-    if (reuse) finish(reuse)
+    setEditor({ id: null, png: null })
+  }
+
+  async function persistSignature(id: string | null, png: Uint8Array) {
+    if (!id && saved.length >= signLimit) {
+      showToast('最多保存 10 个签名，请先删掉不用的')
+      return
+    }
+    const nextId = id ?? crypto.randomUUID()
+    await saveSignature(nextId, png)
+    const url = previewUrl(png)
+    setSaved((prev) => {
+      const old = prev.find((item) => item.id === nextId)
+      if (old) URL.revokeObjectURL(old.url)
+      const row = { id: nextId, png, url }
+      return old ? prev.map((item) => (item.id === nextId ? row : item)) : [...prev, row]
+    })
+    setActiveSignId(nextId)
+    setEditor(null)
+  }
+
+  async function removeSaved(id: string) {
+    await deleteSignature(id)
+    setSaved((prev) => {
+      const old = prev.find((item) => item.id === id)
+      if (old) URL.revokeObjectURL(old.url)
+      return prev.filter((item) => item.id !== id)
+    })
+    setActiveSignId((prev) => (prev === id ? null : prev))
   }
 
   function scrollStageIfNeeded(clientY: number) {
@@ -273,113 +318,119 @@ export default function SignPage() {
 
   return (
     <main className="sign">
-      <h1>签名助手</h1>
-      <p className="lead">给 PDF 手写签名，文件只在本机，不上传。</p>
+      <Typography.Title level={4}>签名助手</Typography.Title>
+      <Typography.Paragraph type="secondary">给 PDF 手写签名，文件只在本机，不上传。</Typography.Paragraph>
 
-      <section className="card">
-        <h2>1. 选择 PDF</h2>
-        <div className="row">
-          <label className="btn btn--primary file-btn">
-            打开 PDF
-            <input
-              type="file"
-              accept={accept}
-              onChange={(event) => {
-                const next = event.target.files?.[0]
-                event.target.value = ''
-                if (next) void onPickFile(next)
-              }}
-            />
-          </label>
-          <button
-            type="button"
-            className="btn"
-            disabled={!ready || exporting || stamps.length === 0}
-            onClick={() => void exportPdf()}
+      <Card title="1. 选择 PDF">
+        <Space wrap>
+          <Upload
+            accept={accept}
+            showUploadList={false}
+            beforeUpload={(next) => {
+              void onPickFile(next)
+              return false
+            }}
           >
+            <Button type="primary">打开 PDF</Button>
+          </Upload>
+          <Button disabled={!ready || exporting || stamps.length === 0} onClick={() => void exportPdf()}>
             {exporting ? '导出中…' : '导出 PDF'}
-          </button>
-        </div>
+          </Button>
+        </Space>
         {file ? (
-          <p className="muted">
+          <Typography.Paragraph type="secondary">
             {file.name}
             {ready ? ` · ${pageCount} 页` : ''}
             {stamps.length > 0 ? ` · 已盖 ${stamps.length} 处` : ''}
-          </p>
+          </Typography.Paragraph>
         ) : null}
-        {docError ? <p className="warn">{docError}</p> : null}
-      </section>
+        {docError ? <Alert type="warning" showIcon message={docError} /> : null}
+      </Card>
 
-      <section className="card">
-        <h2>2. 手写签名</h2>
-        <div className="pad-wrap">
-          <SignaturePad ref={padRef} className="pad" />
-        </div>
-        <div className="row">
-          <button type="button" className="btn" onClick={() => padRef.current?.clear()}>
-            清空
-          </button>
-          <button type="button" className="btn btn--primary" onClick={applySignature}>
+      <Card title="2. 手写签名">
+        <Space wrap>
+          <Button onClick={openNewSignature}>写签名</Button>
+          <Button type="primary" onClick={applySignature}>
             盖到当前页
-          </button>
-        </div>
-        <p className="muted hint">同一份手写可反复盖。要换写法就先清空再写，再盖到目标位置。</p>
-      </section>
+          </Button>
+        </Space>
+        {saved.length > 0 ? (
+          <Space wrap className="sign-tags">
+            {saved.map((item) => (
+              <Tag
+                key={item.id}
+                className={`sign-tag${item.id === activeSignId ? ' is-active' : ''}`}
+                closable
+                onClose={(event) => {
+                  event.preventDefault()
+                  void removeSaved(item.id)
+                }}
+              >
+                <button
+                  type="button"
+                  className="sign-tag__open"
+                  onClick={() => {
+                    setActiveSignId(item.id)
+                    setEditor({ id: item.id, png: item.png })
+                  }}
+                >
+                  <img src={item.url} alt="已存签名" />
+                </button>
+              </Tag>
+            ))}
+          </Space>
+        ) : null}
+        <Typography.Paragraph type="secondary" className="hint">
+          最多保存 10 个。点标签可以改，点 × 会从这台浏览器删掉。盖到当前页使用当前选中的签名。
+        </Typography.Paragraph>
+      </Card>
 
-      <section className="card">
-        <h2>3. 预览并拖动签名</h2>
+      <Card title="3. 预览并拖动签名">
         {ready && pageCount > 1 ? (
-          <div className="row pager">
-            <button
-              type="button"
-              className="btn"
-              disabled={page <= 1}
-              onClick={() => setPage((current) => Math.max(1, current - 1))}
-            >
+          <Space wrap className="pager">
+            <Button disabled={page <= 1} onClick={() => setPage((current) => Math.max(1, current - 1))}>
               上一页
-            </button>
+            </Button>
             <span>
               {page} / {pageCount}
               {visibleStamps.length > 0 ? ` · 本页 ${visibleStamps.length} 处` : ''}
             </span>
-            <button
-              type="button"
-              className="btn"
+            <Button
               disabled={page >= pageCount}
               onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
             >
               下一页
-            </button>
-          </div>
+            </Button>
+          </Space>
         ) : null}
         {stamps.length > 0 ? (
-          <div className="row stamp-chips">
+          <Space wrap className="stamp-chips">
             {stamps.map((stamp, index) => (
-              <button
+              <Tag
                 key={stamp.id}
-                type="button"
-                className={`chip${stamp.id === activeId ? ' is-active' : ''}`}
+                color={stamp.id === activeId ? 'blue' : undefined}
+                style={{ cursor: 'pointer' }}
                 onClick={() => {
                   setActiveId(stamp.id)
                   setPage(stamp.page)
                 }}
               >
                 第{stamp.page}页 · {index + 1}
-              </button>
+              </Tag>
             ))}
-          </div>
+          </Space>
         ) : null}
-        <label className="size">
-          签名大小
-          <input
-            type="range"
+        <Space className="size">
+          <span>签名大小</span>
+          <Slider
+            style={{ width: 280, margin: 0 }}
             min={sizeMin}
             max={sizeMax}
             disabled={!active}
             value={Math.round((active?.placement.width ?? defaultPlacement.width) * 100)}
-            onChange={(event) => resizeActive(Number(event.target.value) / 100)}
+            onChange={(value) => resizeActive(value / 100)}
           />
-        </label>
+        </Space>
         <div ref={stageRef} className={`stage${loadingDoc ? ' is-loading' : ''}`}>
           <div
             ref={pageRef}
@@ -439,9 +490,19 @@ export default function SignPage() {
           </div>
           {!file ? <div className="placeholder">选择 PDF 后在这里预览</div> : null}
         </div>
-      </section>
+      </Card>
 
-      {toast ? <div className="toast">{toast}</div> : null}
+      {editor ? (
+        <SignModal
+          png={editor.png}
+          onClose={() => setEditor(null)}
+          onSave={(png) =>
+            void persistSignature(editor.id, png).catch((err: unknown) => {
+              showToast(err instanceof Error ? err.message : '保存签名失败')
+            })
+          }
+        />
+      ) : null}
     </main>
   )
 }

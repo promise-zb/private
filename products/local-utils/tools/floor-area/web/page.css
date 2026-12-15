@@ -6,33 +6,6 @@
   padding: 16px 20px 32px;
 }
 
-.floor-area h1 {
-  margin: 0 0 8px;
-  font-size: 22px;
-}
-
-.floor-area p {
-  margin: 0 0 16px;
-  color: #666;
-}
-
-.floor-area button {
-  display: inline-flex;
-  align-items: center;
-  height: 36px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 6px;
-  background: #1677ff;
-  color: #fff;
-  cursor: pointer;
-}
-
-.floor-area button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
-
 .floor-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
@@ -59,10 +32,6 @@
   padding: 16px;
   white-space: pre-wrap;
   line-height: 1.8;
-}
-
-.floor-error {
-  color: #cf1322;
 }
 
 @media (max-width: 800px) {

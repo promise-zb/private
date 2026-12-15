@@ -11,6 +11,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@ant-design/icons": "^6.1.0",
+    "antd": "^6.3.0",
     "leaflet": "^1.9.4"
   },
   "devDependencies": {

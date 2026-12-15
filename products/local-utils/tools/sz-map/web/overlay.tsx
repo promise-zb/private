@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Checkbox, Slider } from 'antd'
 import {
   DomUtil,
   control,
@@ -441,32 +442,16 @@ export default function OverlayMap() {
       <div className="overlay-map">
         <div ref={rootRef} className="gaode-map" />
         <div className="layer-panel">
-          <label>
-            <input
-              type="checkbox"
-              checked={gaodeOn}
-              onChange={(event) => setGaodeOn(event.target.checked)}
-            />
+          <Checkbox checked={gaodeOn} onChange={(event) => setGaodeOn(event.target.checked)}>
             高德底图
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={parcelsOn}
-              onChange={(event) => setParcelsOn(event.target.checked)}
-            />
+          </Checkbox>
+          <Checkbox checked={parcelsOn} onChange={(event) => setParcelsOn(event.target.checked)}>
             地籍宗地
-          </label>
-          <label>
+          </Checkbox>
+          <div>
             宗地透明度
-            <input
-              type="range"
-              min={30}
-              max={95}
-              value={alpha}
-              onChange={(event) => setAlpha(Number(event.target.value))}
-            />
-          </label>
+            <Slider min={30} max={95} value={alpha} onChange={setAlpha} />
+          </div>
         </div>
       </div>
       <p className="note">

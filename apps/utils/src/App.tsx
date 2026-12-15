@@ -1,4 +1,5 @@
 import { AntdLocaleProvider, I18nProvider } from '@packages/i18n';
+import { App as AntdApp } from 'antd';
 import { RouterProvider } from 'react-router-dom';
 import { routers } from './router';
 
@@ -15,7 +16,9 @@ function App() {
   return (
     <I18nProvider namespaces={['utils']}>
       <AntdLocaleProvider theme={utilsTheme}>
-        <RouterProvider router={routers} />
+        <AntdApp>
+          <RouterProvider router={routers} />
+        </AntdApp>
       </AntdLocaleProvider>
     </I18nProvider>
   );

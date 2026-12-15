@@ -1,59 +1,94 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 
 export type SignaturePadHandle = {
+  resize: () => void
   clear: () => void
   isEmpty: () => boolean
+  loadPng: (bytes: Uint8Array) => Promise<void>
   toPngBytes: () => Promise<Uint8Array>
 }
 
 type Props = {
   className?: string
+  tall?: boolean
 }
 
 const SignaturePad = forwardRef<SignaturePadHandle, Props>(function SignaturePad(
-  { className },
+  { className, tall = false },
   ref,
 ) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const emptyRef = useRef(true)
   const drawingRef = useRef(false)
+  const tallRef = useRef(tall)
+  tallRef.current = tall
+
+  const resize = () => {
+    const canvas = canvasRef.current
+    if (!canvas || !emptyRef.current) return
+    const parent = canvas.parentElement
+    const width = parent?.clientWidth ?? 320
+    const height = tallRef.current ? Math.max(420, Math.round(width * 0.52)) : Math.max(140, Math.round(width * 0.38))
+    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    canvas.width = Math.floor(width * dpr)
+    canvas.height = Math.floor(height * dpr)
+    canvas.style.width = `${width}px`
+    canvas.style.height = `${height}px`
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    ctx.lineWidth = tallRef.current ? 3.2 : 2.4
+    ctx.strokeStyle = '#111827'
+  }
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const resize = () => {
-      if (!emptyRef.current) return
-      const parent = canvas.parentElement
-      const width = parent?.clientWidth ?? 320
-      const height = Math.max(140, Math.round(width * 0.38))
-      const dpr = Math.min(window.devicePixelRatio || 1, 2)
-      canvas.width = Math.floor(width * dpr)
-      canvas.height = Math.floor(height * dpr)
-      canvas.style.width = `${width}px`
-      canvas.style.height = `${height}px`
-      const ctx = canvas.getContext('2d')
-      if (!ctx) return
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-      ctx.lineWidth = 2.4
-      ctx.strokeStyle = '#111827'
-    }
     resize()
     window.addEventListener('resize', resize)
     return () => window.removeEventListener('resize', resize)
   }, [])
 
   useImperativeHandle(ref, () => ({
+    resize,
     clear() {
       const canvas = canvasRef.current
       const ctx = canvas?.getContext('2d')
       if (!canvas || !ctx) return
+      ctx.setTransform(1, 0, 0, 1, 0, 0)
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       emptyRef.current = true
+      resize()
     },
     isEmpty() {
       return emptyRef.current
+    },
+    loadPng(bytes) {
+      const canvas = canvasRef.current
+      const ctx = canvas?.getContext('2d')
+      if (!canvas || !ctx) return Promise.reject(new Error('签名板未就绪'))
+      const url = URL.createObjectURL(new Blob([bytes.slice()], { type: 'image/png' }))
+      return new Promise<void>((resolve, reject) => {
+        const image = new Image()
+        image.onload = () => {
+          URL.revokeObjectURL(url)
+          const dpr = Math.min(window.devicePixelRatio || 1, 2)
+          const cssW = canvas.clientWidth || canvas.width / dpr
+          const cssH = canvas.clientHeight || canvas.height / dpr
+          const scale = Math.min(cssW / image.width, cssH / image.height)
+          const width = image.width * scale
+          const height = image.height * scale
+          ctx.clearRect(0, 0, cssW, cssH)
+          ctx.drawImage(image, (cssW - width) / 2, (cssH - height) / 2, width, height)
+          emptyRef.current = false
+          resolve()
+        }
+        image.onerror = () => {
+          URL.revokeObjectURL(url)
+          reject(new Error('无法回显签名'))
+        }
+        image.src = url
+      })
     },
     toPngBytes() {
       const canvas = canvasRef.current
