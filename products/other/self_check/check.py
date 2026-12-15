@@ -1310,7 +1310,7 @@ def render_markdown(sysinfo: dict[str, Any], findings: list[Finding]) -> str:
                 lines.append(f"- {s}")
         lines.append("")
     lines.append("---")
-    lines.append(f"由 other/self_check v{VERSION} 生成。")
+    lines.append(f"由 products/other/self_check v{VERSION} 生成。")
     lines.append("")
     return "\n".join(lines)
 

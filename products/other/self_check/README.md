@@ -7,7 +7,7 @@ macOS 桌面应用：点一下开始检查这台电脑为什么卡，看问题�
 需要：macOS 12+、Python 3.9+、Xcode Command Line Tools（有 `swiftc`）。
 
 ```bash
-cd other/self_check
+cd products/other/self_check
 chmod +x install.sh
 ./install.sh
 ```
@@ -23,13 +23,13 @@ chmod +x install.sh
 开发时只开界面、不装 .app：
 
 ```bash
-python3 other/self_check/app/server.py --open
+python3 products/other/self_check/app/server.py --open
 ```
 
 ## 命令行
 
 ```bash
-cd other/self_check
+cd products/other/self_check
 ./run.sh
 python3 check.py --quick
 python3 check.py --json

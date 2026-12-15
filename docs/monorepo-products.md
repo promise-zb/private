@@ -33,6 +33,8 @@
     ├── local-utils/               # 本机小工具。网页在 apps/utils，Expo 就在这个目录
     │   ├── App.tsx                # 手机入口
     │   └── tools/                 # cidr、floor-area、sign、sz-map（各含 web/ 与 app/ 页面）
+    ├── other/                     # 本机杂项，不进站点构建
+    │   └── self_check/            # macOS 电脑自检
     └── office-engine/             # Rust 桌面引擎，Cargo workspace
         ├── crates/
         │   ├── word/
@@ -128,6 +130,8 @@ products/<name>/
 `local-utils` 的工具、手机端和文档在 `products/local-utils/`。网页不再单独做一个 `web/` 壳，四个工具挂在 `apps/utils` 的 `/utils/floor-area`、`/utils/sign`、`/utils/cidr`、`/utils/sz-map`。原来的股票持仓成本和 OpenAPI 说明还在这个子应用里。
 
 公众号的命令行和工作台在 `products/wechat-account-article/`。阅读页是 `apps/poetry`，站点菜单「诗词赏析」，路径 `/poetry`，跟站点一起发到 Workers。撰写文稿的技能在 `.cursor/skills/` 下的 `songci300-article`、`songsi300-article`、`yuanci100-article`、`yuanshi100-article`、`yuanqu300-article`。
+
+本机电脑自检在 `products/other/self_check/`。它不进 pnpm workspace，也不参与站点构建。
 
 ## 还没做的
 
