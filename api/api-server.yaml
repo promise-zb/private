@@ -333,6 +333,38 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /recordAppView:
+    post:
+      tags:
+        - Visit
+      summary: 记下该 IP 查看过的应用（不增加访问次数）
+      description: 只更新已经有访问记录的 IP。应用名如 main、skill、blog。旧记录没有这一项时保持为空。
+      operationId: recordAppView
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAppViewRequest'
+      responses:
+        '200':
+          description: 已写入，或该 IP 还没有访问记录所以跳过
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecordAppViewResult'
+        '400':
+          description: 应用名不正确
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 数据库错误
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
   /admin/login:
     post:
       tags:
@@ -370,7 +402,7 @@ paths:
       tags:
         - Admin
       summary: 访客列表（需登录）
-      description: 请求头 Authorization 为 Bearer 令牌。返回全站总次数，以及每个 IP 的城市、访问时间和次数。
+      description: 请求头 Authorization 为 Bearer 令牌。返回全站总次数，以及每个 IP 的城市、查看过的应用、访问时间和次数。
       operationId: adminVisitors
       parameters:
         - name: Authorization
@@ -647,6 +679,22 @@ components:
       required:
         - token
         - expiresAt
+    RecordAppViewRequest:
+      type: object
+      properties:
+        app:
+          type: string
+          description: 应用名，例如 main、skill、blog。首页记为 main。
+      required:
+        - app
+    RecordAppViewResult:
+      type: object
+      properties:
+        recorded:
+          type: boolean
+          description: 该 IP 已有访问记录并写上了这个应用时为 true
+      required:
+        - recorded
     RefreshVisitorCityRequest:
       type: object
       properties:
@@ -667,6 +715,12 @@ components:
         hit_count:
           type: integer
           description: 该 IP 的访问次数
+        apps:
+          type: array
+          nullable: true
+          items:
+            type: string
+          description: 该 IP 查看过的应用，按首次看到的顺序。旧记录没有这一项时为空。
         first_seen_at:
           type: string
           format: date-time

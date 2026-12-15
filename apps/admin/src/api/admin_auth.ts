@@ -30,6 +30,7 @@ export type VisitorRow = {
   ip: string;
   city: string | null;
   hit_count: number;
+  apps: string[] | null;
   first_seen_at: string | null;
   last_seen_at: string | null;
 };
@@ -52,7 +53,10 @@ export async function fetchVisitors(token: string): Promise<VisitorList> {
   if (!response.ok || !body) {
     throw new Error(body?.message || '访客列表加载失败');
   }
-  return body;
+  return {
+    ...body,
+    visitors: body.visitors.map((row) => ({ ...row, apps: row.apps ?? null })),
+  };
 }
 
 export async function refreshVisitorCity(token: string, ip: string): Promise<VisitorRow> {
@@ -72,5 +76,5 @@ export async function refreshVisitorCity(token: string, ip: string): Promise<Vis
   if (!response.ok || !body?.ip) {
     throw new Error(body?.message || '城市更新失败');
   }
-  return body;
+  return { ...body, apps: body.apps ?? null };
 }

@@ -277,6 +277,17 @@ export const API_OPERATIONS: ApiOperationDemo[] = [
 // data: { total: number }`,
   },
   {
+    tag: 'Visit',
+    operationId: 'recordAppView',
+    method: 'POST',
+    path: '/recordAppView',
+    summary: '记下该 IP 查看过的应用（不增加访问次数）',
+    callSnippet: `const { data } = await apiServer.recordAppView({
+  body: { app: 'skill' },
+});
+// data: { recorded: boolean }`,
+  },
+  {
     tag: 'Admin',
     operationId: 'adminLogin',
     method: 'POST',
@@ -294,6 +305,6 @@ export const API_OPERATIONS: ApiOperationDemo[] = [
     path: '/admin/visitors',
     summary: '访客列表（需 Bearer 令牌）',
     callSnippet: `const { data } = await apiServer.adminVisitors();
-// data: { total, ip_count, visitors: [{ ip, city, hit_count, first_seen_at, last_seen_at }] }`,
+// data: { total, ip_count, visitors: [{ ip, city, apps, hit_count, first_seen_at, last_seen_at }] }`,
   },
 ];

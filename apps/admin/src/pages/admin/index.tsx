@@ -1,6 +1,6 @@
 import { fetchVisitors, readAdminToken, refreshVisitorCity, type VisitorRow } from '@/api/admin_auth';
 import { getAntdLocale, useLocale } from '@packages/i18n';
-import { Button, Card, Statistic, Table, Typography } from 'antd';
+import { Button, Card, Space, Statistic, Table, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useEffect, useState } from 'react';
 import './index.scss';
@@ -99,6 +99,19 @@ function Admin() {
       dataIndex: 'hit_count',
       width: 140,
       align: 'right',
+    },
+    {
+      title: '查看的应用',
+      dataIndex: 'apps',
+      width: 240,
+      render: (apps: string[] | null) =>
+        apps && apps.length > 0 ? (
+          <Space size={4} wrap>
+            {apps.map((app) => (
+              <Tag key={app}>{app}</Tag>
+            ))}
+          </Space>
+        ) : null,
     },
     {
       title: '操作',

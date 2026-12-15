@@ -1,6 +1,9 @@
-import { getVisitTotal, recordVisit, VISIT_TOTAL_BASELINE } from './visit_server';
+import { microAppsDev } from '@/utils/micro_apps_dev';
+import { getVisitTotal, recordAppView, recordVisit, VISIT_TOTAL_BASELINE } from './visit_server';
 
 const SESSION_KEY = 'site-visit-recorded';
+const APP_NAMES = new Set<string>(microAppsDev.map((item) => item.name));
+const notedApps = new Set<string>();
 
 let snapshot = VISIT_TOTAL_BASELINE;
 const listeners = new Set<(total: number) => void>();
@@ -23,6 +26,26 @@ function publish(total: number) {
 function isLocalDevHost(): boolean {
   const host = window.location.hostname;
   return host === 'localhost' || host === '127.0.0.1' || host === '::1';
+}
+
+function appName(segment: string): string | null {
+  if (!segment || segment === 'home') return 'main';
+  return APP_NAMES.has(segment) ? segment : null;
+}
+
+/** 线上访问切到某个应用时记一笔。本机不记。同一个应用这一页里只发一次。 */
+export function noteViewedApp(segment: string): void {
+  const app = appName(segment);
+  if (!app || isLocalDevHost() || notedApps.has(app)) return;
+  notedApps.add(app);
+  void recordSiteVisit()
+    .then(() => recordAppView(app))
+    .then((recorded) => {
+      if (!recorded) notedApps.delete(app);
+    })
+    .catch(() => {
+      notedApps.delete(app);
+    });
 }
 
 async function loadTotal() {

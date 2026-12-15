@@ -1,7 +1,7 @@
 /**
- * 访问统计：`visit_total`（全站总数，初始 987）与 `visit_ip`（每个 IP 的次数、城市、时间）。
+ * 访问统计：`visit_total`（全站总数，初始 987）与 `visit_ip`（每个 IP 的次数、城市、看过的应用、时间）。
  * 无 `DATABASE_URL` 时使用内存数据。建表脚本见 `sql/console/create-visit-tables.sql`。
- * 旧表没有 `city` 列时仍按原语句计数，列表里的城市为空。
+ * 旧表没有 `city` 或 `apps` 列时仍按原语句计数，缺的字段为空。
  */
 import { getSql, quoteTable, type SqlClient } from "../core/db.ts";
 import { getVisitIpTableName, getVisitTotalTableName } from "../core/env.ts";
@@ -13,6 +13,7 @@ export type VisitorRow = {
   ip: string;
   city: string | null;
   hit_count: number;
+  apps: string[] | null;
   first_seen_at: string | null;
   last_seen_at: string | null;
 };
@@ -26,6 +27,7 @@ export type VisitorList = {
 type MemoryVisit = {
   hitCount: number;
   city: string | null;
+  apps: string[] | null;
   firstSeenAt: string;
   lastSeenAt: string;
 };
@@ -33,6 +35,15 @@ type MemoryVisit = {
 const memoryIps = new Map<string, MemoryVisit>();
 let memoryTotal = VISIT_TOTAL_BASELINE;
 let cityColumnReady = false;
+let appsColumnReady = false;
+
+const APP_NAME = /^[a-z][a-z0-9]{0,31}$/;
+
+/** 首页记为 main。只接受小写应用名，避免把任意路径写进表。 */
+export function viewAppName(input: string): string | null {
+  const name = input.trim() === "home" ? "main" : input.trim();
+  return APP_NAME.test(name) ? name : null;
+}
 
 function iso(value: unknown): string | null {
   if (value == null) return null;
@@ -54,6 +65,32 @@ async function visitIpHasCity(sql: SqlClient): Promise<boolean> {
   return cityColumnReady;
 }
 
+async function visitIpHasApps(sql: SqlClient): Promise<boolean> {
+  if (appsColumnReady) return true;
+  const rows = await sql`
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = ${getVisitIpTableName()}
+      AND column_name = 'apps'
+    LIMIT 1
+  `;
+  appsColumnReady = rows.length > 0;
+  return appsColumnReady;
+}
+
+function visitorColumns(withCity: boolean, withApps: boolean): string {
+  return ["ip", withCity ? "city" : "", "hit_count", withApps ? "apps" : "", "first_seen_at", "last_seen_at"]
+    .filter(Boolean)
+    .join(", ");
+}
+
+function readApps(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const apps = value.filter((item): item is string => typeof item === "string" && item.length > 0);
+  return apps.length > 0 ? apps : null;
+}
+
 export async function getVisitTotal(): Promise<number> {
   const sql = getSql();
   if (!sql) return memoryTotal;
@@ -73,11 +110,12 @@ export async function recordVisit(ip: string): Promise<number> {
     const now = new Date().toISOString();
     const prev = memoryIps.get(ip);
     if (!prev) {
-      memoryIps.set(ip, { hitCount: 1, city, firstSeenAt: now, lastSeenAt: now });
+      memoryIps.set(ip, { hitCount: 1, city, apps: null, firstSeenAt: now, lastSeenAt: now });
     } else {
       memoryIps.set(ip, {
         hitCount: prev.hitCount + 1,
         city: city ?? prev.city,
+        apps: prev.apps,
         firstSeenAt: prev.firstSeenAt,
         lastSeenAt: now,
       });
@@ -124,6 +162,33 @@ export async function recordVisit(ip: string): Promise<number> {
   });
 }
 
+/** 给已有访问记录补上查看过的应用，不改次数和时间。没有这条 IP 或还没加列时返回 false。 */
+export async function noteViewedApp(ip: string, app: string): Promise<boolean> {
+  const name = viewAppName(app);
+  if (!name || !ip || ip === "unknown") return false;
+  const sql = getSql();
+  if (!sql) {
+    const prev = memoryIps.get(ip);
+    if (!prev) return false;
+    const apps = prev.apps ?? [];
+    if (!apps.includes(name)) memoryIps.set(ip, { ...prev, apps: [...apps, name] });
+    return true;
+  }
+  if (!(await visitIpHasApps(sql))) return false;
+  const rel = quoteTable(getVisitIpTableName());
+  const rows = await sql`
+    UPDATE ${sql.unsafe(rel)}
+    SET apps = CASE
+      WHEN apps IS NULL THEN ${[name]}::text[]
+      WHEN ${name} = ANY(apps) THEN apps
+      ELSE apps || ${[name]}::text[]
+    END
+    WHERE ip = ${ip}
+    RETURNING ip
+  `;
+  return rows.length > 0;
+}
+
 export async function listVisitors(): Promise<VisitorList> {
   const sql = getSql();
   if (!sql) {
@@ -132,6 +197,7 @@ export async function listVisitors(): Promise<VisitorList> {
         ip,
         city: row.city,
         hit_count: row.hitCount,
+        apps: row.apps,
         first_seen_at: row.firstSeenAt,
         last_seen_at: row.lastSeenAt,
       }))
@@ -142,51 +208,40 @@ export async function listVisitors(): Promise<VisitorList> {
   const total = await getVisitTotal();
   const rel = quoteTable(getVisitIpTableName());
   const withCity = await visitIpHasCity(sql);
+  const withApps = await visitIpHasApps(sql);
   const countRows = await sql`SELECT COUNT(*)::bigint AS c FROM ${sql.unsafe(rel)}`;
   const ipCount = Number((countRows[0] as { c?: unknown } | undefined)?.c ?? 0);
-  const rows = withCity
-    ? await sql`
-      SELECT ip, city, hit_count, first_seen_at, last_seen_at
-      FROM ${sql.unsafe(rel)}
-      ORDER BY last_seen_at DESC
-      LIMIT 500
-    `
-    : await sql`
-      SELECT ip, hit_count, first_seen_at, last_seen_at
-      FROM ${sql.unsafe(rel)}
-      ORDER BY last_seen_at DESC
-      LIMIT 500
-    `;
+  const columns = visitorColumns(withCity, withApps);
+  const rows = await sql`
+    SELECT ${sql.unsafe(columns)}
+    FROM ${sql.unsafe(rel)}
+    ORDER BY last_seen_at DESC
+    LIMIT 500
+  `;
 
-  const visitors = rows.map((row) => {
-    const r = row as {
-      ip?: unknown;
-      city?: unknown;
-      hit_count?: unknown;
-      first_seen_at?: unknown;
-      last_seen_at?: unknown;
-    };
-    return {
-      ip: String(r.ip ?? ""),
-      city: r.city == null || r.city === "" ? null : String(r.city),
-      hit_count: Number(r.hit_count ?? 0),
-      first_seen_at: iso(r.first_seen_at),
-      last_seen_at: iso(r.last_seen_at),
-    };
-  });
+  const visitors = rows.map((row) => toVisitorRowFrom(row as VisitorSqlRow));
   return { total, ip_count: Number.isFinite(ipCount) ? ipCount : visitors.length, visitors };
 }
 
-function toVisitorRow(ip: string, row: {
+type VisitorSqlRow = {
+  ip?: unknown;
   city?: unknown;
   hit_count?: unknown;
+  apps?: unknown;
   first_seen_at?: unknown;
   last_seen_at?: unknown;
-}): VisitorRow {
+};
+
+function toVisitorRowFrom(row: VisitorSqlRow): VisitorRow {
+  return toVisitorRow(String(row.ip ?? ""), row);
+}
+
+function toVisitorRow(ip: string, row: Omit<VisitorSqlRow, "ip">): VisitorRow {
   return {
     ip,
     city: row.city == null || row.city === "" ? null : String(row.city),
     hit_count: Number(row.hit_count ?? 0),
+    apps: readApps(row.apps),
     first_seen_at: iso(row.first_seen_at),
     last_seen_at: iso(row.last_seen_at),
   };
@@ -205,6 +260,7 @@ export async function refreshVisitorCity(ip: string): Promise<VisitorRow> {
       ip,
       city,
       hit_count: prev.hitCount,
+      apps: prev.apps,
       first_seen_at: prev.firstSeenAt,
       last_seen_at: prev.lastSeenAt,
     };
@@ -214,19 +270,14 @@ export async function refreshVisitorCity(ip: string): Promise<VisitorRow> {
   if (!(await visitIpHasCity(sql))) throw new Error("no_column");
   const city = await lookupCity(ip, 8000);
   if (!city) throw new Error("lookup_failed");
+  const columns = visitorColumns(true, await visitIpHasApps(sql));
   const rows = await sql`
     UPDATE ${sql.unsafe(rel)}
     SET city = ${city}
     WHERE ip = ${ip}
-    RETURNING ip, city, hit_count, first_seen_at, last_seen_at
+    RETURNING ${sql.unsafe(columns)}
   `;
-  const row = rows[0] as {
-    ip?: unknown;
-    city?: unknown;
-    hit_count?: unknown;
-    first_seen_at?: unknown;
-    last_seen_at?: unknown;
-  } | undefined;
+  const row = rows[0] as VisitorSqlRow | undefined;
   if (!row) throw new Error("not_found");
   return toVisitorRow(String(row.ip ?? ip), row);
 }

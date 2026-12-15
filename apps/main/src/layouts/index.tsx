@@ -1,4 +1,4 @@
-import { recordSiteVisit } from '@/api/record_site_visit';
+import { noteViewedApp, recordSiteVisit } from '@/api/record_site_visit';
 import { clearAdminToken, readAdminToken } from '@/auth/admin_token';
 import { microAppBlogSurfaceKeys, microAppMenuEntries, microAppMenuPaths } from '@/generated/micro-app-shell.generated';
 import { useAppTheme, type AppThemeMode } from '@/theme/use_app_theme';
@@ -49,6 +49,7 @@ function Layouts() {
   /** 从 URL 第一段同步当前选中的菜单，并让顶栏跟着这条路由换底色 */
   useEffect(() => {
     const seg = location.pathname.split('/')[1] || 'home';
+    noteViewedApp(seg);
     const known = menuItems.some((item) => item.key === seg);
     setCurrentMenu(known ? seg : 'home');
     const root = document.documentElement;

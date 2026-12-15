@@ -66,8 +66,8 @@ export const BACKEND_API_ROWS = [
   },
   {
     module: 'Visit',
-    routes: 'GET /getVisitTotal · POST /recordVisit',
-    table: 'visit_total（VISIT_TOTAL_TABLE）、visit_ip（VISIT_IP_TABLE，含 city）',
+    routes: 'GET /getVisitTotal · POST /recordVisit · POST /recordAppView',
+    table: 'visit_total（VISIT_TOTAL_TABLE）、visit_ip（VISIT_IP_TABLE，含 city、apps）',
   },
   {
     module: 'Admin',

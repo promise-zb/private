@@ -25,3 +25,9 @@ export async function recordVisit(): Promise<number> {
   const response = await visitApi.recordVisit();
   return readTotal(response.data);
 }
+
+/** POST /recordAppView — 只给已有访问记录补上查看过的应用，不增加次数。 */
+export async function recordAppView(app: string): Promise<boolean> {
+  const response = await visitApi.recordAppView({ body: { app } });
+  return response.data?.recorded === true;
+}
