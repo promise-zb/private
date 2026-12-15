@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { tools, type ToolId, type RootStack } from './tools'
+import { tools, type ToolId, type RootStack } from '../tools'
 
 interface ToolIconProps {
   id: ToolId
