@@ -14,8 +14,6 @@ const stockServerApi = OpenApiApiServer({
 
 export type ServerStockRecord = StockRecord;
 
-export type { StockListPage };
-
 /** GET /getStockList 分页列表 */
 export async function getStockList(params?: {
   page?: number;
@@ -36,15 +34,6 @@ export async function getStockList(params?: {
       page: params?.page ?? 1,
       pageSize: params?.pageSize ?? 10,
     };
-  }
-  return response.data;
-}
-
-/** GET /getStock?id= */
-export async function getStock(id: number): Promise<ServerStockRecord> {
-  const response = await stockServerApi.getStock({ query: { id } });
-  if (response.data == null) {
-    throw new Error('getStock: empty response');
   }
   return response.data;
 }

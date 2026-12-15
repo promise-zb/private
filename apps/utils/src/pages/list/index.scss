@@ -3,11 +3,7 @@
 
 .utils-page {
   @include m.sub-app-page;
-  padding: 24px 0 48px;
-
-  @include m.respond-down($bp-sm) {
-    padding: 16px 0 32px;
-  }
+  padding: 16px 0 32px;
 }
 
 .utils-page__inner {

@@ -52,7 +52,7 @@ export function calcAreas(boxes: TextBox[]): AreaResult {
   return fail(areaStatus.noRegion)
 }
 
-export function formatArea(area: number) {
+function formatArea(area: number) {
   return `${area.toFixed(2)} m²`
 }
 

@@ -3,27 +3,10 @@
 
 .utils-page.openapi-demo {
   @include m.sub-app-page;
-  padding: 24px 0 48px;
-
-  @include m.respond-down($bp-sm) {
-    padding: 16px 0 32px;
-  }
+  padding: 16px 0 32px;
 
   .utils-page__inner {
     @include m.sub-app-page-inner;
-  }
-}
-
-.openapi-demo__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  color: var(--ant-color-text-secondary);
-  text-decoration: none;
-
-  &:hover {
-    color: var(--ant-color-primary);
   }
 }
 

@@ -1,7 +1,9 @@
 .sign {
-  max-width: 720px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(1560px, 100%);
   margin: 0 auto;
-  padding: 8px 16px 48px;
+  padding: 16px 20px 32px;
   color: #0f172a;
   line-height: 1.45;
 }

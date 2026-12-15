@@ -1,7 +1,9 @@
 .floor-area {
-  max-width: 960px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(1560px, 100%);
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 16px 20px 32px;
 }
 
 .floor-area h1 {

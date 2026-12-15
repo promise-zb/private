@@ -1,6 +1,5 @@
 import { createStock, deleteStock, getStockList, type ServerStockRecord } from '@/api/stockServer';
 import { calcEndCost, STOCK_COMMISSION_DECIMALS, STOCK_COST_DECIMALS } from '@/utils/stockCost';
-import { ArrowLeftOutlined } from '@ant-design/icons';
 import {
   Alert,
   Button,
@@ -20,7 +19,6 @@ import {
 } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { STOCK_PRESETS } from './presets';
 import './index.scss';
 
@@ -273,10 +271,6 @@ function StockCost() {
   return (
     <div className="utils-stock">
       <div className="utils-stock__inner">
-        <Link to="/utils/list" className="utils-stock__back">
-          <ArrowLeftOutlined /> 返回工具列表
-        </Link>
-
         <Typography.Title level={4} className="utils-stock__title">
           股票持仓成本
         </Typography.Title>

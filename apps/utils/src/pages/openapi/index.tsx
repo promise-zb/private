@@ -1,7 +1,6 @@
-import { ApiOutlined, ArrowLeftOutlined } from '@ant-design/icons';
+import { ApiOutlined } from '@ant-design/icons';
 import { Alert, Card, Collapse, Steps, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { Link } from 'react-router-dom';
 import { CodeBlock } from './CodeBlock';
 import { ProjectOverview } from './ProjectOverview';
 import {
@@ -43,10 +42,6 @@ function OpenApiDemo() {
   return (
     <div className="utils-page openapi-demo">
       <div className="utils-page__inner">
-        <Link to="/utils/list" className="openapi-demo__back">
-          <ArrowLeftOutlined /> 返回工具列表
-        </Link>
-
         <Typography.Title level={4} className="utils-page__title">
           <ApiOutlined className="openapi-demo__title-icon" />
           OpenAPI SDK 使用说明

@@ -3,7 +3,6 @@ export {
   bytesToArrayBuffer,
   containInBox,
   isPdf,
-  signatureBoxAspect,
   signatureBoxSize,
   signedFileName,
 } from './place'

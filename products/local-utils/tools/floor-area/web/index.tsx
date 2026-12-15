@@ -1,17 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Modal from './Modal'
 import { areaStatus, calcAreas, formatResult, type AreaResult } from '../src/index'
-import { recognize, useFilePicker, usePreview } from './ocr'
+import { recognize } from './ocr'
 import './page.css'
 
 export default function FloorAreaPage() {
-  const { inputRef, open } = useFilePicker()
+  const inputRef = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File | null>(null)
-  const preview = usePreview(file)
+  const [preview, setPreview] = useState('')
   const [result, setResult] = useState<AreaResult | null>(null)
   const [notice, setNotice] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!file) return undefined
+    const next = URL.createObjectURL(file)
+    setPreview(next)
+    return () => URL.revokeObjectURL(next)
+  }, [file])
 
   async function onFile(next: File) {
     setFile(next)
@@ -34,7 +41,7 @@ export default function FloorAreaPage() {
     <main className="floor-area">
       <h1>图纸面积计算</h1>
       <p>选择图纸后自动识别。只计算标了长度或面积的区域。</p>
-      <button type="button" onClick={open} disabled={loading}>
+      <button type="button" onClick={() => inputRef.current?.click()} disabled={loading}>
         {loading ? '识别中…' : '选择图纸'}
       </button>
       <input

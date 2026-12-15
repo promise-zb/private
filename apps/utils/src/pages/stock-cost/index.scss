@@ -3,28 +3,11 @@
 
 .utils-stock {
   @include m.sub-app-page;
-  padding: 24px 0 48px;
-
-  @include m.respond-down($bp-sm) {
-    padding: 16px 0 32px;
-  }
+  padding: 16px 0 32px;
 }
 
 .utils-stock__inner {
   @include m.sub-app-page-inner;
-}
-
-.utils-stock__back {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 16px;
-  color: var(--utils-muted);
-  font-size: 14px;
-
-  &:hover {
-    color: var(--ant-color-primary);
-  }
 }
 
 .utils-stock__title {
@@ -52,13 +35,8 @@
 }
 
 .utils-stock__panel {
-  min-height: 320px;
-
   .ant-card-body {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    min-height: 260px;
+    min-width: 0;
   }
 }
 

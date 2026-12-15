@@ -1,4 +1,3 @@
-import { useEffect, useRef, useState } from 'react'
 import { PSM, createWorker } from 'tesseract.js'
 import type { TextBox } from '../src/types'
 
@@ -32,17 +31,6 @@ async function getWorker() {
     }
   }
   return workerPromise
-}
-
-export function usePreview(file: File | null) {
-  const [url, setUrl] = useState('')
-  useEffect(() => {
-    if (!file) return undefined
-    const next = URL.createObjectURL(file)
-    setUrl(next)
-    return () => URL.revokeObjectURL(next)
-  }, [file])
-  return url
 }
 
 export async function recognize(file: File): Promise<TextBox[]> {
@@ -91,9 +79,4 @@ async function resizeImage(file: File) {
     canvas.toBlob(resolve, 'image/jpeg', 0.9),
   )
   return blob ?? file
-}
-
-export function useFilePicker() {
-  const inputRef = useRef<HTMLInputElement>(null)
-  return { inputRef, open: () => inputRef.current?.click() }
 }

@@ -74,7 +74,7 @@ export default function SignPage() {
     const canvas = pdfCanvasRef.current
     const stage = stageRef.current
     if (!canvas) return
-    const maxWidth = Math.min(stage?.clientWidth || 640, 720)
+    const maxWidth = stage?.clientWidth || 960
     await renderPdfPage(pdf, pageNumber, canvas, maxWidth)
     if (canvas.offsetWidth > 0) setPageAspect(canvas.offsetHeight / canvas.offsetWidth)
   }, [])

@@ -1,7 +1,9 @@
 .cidr {
-  max-width: 960px;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: min(1560px, 100%);
   margin: 0 auto;
-  padding: 8px 16px 48px;
+  padding: 16px 20px 32px;
 }
 
 .cidr h1 {
@@ -30,7 +32,10 @@
 }
 
 .cidr-input {
-  width: 220px;
+  flex: 1 1 280px;
+  width: auto;
+  min-width: 220px;
+  max-width: 520px;
   height: 40px;
   padding: 0 10px;
   border: 1px solid #d0d5dd;

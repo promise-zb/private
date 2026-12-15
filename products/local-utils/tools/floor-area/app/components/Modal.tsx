@@ -1,66 +1,39 @@
 import type { ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  Modal as NativeModal,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native'
+import { Modal as NativeModal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
 
 interface ModalProps {
   contentText: ReactNode
   title: ReactNode
   successFn?: () => void
   cancelFn?: () => void
-  isBtn?: boolean
-  width?: number
-  loading?: boolean
   confirmText?: string
   cancelText?: string
-  disable?: boolean
 }
 
-export default function Modal(props: ModalProps) {
-  const {
-    contentText,
-    successFn,
-    cancelFn,
-    title,
-    isBtn = true,
-    width = 420,
-    loading = false,
-    cancelText = '取消',
-    confirmText = '确定',
-    disable = false,
-  } = props
+export default function Modal({
+  contentText,
+  successFn,
+  cancelFn,
+  title,
+  cancelText = '取消',
+  confirmText = '确定',
+}: ModalProps) {
   const screen = useWindowDimensions()
 
   return (
     <NativeModal transparent animationType="fade" visible onRequestClose={cancelFn}>
       <View style={styles.mask}>
-        <View style={[styles.card, { width: Math.min(width, screen.width - 48) }]}>
+        <View style={[styles.card, { width: Math.min(420, screen.width - 48) }]}>
           <Text style={styles.title}>{title}</Text>
           <Text style={styles.body}>{contentText}</Text>
-          {isBtn ? (
-            <View style={styles.footer}>
-              <Pressable style={styles.btn} onPress={cancelFn} disabled={disable}>
-                <Text>{cancelText}</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.btn, styles.primary]}
-                onPress={successFn}
-                disabled={disable || loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <Text style={styles.primaryText}>{confirmText}</Text>
-                )}
-              </Pressable>
-            </View>
-          ) : null}
+          <View style={styles.footer}>
+            <Pressable style={styles.btn} onPress={cancelFn}>
+              <Text>{cancelText}</Text>
+            </Pressable>
+            <Pressable style={[styles.btn, styles.primary]} onPress={successFn}>
+              <Text style={styles.primaryText}>{confirmText}</Text>
+            </Pressable>
+          </View>
         </View>
       </View>
     </NativeModal>

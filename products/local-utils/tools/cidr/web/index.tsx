@@ -1,17 +1,34 @@
 import { useState } from 'react'
-import { compareCovers, coverMessage, netMessage, netSideOf } from '../src/index'
+import {
+  compareCovers,
+  coverMessage,
+  historyKey,
+  loadHistory,
+  netMessage,
+  netSideOf,
+  saveHistory,
+} from '../src/index'
 import CidrField from './CidrField'
-import { readStoredHistory, storeCidr } from './storage'
 import './page.css'
+
+function readHistory(): string[] {
+  try {
+    return loadHistory(localStorage.getItem(historyKey))
+  } catch {
+    return []
+  }
+}
 
 export default function CidrPage() {
   const [base, setBase] = useState('')
   const [others, setOthers] = useState<string[]>([])
-  const [history, setHistory] = useState<string[]>(() => readStoredHistory())
+  const [history, setHistory] = useState<string[]>(readHistory)
   const rows = compareCovers(base, others)
 
   function remember(cidr: string) {
-    setHistory(storeCidr(cidr))
+    const next = saveHistory(readHistory(), cidr)
+    localStorage.setItem(historyKey, JSON.stringify(next))
+    setHistory(next)
   }
 
   return (
