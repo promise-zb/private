@@ -42,6 +42,14 @@ export const MICRO_APP_SUB_APPS = [
     desc: "工具箱：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本、OpenAPI SDK 使用说明。",
   },
   {
+    key: 'poetry',
+    name: 'poetry',
+    path: '/poetry',
+    devPort: '9009',
+    role: '子应用',
+    desc: "诗文集阅读：宋词、宋诗、元词、元诗、元曲，按篇预览成稿。",
+  },
+  {
     key: 'admin',
     name: 'admin',
     path: '/admin',

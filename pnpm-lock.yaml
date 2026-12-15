@@ -34,7 +34,7 @@ importers:
         version: 19.2.3(@types/react@19.2.14)
       '@vitejs/plugin-react':
         specifier: ^5.1.3
-        version: 5.2.0(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 5.2.0(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
       cross-env:
         specifier: ^10.1.0
         version: 10.1.0
@@ -64,7 +64,7 @@ importers:
         version: 6.0.3
       vite:
         specifier: ^8.0.1
-        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   apps/admin:
     dependencies:
@@ -94,7 +94,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
@@ -152,7 +152,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
@@ -204,7 +204,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
@@ -244,7 +244,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
@@ -302,6 +302,52 @@ importers:
         specifier: workspace:*
         version: link:../../packages/vite-build-utils
 
+  apps/poetry:
+    dependencies:
+      '@ant-design/icons':
+        specifier: ^6.1.0
+        version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      '@packages/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@packages/seo':
+        specifier: workspace:*
+        version: link:../../packages/seo
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      oxlint:
+        specifier: ^1.57.0
+        version: 1.57.0
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      react-dom:
+        specifier: 19.2.4
+        version: 19.2.4(react@19.2.4)
+      react-router-dom:
+        specifier: ^7.13.2
+        version: 7.13.2(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      sass:
+        specifier: ^1.93.3
+        version: 1.98.0
+      vite-plugin-qiankun:
+        specifier: ^1.0.15
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
+    devDependencies:
+      '@packages/style-config':
+        specifier: workspace:*
+        version: link:../../packages/style-config
+      '@packages/ts-config':
+        specifier: workspace:*
+        version: link:../../packages/ts-config
+      '@packages/vite-build-utils':
+        specifier: workspace:*
+        version: link:../../packages/vite-build-utils
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
+
   apps/resume:
     dependencies:
       '@ant-design/icons':
@@ -333,7 +379,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
@@ -349,7 +395,7 @@ importers:
         version: link:../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
   apps/skill:
     dependencies:
@@ -382,7 +428,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
@@ -398,7 +444,7 @@ importers:
         version: link:../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
   apps/utils:
     dependencies:
@@ -446,7 +492,7 @@ importers:
         version: 1.98.0
       vite-plugin-qiankun:
         specifier: ^1.0.15
-        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
@@ -459,7 +505,7 @@ importers:
         version: link:../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
   backend/api-server:
     dependencies:
@@ -630,7 +676,7 @@ importers:
     devDependencies:
       vitest:
         specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   products/local-utils/tools/floor_area:
     dependencies:
@@ -661,7 +707,7 @@ importers:
     devDependencies:
       vitest:
         specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   products/local-utils/tools/sign:
     dependencies:
@@ -698,7 +744,7 @@ importers:
     devDependencies:
       vitest:
         specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   products/local-utils/tools/sz_map:
     dependencies:
@@ -726,7 +772,50 @@ importers:
         version: 1.9.23
       vitest:
         specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  products/wechat-account-article/cli:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.11
+        version: 24.12.0
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.16
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  products/wechat-account-article/web:
+    dependencies:
+      '@ant-design/icons':
+        specifier: ^6.1.0
+        version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      react-dom:
+        specifier: 19.2.4
+        version: 19.2.4(react@19.2.4)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.13
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.1
+        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
 packages:
 
@@ -6683,6 +6772,11 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tsx@4.23.16:
+    resolution: {integrity: sha512-AdAQF29QXfohymtFo7DAJVTfkiWrfPNVxlfs0vrS9Sly/FZfPBJRG308k51LNHY6lxPCdjIlxKwCGVY2kyqmKA==}
+    engines: {node: '>=18.0.0'}
+    hasBin: true
+
   turbo@2.9.1:
     resolution: {integrity: sha512-TO9du8MwLTAKoXcGezekh9cPJabJUb0+8KxtpMR6kXdRASrmJ8qXf2GkVbCREgzbMQakzfNcux9cZtxheDY4RQ==}
     hasBin: true
@@ -10265,7 +10359,7 @@ snapshots:
       d3-selection: 3.0.0
       d3-transition: 3.0.1(d3-selection@3.0.0)
 
-  '@vitejs/plugin-react@5.2.0(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))':
+  '@vitejs/plugin-react@5.2.0(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))':
     dependencies:
       '@babel/core': 7.29.0
       '@babel/plugin-transform-react-jsx-self': 7.27.1(@babel/core@7.29.0)
@@ -10273,14 +10367,14 @@ snapshots:
       '@rolldown/pluginutils': 1.0.0-rc.3
       '@types/babel__core': 7.20.5
       react-refresh: 0.18.0
-      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-react@6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))':
+  '@vitejs/plugin-react@6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.7
-      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
     optionalDependencies:
       babel-plugin-react-compiler: 1.0.0
 
@@ -10292,13 +10386,13 @@ snapshots:
       chai: 5.3.3
       tinyrainbow: 2.0.0
 
-  '@vitest/mocker@3.2.7(vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))':
+  '@vitest/mocker@3.2.7(vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))':
     dependencies:
       '@vitest/spy': 3.2.7
       estree-walker: 3.0.3
       magic-string: 0.30.21
     optionalDependencies:
-      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   '@vitest/pretty-format@3.2.7':
     dependencies:
@@ -14345,6 +14439,12 @@ snapshots:
 
   tslib@2.8.1: {}
 
+  tsx@4.23.16:
+    dependencies:
+      esbuild: 0.28.2
+    optionalDependencies:
+      fsevents: 2.3.3
+
   turbo@2.9.1:
     optionalDependencies:
       '@turbo/darwin-64': 2.9.1
@@ -14462,13 +14562,13 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.3
 
-  vite-node@3.2.4(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3):
+  vite-node@3.2.4(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3):
     dependencies:
       cac: 6.7.14
       debug: 4.4.3
       es-module-lexer: 1.7.0
       pathe: 2.0.3
-      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
     transitivePeerDependencies:
       - '@types/node'
       - jiti
@@ -14483,13 +14583,13 @@ snapshots:
       - tsx
       - yaml
 
-  vite-plugin-qiankun@1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)):
+  vite-plugin-qiankun@1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)):
     dependencies:
       cheerio: 1.2.0
       typescript: 6.0.3
-      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
-  vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3):
+  vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3):
     dependencies:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.4)
@@ -14504,9 +14604,10 @@ snapshots:
       lightningcss: 1.32.0
       sass: 1.98.0
       terser: 5.51.4
+      tsx: 4.23.16
       yaml: 2.8.3
 
-  vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3):
+  vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3):
     dependencies:
       lightningcss: 1.32.0
       picomatch: 4.0.4
@@ -14519,16 +14620,17 @@ snapshots:
       jiti: 2.6.1
       sass: 1.98.0
       terser: 5.51.4
+      tsx: 4.23.16
       yaml: 2.8.3
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
 
-  vitest@3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3):
+  vitest@3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3):
     dependencies:
       '@types/chai': 5.2.3
       '@vitest/expect': 3.2.7
-      '@vitest/mocker': 3.2.7(vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3))
+      '@vitest/mocker': 3.2.7(vite@7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
       '@vitest/pretty-format': 3.2.7
       '@vitest/runner': 3.2.7
       '@vitest/snapshot': 3.2.7
@@ -14546,8 +14648,8 @@ snapshots:
       tinyglobby: 0.2.15
       tinypool: 1.1.1
       tinyrainbow: 2.0.0
-      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
-      vite-node: 3.2.4(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
+      vite: 7.3.8(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+      vite-node: 3.2.4(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
       why-is-node-running: 2.3.0
     optionalDependencies:
       '@types/debug': 4.1.13

@@ -8,6 +8,8 @@
   "scripts": {
     "build": "cross-env NODE_ENV=production && rm -rf dist && turbo run build --filter=./apps/*",
     "dev": "node ./scripts/dev.mjs",
+    "dev:wechat": "pnpm --parallel --filter @wechat-oa/cli --filter @wechat-oa/web dev",
+    "wechat": "pnpm --filter @wechat-oa/cli wechat",
     "lint": "turbo run lint --filter=./apps/*",
     "typecheck": "turbo run typecheck --filter=./apps/* --filter=@packages/openapi",
     "generate": "turbo run generate --filter=@packages/openapi",
@@ -43,10 +45,10 @@
     "typescript": "~6.0.3",
     "vite": "^8.0.1"
   },
+  "packageManager": "pnpm@10.13.1",
   "pnpm": {
     "overrides": {
       "typescript": "~6.0.3"
     }
-  },
-  "packageManager": "pnpm@10.13.1"
+  }
 }

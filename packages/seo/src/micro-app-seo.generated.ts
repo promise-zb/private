@@ -38,4 +38,9 @@ export const microAppSeoPresets = {
     keywords: "zhangbo, 张博, 登录",
     robots: "noindex, nofollow",
   },
+  poetry: {
+    title: "诗词赏析 | 张博",
+    description: "阅读已整理的诗词曲鉴赏文，按文集分篇预览。",
+    keywords: "zhangbo, 张博, 诗词, 宋词, 宋诗, 元曲, 赏析",
+  },
 } as const;

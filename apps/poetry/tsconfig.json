@@ -1,0 +1,9 @@
+{
+  "extends": "@packages/ts-config",
+  "compilerOptions": {
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["src", "vite.config.ts", "types.d.ts"]
+}

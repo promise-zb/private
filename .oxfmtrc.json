@@ -4,15 +4,14 @@
     "products/local-utils/tools/sz_map/src/parcels.js",
     "products/local-utils/tools/sz_map/src/road_data.js",
     "products/local-utils/tools/sz_map/src/metro_data.js",
-    "products/local-utils/tools/sz_map/src/place_data.js"
+    "products/local-utils/tools/sz_map/src/place_data.js",
+    "products/wechat-account-article/collections"
   ],
   "tabWidth": 2,
   "endOfLine": "lf",
   "overrides": [
     {
-      "files": [
-        "*.json5"
-      ],
+      "files": ["*.json5"],
       "options": {
         "quoteProps": "preserve",
         "singleQuote": true

@@ -101,6 +101,20 @@
         "keywords": "zhangbo, 张博, 登录",
         "robots": "noindex, nofollow"
       }
+    },
+    {
+      "name": "poetry",
+      "port": 9009,
+      "menuLabel": "诗词赏析",
+      "menuOrder": 55,
+      "entryPath": "root",
+      "blogSurface": true,
+      "description": "诗文集阅读：宋词、宋诗、元词、元诗、元曲，按篇预览成稿。",
+      "seo": {
+        "title": "诗词赏析 | 张博",
+        "description": "阅读已整理的诗词曲鉴赏文，按文集分篇预览。",
+        "keywords": "zhangbo, 张博, 诗词, 宋词, 宋诗, 元曲, 赏析"
+      }
     }
   ]
 }

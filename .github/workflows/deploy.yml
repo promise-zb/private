@@ -34,6 +34,7 @@ on:
           - blog
           - login
           - main
+          - poetry
           - resume
           - skill
           - utils
