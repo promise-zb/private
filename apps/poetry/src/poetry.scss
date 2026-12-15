@@ -1,7 +1,10 @@
 .poetry {
   min-height: 100vh;
-  color: #1c1915;
-  background: #f3efe6;
+  color: var(--poetry-ink, #1c1915);
+  background:
+    radial-gradient(ellipse 80% 42% at 0% 0%, var(--poetry-glow, transparent), transparent 58%),
+    radial-gradient(ellipse 70% 40% at 100% 0%, var(--poetry-glow-b, transparent), transparent 52%),
+    var(--poetry-bg, #f6efe6);
 
   button,
   input {
@@ -9,7 +12,7 @@
   }
 
   ::selection {
-    background: #efd3c6;
+    background: var(--poetry-soft, #f3ddd4);
   }
 
   .site-header,
@@ -31,7 +34,7 @@
   }
 
   .site-name {
-    color: #1c1915;
+    color: var(--poetry-ink, #1c1915);
     font-family: 'Songti SC', STSong, 'Noto Serif SC', serif;
     font-size: 28px;
     letter-spacing: 0.14em;
@@ -40,7 +43,7 @@
 
   .site-note {
     margin: 0;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-size: 13px;
   }
 
@@ -53,7 +56,7 @@
 
   .collection-group-label {
     margin: 0 0 6px;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-size: 12px;
     letter-spacing: 0.14em;
   }
@@ -90,38 +93,38 @@
 
   .review-mark {
     padding: 2px 8px;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
     font-size: 12px;
     font-weight: 400;
     letter-spacing: 0.08em;
-    border: 1px solid #e4d7c4;
+    border: 1px solid var(--poetry-line, #e4d3c4);
     border-radius: 999px;
   }
 
   .review-mark.is-checked {
-    color: #8f3d32;
-    background: #fffdf8;
+    color: var(--poetry-accent, #8f3d32);
+    background: var(--poetry-paper, #fffdf8);
   }
 
   .collection-tab small {
     margin-left: 6px;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-size: 12px;
   }
 
   .collection-tab.is-active {
-    color: #8f3d32;
-    background: #fffdf8;
-    border-color: #e4d7c4;
+    color: var(--poetry-accent, #8f3d32);
+    background: var(--poetry-paper, #fffdf8);
+    border-color: var(--poetry-line, #e4d3c4);
   }
 
   .collection-tab.is-active small {
-    color: #8f3d32;
+    color: var(--poetry-accent, #8f3d32);
   }
 
   .collection-tab:focus-visible {
-    outline: 2px solid #8f3d32;
+    outline: 2px solid var(--poetry-accent, #8f3d32);
     outline-offset: 2px;
   }
 
@@ -171,17 +174,17 @@
     text-align: left;
     text-decoration: none;
     cursor: pointer;
-    background: #fffdf8;
-    border: 1px solid #e4d7c4;
+    background: var(--poetry-paper, #fffdf8);
+    border: 1px solid var(--poetry-line, #e4d3c4);
     border-radius: 14px;
   }
 
   .piece-card:hover {
-    border-color: #8f3d32;
+    border-color: var(--poetry-accent, #8f3d32);
   }
 
   .piece-card:focus-visible {
-    outline: 2px solid #8f3d32;
+    outline: 2px solid var(--poetry-accent, #8f3d32);
     outline-offset: 2px;
   }
 
@@ -211,7 +214,7 @@
   }
 
   .piece-meta {
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-size: 12px;
     letter-spacing: 0.08em;
   }
@@ -255,7 +258,7 @@
     align-items: center;
     gap: 10px;
     margin: 0;
-    color: #8f3d32;
+    color: var(--poetry-accent, #8f3d32);
   }
 
   .detail {
@@ -268,7 +271,7 @@
   .back-link {
     display: inline-flex;
     margin-bottom: 16px;
-    color: #8f3d32;
+    color: var(--poetry-accent, #8f3d32);
     text-decoration: none;
   }
 
@@ -301,7 +304,7 @@
 
   .detail-meta {
     margin: 0;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     letter-spacing: 0.06em;
   }
 
@@ -309,13 +312,13 @@
     margin: 22px 0 8px;
     padding: 18px 20px;
     background: #f7f1e6;
-    border-left: 3px solid #8f3d32;
+    border-left: 3px solid var(--poetry-accent, #8f3d32);
     border-radius: 0 12px 12px 0;
   }
 
   .author-kicker {
     margin: 0 0 6px;
-    color: #8f3d32;
+    color: var(--poetry-accent, #8f3d32);
     font-size: 12px;
     letter-spacing: 0.16em;
   }
@@ -329,7 +332,7 @@
 
   .dynasty {
     margin-left: 8px;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
     font-family: 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
     font-size: 14px;
     font-weight: 400;
@@ -350,7 +353,7 @@
 
   .preview-meta {
     margin: 0 0 12px;
-    color: #8a7b68;
+    color: var(--poetry-muted, #8a6a5c);
   }
 
   .preview-cover {
@@ -449,7 +452,7 @@
   }
 
   .seo-snapshot a {
-    color: #8f3d32;
+    color: var(--poetry-accent, #8f3d32);
   }
 
   @media (width <= 720px) {
@@ -483,4 +486,10 @@
       transform: none;
     }
   }
+}
+
+html[data-poetry-collection] #app-root::before {
+  background-image:
+    linear-gradient(var(--poetry-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--poetry-grid) 1px, transparent 1px);
 }

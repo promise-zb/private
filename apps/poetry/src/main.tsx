@@ -3,6 +3,7 @@ import { logDeployTag } from '@packages/vite-build-utils/log_deploy_tag';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { qiankunWindow, renderWithQiankun } from 'vite-plugin-qiankun/dist/helper';
+import { clearCollectionTheme } from './collection_theme';
 import App from './App.tsx';
 import 'antd/dist/reset.css';
 import './app.scss';
@@ -40,6 +41,7 @@ if (!qiankunWindow.__POWERED_BY_QIANKUN__) {
       render(props);
     },
     unmount: async () => {
+      clearCollectionTheme();
       if (root) {
         root.unmount();
         root = null;

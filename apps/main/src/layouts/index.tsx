@@ -54,11 +54,20 @@ function Layouts() {
   /** 与对应子应用 #app-root 使用同一套 Blog 底纹变量，避免子应用 JS 未到前内容区短暂露出主壳渐变 */
   const microBlogSurface =
     isMicroShell && (microAppBlogSurfaceKeys as readonly string[]).includes(segment);
-  /** 从 URL 第一段同步当前选中的菜单 */
+  /** 从 URL 第一段同步当前选中的菜单，并让顶栏跟着这条路由换底色 */
   useEffect(() => {
     const seg = location.pathname.split('/')[1] || 'home';
     const known = menuItems.some((item) => item.key === seg);
     setCurrentMenu(known ? seg : 'home');
+    const root = document.documentElement;
+    root.dataset.route = seg || 'home';
+    if (seg === 'poetry') return;
+    delete root.dataset.poetryCollection;
+    const style = root.style;
+    for (let i = style.length - 1; i >= 0; i -= 1) {
+      const name = style.item(i);
+      if (name?.startsWith('--')) style.removeProperty(name);
+    }
   }, [location.pathname, menuItems]);
   /** 全站一次会话记一次访问。总数只在管理后台展示。 */
   useEffect(() => {

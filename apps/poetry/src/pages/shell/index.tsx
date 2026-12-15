@@ -1,21 +1,41 @@
-import { Link, Navigate, Outlet } from 'react-router-dom';
+import { ConfigProvider } from 'antd';
+import { useEffect } from 'react';
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { pagePath } from '../../../catalog/seo';
 import { useIndex } from '../../api';
+import {
+  applyCollectionTheme,
+  clearCollectionTheme,
+  collectionIdFromPath,
+  collectionTheme,
+} from '../../collection_theme';
 import { LoadError, Loading } from '../../components/status';
 
 export function PoetryShell() {
+  const { pathname } = useLocation();
+  const collectionId = collectionIdFromPath(pathname);
+  const accent = collectionTheme(collectionId)?.accent ?? '#8f3d32';
+
+  useEffect(() => {
+    applyCollectionTheme(collectionId);
+  }, [collectionId]);
+
+  useEffect(() => () => clearCollectionTheme(), []);
+
   return (
-    <div className="poetry">
-      <header className="site-header">
-        <Link className="site-name" to="/poetry">
-          诗文集
-        </Link>
-        <p className="site-note">宋词、宋诗已经检查完毕，其余各集还在核对</p>
-      </header>
-      <main>
-        <Outlet />
-      </main>
-    </div>
+    <ConfigProvider theme={{ token: { colorPrimary: accent, colorInfo: accent } }}>
+      <div className="poetry">
+        <header className="site-header">
+          <Link className="site-name" to="/poetry">
+            诗文集
+          </Link>
+          <p className="site-note">宋词、宋诗已经检查完毕，其余各集还在核对</p>
+        </header>
+        <main>
+          <Outlet />
+        </main>
+      </div>
+    </ConfigProvider>
   );
 }
 

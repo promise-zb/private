@@ -2,6 +2,7 @@
 @use '@style-config/themes' as themes;
 @use '@style-config/semantic_palette';
 @use '@style-config/mixins' as m;
+@use './theme/route_theme';
 
 /* 主应用全局 CSS 变量（与 Ant Design / 布局对齐） */
 @include themes.root-tokens;

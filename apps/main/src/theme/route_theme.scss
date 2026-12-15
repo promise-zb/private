@@ -1,0 +1,175 @@
+@mixin route-light($accent, $muted, $ink, $start, $mid, $end, $radial, $radial-b, $line) {
+  --sc-app-radial: #{$radial};
+  --sc-app-gradient-start: #{$start};
+  --sc-app-gradient-mid: #{$mid};
+  --sc-app-gradient-end: #{$end};
+  --sc-blog-bg-radial-a: #{$radial};
+  --sc-blog-bg-radial-b: #{$radial-b};
+  --sc-blog-bg-start: #{$start};
+  --sc-blog-bg-mid: #{$mid};
+  --sc-blog-bg-end: #{$end};
+  --sc-blog-card-border: #{$line};
+  --sc-blog-title-icon: #{$accent};
+  --sc-blog-grad-a: #{$accent};
+  --sc-header-border: #{$line};
+  --sc-header-menu-text: #{$muted};
+  --sc-header-menu-text-hover: #{$accent};
+  --sc-header-menu-accent: #{$accent};
+  --sc-header-select-border: #{$line};
+  --sc-header-select-text: #{$ink};
+  --sc-dash-icon: #{$accent};
+}
+
+@mixin route-dark($accent, $radial) {
+  --sc-app-radial: #{$radial};
+  --sc-blog-bg-radial-a: #{$radial};
+  --sc-header-menu-text-hover: #{$accent};
+  --sc-header-menu-accent: #{$accent};
+  --sc-header-border: #{$radial};
+  --sc-dash-icon: #{$accent};
+  --sc-blog-title-icon: #{$accent};
+}
+
+html[data-theme='light'][data-route='skill'] {
+  @include route-light(
+    #047857,
+    #3f6f5b,
+    #14261c,
+    #f0fdf4,
+    #ecfdf5,
+    #f0fdfa,
+    rgb(5 150 105 / 0.18),
+    rgb(16 185 129 / 0.14),
+    rgb(5 150 105 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='skill'] {
+  @include route-dark(#6ee7b7, rgb(16 185 129 / 0.22));
+}
+
+html[data-theme='light'][data-route='resume'] {
+  @include route-light(
+    #1d4ed8,
+    #475569,
+    #0f172a,
+    #f8fafc,
+    #eef2ff,
+    #e8eefc,
+    rgb(29 78 216 / 0.14),
+    rgb(99 102 241 / 0.12),
+    rgb(29 78 216 / 0.2)
+  );
+}
+
+html[data-theme='dark'][data-route='resume'] {
+  @include route-dark(#93c5fd, rgb(59 130 246 / 0.22));
+}
+
+html[data-theme='light'][data-route='agent'] {
+  @include route-light(
+    #0e7490,
+    #3f6f78,
+    #0f172a,
+    #f0fdfa,
+    #ecfeff,
+    #f5f3ff,
+    rgb(8 145 178 / 0.18),
+    rgb(139 92 246 / 0.14),
+    rgb(8 145 178 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='agent'] {
+  @include route-dark(#67e8f9, rgb(34 211 238 / 0.22));
+}
+
+html[data-theme='light'][data-route='blog'] {
+  @include route-light(
+    #4f46e5,
+    #4c4668,
+    #1e1b4b,
+    #f8fafc,
+    #eef2ff,
+    #f5f3ff,
+    rgb(79 70 229 / 0.16),
+    rgb(124 58 237 / 0.12),
+    rgb(79 70 229 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='blog'] {
+  @include route-dark(#c4b5fd, rgb(129 140 248 / 0.24));
+}
+
+html[data-theme='light'][data-route='utils'] {
+  @include route-light(
+    #c2410c,
+    #7c5a45,
+    #1c1410,
+    #fff7ed,
+    #ffedd5,
+    #fffbeb,
+    rgb(194 65 12 / 0.14),
+    rgb(234 179 8 / 0.14),
+    rgb(194 65 12 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='utils'] {
+  @include route-dark(#fdba74, rgb(249 115 22 / 0.22));
+}
+
+html[data-theme='light'][data-route='admin'] {
+  @include route-light(
+    #334155,
+    #64748b,
+    #0f172a,
+    #f8fafc,
+    #f1f5f9,
+    #e2e8f0,
+    rgb(71 85 105 / 0.14),
+    rgb(100 116 139 / 0.1),
+    rgb(71 85 105 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='admin'] {
+  @include route-dark(#cbd5e1, rgb(148 163 184 / 0.2));
+}
+
+html[data-theme='light'][data-route='login'] {
+  @include route-light(
+    #0f766e,
+    #3f6f68,
+    #134e4a,
+    #f0fdfa,
+    #ccfbf1,
+    #f0fdf4,
+    rgb(15 118 110 / 0.18),
+    rgb(45 212 191 / 0.14),
+    rgb(15 118 110 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='login'] {
+  @include route-dark(#5eead4, rgb(45 212 191 / 0.2));
+}
+
+html[data-theme='light'][data-route='poetry'] {
+  @include route-light(
+    #8f3d32,
+    #8a6a5c,
+    #1c1915,
+    #f8f1ea,
+    #f3e4d8,
+    #efe0d4,
+    rgb(143 61 50 / 0.18),
+    rgb(196 122 92 / 0.16),
+    rgb(143 61 50 / 0.22)
+  );
+}
+
+html[data-theme='dark'][data-route='poetry'] {
+  @include route-dark(#fdba74, rgb(180 83 9 / 0.22));
+}
