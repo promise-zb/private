@@ -276,7 +276,7 @@ export function appManualChunks(id) {
 }
 ```
 
-真实函数在 `packages/vite-build-utils/manualChunks.mjs`：`react`、`react-dom`、`scheduler` 进 `react-vendor`，其余依赖进 `vendor`。业务源码返回 `undefined`，留给动态 `import()` 自己拆。不要在应用里再写一个对象盖掉这个函数。
+真实函数在 `packages/vite-build-utils/manual_chunks.mjs`：`react`、`react-dom`、`scheduler` 进 `react-vendor`，其余依赖进 `vendor`。业务源码返回 `undefined`，留给动态 `import()` 自己拆。不要在应用里再写一个对象盖掉这个函数。
 
 ### 体积警告只是警告
 

@@ -1,5 +1,5 @@
 @use '@style-config/mixins' as m;
-@use '@style-config/semantic-palette';
+@use '@style-config/semantic_palette';
 
 /* 独立打开时用和主壳同一套渐变；嵌进主应用时透出顶栏下的底，避免再铺一层断开的背景 */
 #app-root {

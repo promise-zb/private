@@ -1,5 +1,5 @@
 @use '@style-config/mixins' as m;
-@use '@style-config/semantic-palette';
+@use '@style-config/semantic_palette';
 
 #app-root {
   --__NAME__-ink: var(--sc-blog-ink);

@@ -1,6 +1,6 @@
 @use '@style-config/variables' as *;
 @use '@style-config/mixins' as m;
-@use '../../styles/blog-shared';
+@use '../../styles/blog_shared';
 
 .blog-detail-card {
   position: relative;

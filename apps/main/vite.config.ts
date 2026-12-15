@@ -1,10 +1,10 @@
 import { appManualChunks } from '@packages/vite-build-utils';
-import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/loadDeployEnv';
+import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/load_deploy_env';
 import react from '@vitejs/plugin-react';
 import type { IncomingMessage } from 'node:http';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
-import { microAppsDev } from './src/utils/microAppsDev';
+import { microAppsDev } from './src/utils/micro_apps_dev';
 
 const monorepoRoot = path.resolve(__dirname, '../..');
 loadDeployEnv(monorepoRoot);

@@ -233,14 +233,14 @@ build: {
 }
 ```
 
-要改分包规则时，改 `packages/vite-build-utils/manualChunks.mjs`，不要在每个应用再手写一套对象。`optimizeDeps` 只在 login 出现过，没有报错不要加到别的应用。
+要改分包规则时，改 `packages/vite-build-utils/manual_chunks.mjs`，不要在每个应用再手写一套对象。`optimizeDeps` 只在 login 出现过，没有报错不要加到别的应用。
 
 ### define 注入部署标签
 
 每个应用在读配置前调用 `loadDeployEnv(monorepoRoot)`。
 
 ```ts
-import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/loadDeployEnv';
+import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/load_deploy_env';
 
 loadDeployEnv(path.resolve(__dirname, '../..'));
 
@@ -396,5 +396,5 @@ optimizeDeps: { rolldownOptions: {} }
 - 把 `@` 配成 `src`，把 `@style-config` 配成 `packages/style-config/scss`，并对照 tsconfig 里只有 `@/*`。
 - 按应用说出端口和 `base`，并指出 `server.proxy` 只在主应用。
 - 在 `build.rolldownOptions.output` 里找到三个文件名模板和 `appManualChunks`。
-- 分清该改 `manualChunks.mjs`，还是别动已有的调用。
+- 分清该改 `manual_chunks.mjs`，还是别动已有的调用。
 - 写出 `resolveId`、`load`、`transform`、`configureServer` 的返回值约定，并确认仓库没有 `build.lib` 和 `build.ssr`。

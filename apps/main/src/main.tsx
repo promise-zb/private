@@ -1,5 +1,5 @@
 import App from '@/App';
-import { logDeployTag } from '@packages/vite-build-utils/logDeployTag';
+import { logDeployTag } from '@packages/vite-build-utils/log_deploy_tag';
 import { createRoot } from 'react-dom/client';
 import './app.scss';
 

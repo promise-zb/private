@@ -1,0 +1,136 @@
+// ---------------------------------------------------------------------------
+// 可复用样式片段：玻璃拟态、网格底纹、滚动条、渐变文字等
+// 使用：@use '@style-config/mixins' as m;  @include m.glass-surface(...);
+// ---------------------------------------------------------------------------
+
+@use 'sass:math' as math;
+@use 'variables' as *;
+
+/// 子应用根节点铺满视口高度（qiankun 挂载 #app-root 时常用）
+@mixin sub-app-min-viewport {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/// 玻璃质感面板
+@mixin glass-surface($bg, $blur: 12px, $border: white-alpha(0.12)) {
+  background: $bg;
+  backdrop-filter: blur($blur);
+  border: 1px solid $border;
+}
+
+/// 固定层网格线背景（配合 mask 做中间亮、边缘暗）
+@mixin mesh-grid-overlay(
+  $cell: 48px,
+  $line: rgba(148, 163, 184, 0.06),
+  $mask: radial-gradient(ellipse 90% 70% at 50% 40%, black, transparent)
+) {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: linear-gradient($line 1px, transparent 1px), linear-gradient(90deg, $line 1px, transparent 1px);
+  background-size: $cell $cell;
+  mask-image: $mask;
+  -webkit-mask-image: $mask;
+  pointer-events: none;
+  z-index: $z-bg-grid;
+}
+
+/// Blog 系子应用 #app-root：--sc-blog-bg-* 渐变底 + 青蓝轻网格（需 `@use` semantic_palette）
+/// `$stack-children`：Skill / Resume 等为 true，子节点纵向撑满；Blog 保持 false 与现有布局一致
+@mixin sub-app-root-blog-surface($stack-children: false) {
+  @include sub-app-min-viewport;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  box-sizing: border-box;
+  flex: 1 1 auto;
+
+  @if $stack-children {
+    display: flex;
+    flex-direction: column;
+  }
+
+  background:
+    radial-gradient(ellipse 110% 70% at 8% -10%, var(--sc-blog-bg-radial-a), transparent 52%),
+    radial-gradient(ellipse 90% 60% at 96% 12%, var(--sc-blog-bg-radial-b), transparent 48%),
+    linear-gradient(180deg, var(--sc-blog-bg-start) 0%, var(--sc-blog-bg-mid) 42%, var(--sc-blog-bg-end) 100%);
+  background-attachment: scroll;
+
+  &::before {
+    @include mesh-grid-overlay(
+      44px,
+      rgb(56 189 248 / 0.06),
+      radial-gradient(ellipse 92% 72% at 50% 36%, black, transparent)
+    );
+  }
+}
+
+/// 视口宽度 ≤ $bp 时生效（如 `@include respond-down($bp-sm) { ... }`）
+@mixin respond-down($bp) {
+  @media (width <= $bp) {
+    @content;
+  }
+}
+
+/// 视口宽度 > $bp 时生效
+@mixin respond-up($bp) {
+  @media (width > $bp) {
+    @content;
+  }
+}
+
+/// 子应用页面滚动容器（flex 链 + 细滚动条）
+@mixin sub-app-page {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+
+  @include thin-scrollbar;
+}
+
+/// 子应用内容版心（与 $sub-app-content-max-width / $sub-app-shell-padding 对齐）
+@mixin sub-app-page-inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: $sub-app-content-max-width;
+  margin: 0 auto;
+  padding: 0 $sub-app-shell-padding;
+}
+
+/// WebKit 细滚动条
+@mixin thin-scrollbar($width: 8px, $thumb: rgba(148, 163, 184, 0.25)) {
+  &::-webkit-scrollbar {
+    width: $width;
+    height: $width;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: $thumb;
+    border-radius: math.div($width, 2);
+  }
+}
+
+/// 渐变填充文字（WebKit）
+@mixin text-gradient-fill($gradient) {
+  background: $gradient;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/// 卡片悬停轻微上浮 + 阴影增强
+@mixin card-lift-hover($lift: -4px, $shadow-focus: 0 20px 48px black-alpha(0.12)) {
+  transition:
+    transform $dur-fast $ease-out,
+    box-shadow $dur-fast $ease-out,
+    border-color $dur-fast $ease-out;
+
+  &:hover {
+    transform: translateY($lift);
+    box-shadow: $shadow-focus;
+  }
+}

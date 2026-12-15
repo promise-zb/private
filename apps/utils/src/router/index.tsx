@@ -22,7 +22,7 @@ function UtilsShell() {
 }
 
 const UtilsList = lazy(() => import('@/pages/list'));
-const StockCost = lazy(() => import('@/pages/stock-cost'));
+const StockCost = lazy(() => import('@/pages/stock_cost'));
 const OpenApi = lazy(() => import('@/pages/openapi'));
 const FloorArea = lazy(() => import('@local/floor-area/web'));
 const Sign = lazy(() => import('@local/sign/web'));

@@ -5,16 +5,16 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./manualChunks.d.ts",
-      "default": "./manualChunks.mjs"
+      "types": "./manual_chunks.d.ts",
+      "default": "./manual_chunks.mjs"
     },
-    "./loadDeployEnv": {
-      "types": "./loadDeployEnv.d.ts",
-      "default": "./loadDeployEnv.mjs"
+    "./load_deploy_env": {
+      "types": "./load_deploy_env.d.ts",
+      "default": "./load_deploy_env.mjs"
     },
-    "./logDeployTag": {
-      "types": "./logDeployTag.d.ts",
-      "default": "./logDeployTag.ts"
+    "./log_deploy_tag": {
+      "types": "./log_deploy_tag.d.ts",
+      "default": "./log_deploy_tag.ts"
     }
   }
 }

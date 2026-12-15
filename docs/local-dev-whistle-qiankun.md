@@ -10,7 +10,7 @@
 | qiankun 拉子应用 HTML 不报混合内容 / 错误协议  | 开发态 entry 使用 **`window.location.origin + '/子应用base/'`**（见 `apps/main/src/utils/qiankun.ts` 中 `devMicroEntry`） |
 | 子应用 Vite 的 `base` 与生产一致               | 各子应用 `vite.config` 中 **`base: '/xxx/'`**，开发与生产相同                                                             |
 | Whistle 规则尽量少                             | **整站一条** 指到主应用；子路径由主应用 **Vite `server.proxy`** 转发到各子应用端口                                        |
-| 端口与路径只维护一处                           | **`apps/main/src/utils/microAppsDev.ts`**：`qiankun` 注册与 `main/vite.config` 的 proxy 均由此生成                        |
+| 端口与路径只维护一处                           | **`apps/main/src/utils/micro_apps_dev.ts`**：`qiankun` 注册与 `main/vite.config` 的 proxy 均由此生成                        |
 
 ## 架构示意
 
@@ -36,7 +36,7 @@
 
 ## 端口约定（与代码一致）
 
-定义位置：**`apps/main/src/utils/microAppsDev.ts`**（由 **`pnpm micro-app:create`** / **`packages/micro-app-cli/micro-apps.registry.json`** 自动生成；手动新增时请改 registry 后执行 `pnpm micro-app:sync`）。子应用 `vite.config` 的 `server.port` / `base` 须与之一致。
+定义位置：**`apps/main/src/utils/micro_apps_dev.ts`**（由 **`pnpm micro-app:create`** / **`packages/micro-app-cli/micro-apps.registry.json`** 自动生成；手动新增时请改 registry 后执行 `pnpm micro-app:sync`）。子应用 `vite.config` 的 `server.port` / `base` 须与之一致。
 
 | 应用   | 开发端口 | 路径前缀（`activeRule` / `base`） |
 | ------ | -------- | --------------------------------- |
@@ -91,7 +91,7 @@ promise-zb.github.io/ http://127.0.0.1:9000/
 
 若需手改：
 
-1. **`packages/micro-app-cli/micro-apps.registry.json`**：增加应用元数据后执行 **`pnpm micro-app:sync`**（会重写 `microAppsDev.ts` 等）。
+1. **`packages/micro-app-cli/micro-apps.registry.json`**：增加应用元数据后执行 **`pnpm micro-app:sync`**（会重写 `micro_apps_dev.ts` 等）。
 2. **子应用 `vite.config.ts`**：`base: '/<name>/'`、`server.port` 与 registry 一致；`vite-plugin-qiankun` 的 name 与 `name` 字段一致。
 3. **子应用路由**：`createBrowserRouter` 的根路径为 `/<name>`（与 `activeRule`、`base` 一致）。
 4. 重新执行根目录 `pnpm dev`，确认 Whistle 仍只需 **一条** 指向 `9000` 的规则。
@@ -103,13 +103,13 @@ promise-zb.github.io/ http://127.0.0.1:9000/
 | 控制台报 Vite「与 base URL 不一致」或子应用 404 | Whistle 或某层代理 **剥掉了** `/blog`、`/agent` 等前缀；目标应保留前缀转发到主应用 `9000`，由主应用再 proxy 到子端口。   |
 | `ERR_SSL_PROTOCOL_ERROR` 访问 localhost         | 在 HTTPS 页中错误使用了 `//localhost` 或未写协议的 URL；开发态应使用 **`http://127.0.0.1`** 或同源 **`origin + path`**。 |
 | 子应用 HMR 不工作                               | 确认 **`main` 的 `server.proxy` 对对应前缀开启了 `ws: true`**（已在 `vite.config` 中配置）。                             |
-| 改了端口但代理仍连旧端口                        | 端口以 **`microAppsDev.ts`** 为准；修改后需重启主应用 Vite。                                                             |
+| 改了端口但代理仍连旧端口                        | 端口以 **`micro_apps_dev.ts`** 为准；修改后需重启主应用 Vite。                                                             |
 
 ## 相关文件
 
 | 文件                                  | 作用                                                  |
 | ------------------------------------- | ----------------------------------------------------- |
-| `apps/main/src/utils/microAppsDev.ts` | 子应用 name / port / prodBase / activeRule 唯一数据源 |
+| `apps/main/src/utils/micro_apps_dev.ts` | 子应用 name / port / prodBase / activeRule 唯一数据源 |
 | `apps/main/src/utils/qiankun.ts`      | qiankun 注册、`devMicroEntry` 逻辑                    |
 | `apps/main/vite.config.ts`            | 开发态 `server.proxy`（由 `microAppsDev` 生成）       |
 | 各 `apps/<子应用>/vite.config.ts`     | `base`、`server.port`、qiankun 插件名                 |

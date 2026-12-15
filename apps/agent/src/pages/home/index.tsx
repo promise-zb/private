@@ -6,7 +6,7 @@ import type { AttachmentsProps } from '@ant-design/x';
 import Markdown from '@ant-design/x-markdown';
 import { Avatar, message as antdMessage, type GetRef, type UploadFile } from 'antd';
 import { deltaToContent, deltaToReasoning, getLLMOutput, type UserMessageContent } from '@/api';
-import TypingDots from './TypingDots';
+import TypingDots from './components/typing_dots';
 import {
   HOME_WELCOME,
   MD_STREAMING_DONE,

@@ -1,4 +1,4 @@
-/** 持仓价格/佣金格式化，与前端 `apps/utils/src/utils/stockCost.ts` 规则一致。 */
+/** 持仓价格/佣金格式化，与前端 `apps/utils/src/utils/stock_cost.ts` 规则一致。 */
 
 export const STOCK_PRICE_DECIMALS = 3;
 export const STOCK_COMMISSION_DECIMALS = 2;

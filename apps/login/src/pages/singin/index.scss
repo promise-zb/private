@@ -1,6 +1,6 @@
 @use '@style-config/variables' as *;
 @use '@style-config/mixins' as m;
-@use '../../styles/login-shared' as *;
+@use '../../styles/login_shared' as *;
 
 .login-page--singin {
   width: min(440px, 92vw);

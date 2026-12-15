@@ -1,5 +1,5 @@
 import { appSeoPresets, applyDocumentSeo } from '@packages/seo';
-import { logDeployTag } from '@packages/vite-build-utils/logDeployTag';
+import { logDeployTag } from '@packages/vite-build-utils/log_deploy_tag';
 import React from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { qiankunWindow, renderWithQiankun } from 'vite-plugin-qiankun/dist/helper';

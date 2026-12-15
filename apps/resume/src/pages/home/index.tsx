@@ -8,9 +8,9 @@ import {
   skills,
   workExperience,
   type ResumeProject,
-} from '@/data/resumeContent';
-import { parseProjectCard } from '@/utils/parseProjectCard';
-import { downloadResumePublicPdf } from '@/utils/downloadResumePublicPdf';
+} from '@/data/resume_content';
+import { parseProjectCard } from '@/utils/parse_project_card';
+import { downloadResumePublicPdf } from '@/utils/download_resume_public_pdf';
 import React, { useState, type ReactElement } from 'react';
 import './index.scss';
 

@@ -1,8 +1,8 @@
 import { ApiOutlined } from '@ant-design/icons';
 import { Alert, Card, Collapse, Steps, Table, Tabs, Tag, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
-import { CodeBlock } from './CodeBlock';
-import { ProjectOverview } from './ProjectOverview';
+import { CodeBlock } from './components/code_block';
+import { ProjectOverview } from './components/project_overview';
 import {
   API_OPERATIONS,
   FACTORY_NAME,
@@ -56,7 +56,7 @@ function OpenApiDemo() {
           type="info"
           showIcon
           className="openapi-demo__alert"
-          message="文档与代码同步方式"
+          title="文档与代码同步方式"
           description={
             <>
               修改 YAML 后执行 <Typography.Text code>pnpm run generate</Typography.Text>，业务代码从{' '}
@@ -103,7 +103,7 @@ function OpenApiDemo() {
                   </Card>
                   <Card title="2. 业务封装（可选）" size="small">
                     <Typography.Paragraph type="secondary">
-                      可参考 <Typography.Text code>apps/utils/src/api/stockServer.ts</Typography.Text>{' '}
+                      可参考 <Typography.Text code>apps/utils/src/api/stock_server.ts</Typography.Text>{' '}
                       对生成方法做薄封装，统一处理 <Typography.Text code>data</Typography.Text> 为空等情况。
                     </Typography.Paragraph>
                     <CodeBlock code={WRAPPER_SNIPPET} title="封装示例" />

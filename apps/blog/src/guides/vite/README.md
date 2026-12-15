@@ -94,7 +94,7 @@ define: {
 }
 ```
 
-本仓库各应用调用 `@packages/vite-build-utils/loadDeployEnv` 的 `deployTagDefine()`，把 `VITE_DEPLOY_TAG` 放进去。
+本仓库各应用调用 `@packages/vite-build-utils/load_deploy_env` 的 `deployTagDefine()`，把 `VITE_DEPLOY_TAG` 放进去。
 
 ### 资源前缀
 
@@ -123,7 +123,7 @@ export default {
 };
 ```
 
-主应用听 9000。子应用端口从 9001 到 9007，和 `apps/main/src/utils/microAppsDev.ts` 里的表一致。
+主应用听 9000。子应用端口从 9001 到 9007，和 `apps/main/src/utils/micro_apps_dev.ts` 里的表一致。
 
 ### 别名
 

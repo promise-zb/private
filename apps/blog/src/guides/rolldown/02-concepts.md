@@ -82,7 +82,7 @@ output: {
 
 ### 本仓库的函数
 
-`packages/vite-build-utils/manualChunks.mjs` 按 id 归类。
+`packages/vite-build-utils/manual_chunks.mjs` 按 id 归类。
 
 ```js
 export function appManualChunks(id) {
@@ -202,7 +202,7 @@ build: {
 
 ### 什么时候改、什么时候留着
 
-生产包太大、你要指定 React 单独成块时，改 `manualChunks.mjs`。
+生产包太大、你要指定 React 单独成块时，改 `manual_chunks.mjs`。
 
 ```js
 return 'vendor';

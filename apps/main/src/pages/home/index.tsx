@@ -10,7 +10,7 @@ import {
   BACKEND_ENV_ROWS,
   BACKEND_INTRO,
   type BackendCommandRow,
-} from './backendData';
+} from './backend_data';
 import './index.scss';
 import { ARCHITECTURE, OVERVIEW, PACKAGES, SUB_APPS, TECH_STACK } from './preset';
 

@@ -10,7 +10,7 @@ export const APPS_DIR = path.join(REPO_ROOT, 'apps');
 export const TEMPLATES_DIR = path.join(PKG_ROOT, 'templates');
 
 export const GENERATED = {
-  microAppsDev: path.join(REPO_ROOT, 'apps/main/src/utils/microAppsDev.ts'),
+  microAppsDev: path.join(REPO_ROOT, 'apps/main/src/utils/micro_apps_dev.ts'),
   mainShell: path.join(REPO_ROOT, 'apps/main/src/generated/micro-app-shell.generated.ts'),
   homeMicroApps: path.join(REPO_ROOT, 'apps/main/src/pages/home/microApps.generated.ts'),
   seoPresets: path.join(REPO_ROOT, 'packages/seo/src/micro-app-seo.generated.ts'),

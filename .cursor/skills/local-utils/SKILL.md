@@ -27,6 +27,7 @@ description: >-
 - 不要使用 TypeScript `enum`。状态、文案用单个字段的常量映射，例如 `areaStatus`、`areaMessage`、`roomName`。
 - 组件默认导出函数。props 用一个 interface，默认值写在解构里。调用处保持短，由父组件决定是否渲染。
 - 网页端控件遵循 [web-antd](../web-antd/SKILL.md)。画布、地图、签名板这些 antd 没有的交互保持现有写法。手机端不用 antd。
+- 目录和文件名遵循 [frontend-dirs](../frontend-dirs/SKILL.md)。
 
 ## 改完
 

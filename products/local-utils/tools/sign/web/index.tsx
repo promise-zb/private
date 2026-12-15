@@ -12,9 +12,9 @@ import {
 import './polyfills'
 import { loadPdf, renderPdfPage } from './pdf'
 import { savePdf } from './save'
-import SignModal from './SignModal'
-import { deleteSignature, loadSignatures, saveSignature } from './signatureStore'
-import './page.css'
+import SignModal from './components/sign_modal'
+import { deleteSignature, loadSignatures, saveSignature } from './signature_store'
+import './index.css'
 
 type SavedSign = { id: string; png: Uint8Array; url: string }
 type Editor = { id: string | null; png: Uint8Array | null }
@@ -344,7 +344,7 @@ export default function SignPage() {
             {stamps.length > 0 ? ` · 已盖 ${stamps.length} 处` : ''}
           </Typography.Paragraph>
         ) : null}
-        {docError ? <Alert type="warning" showIcon message={docError} /> : null}
+        {docError ? <Alert type="warning" showIcon title={docError} /> : null}
       </Card>
 
       <Card title="2. 手写签名">

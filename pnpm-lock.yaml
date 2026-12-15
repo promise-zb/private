@@ -410,13 +410,13 @@ importers:
         version: link:../../products/local-utils/tools/cidr
       '@local/floor-area':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/floor-area
+        version: link:../../products/local-utils/tools/floor_area
       '@local/sign':
         specifier: workspace:*
         version: link:../../products/local-utils/tools/sign
       '@local/sz-map':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/sz-map
+        version: link:../../products/local-utils/tools/sz_map
       '@packages/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
@@ -547,13 +547,13 @@ importers:
         version: link:tools/cidr
       '@local/floor-area':
         specifier: workspace:*
-        version: link:tools/floor-area
+        version: link:tools/floor_area
       '@local/sign':
         specifier: workspace:*
         version: link:tools/sign
       '@local/sz-map':
         specifier: workspace:*
-        version: link:tools/sz-map
+        version: link:tools/sz_map
       '@react-navigation/native':
         specifier: ^7.1.17
         version: 7.5.3(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
@@ -632,7 +632,7 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
 
-  products/local-utils/tools/floor-area:
+  products/local-utils/tools/floor_area:
     dependencies:
       antd:
         specifier: ^6.3.0
@@ -700,7 +700,7 @@ importers:
         specifier: ^3.2.4
         version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(yaml@2.8.3)
 
-  products/local-utils/tools/sz-map:
+  products/local-utils/tools/sz_map:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0

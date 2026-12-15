@@ -8,10 +8,10 @@
 
 | 工具 | 网页路径 | 代码 |
 | --- | --- | --- |
-| 图纸面积计算 | `/utils/floor-area` | `tools/floor-area` |
+| 图纸面积计算 | `/utils/floor-area` | `tools/floor_area` |
 | 签名助手 | `/utils/sign` | `tools/sign` |
 | CIDR 是否覆盖的对比 | `/utils/cidr` | `tools/cidr` |
-| 深圳规划地图 | `/utils/sz-map` | `tools/sz-map` |
+| 深圳规划地图 | `/utils/sz-map` | `tools/sz_map` |
 
 说明在 [docs/floor-area.md](docs/floor-area.md)、[docs/sign.md](docs/sign.md)、[docs/cidr.md](docs/cidr.md)、[docs/sz-map.md](docs/sz-map.md)。
 

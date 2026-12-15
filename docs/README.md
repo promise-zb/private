@@ -58,7 +58,7 @@
 | utils | 子应用 | 9006 | `/utils/` |
 | login | 子应用 | 9007 | `/login/` |
 
-端口与菜单以 **`packages/micro-app-cli/micro-apps.registry.json`** 为准；改 registry 后执行 `pnpm micro-app:sync`。自动生成文件见 `apps/main/src/utils/microAppsDev.ts`。
+端口与菜单以 **`packages/micro-app-cli/micro-apps.registry.json`** 为准；改 registry 后执行 `pnpm micro-app:sync`。自动生成文件见 `apps/main/src/utils/micro_apps_dev.ts`。
 
 ## 横切能力现状（速览）
 

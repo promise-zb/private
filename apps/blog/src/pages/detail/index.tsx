@@ -1,7 +1,7 @@
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeftOutlined, ArrowRightOutlined } from '@ant-design/icons';
 import { Button, Card, Menu, Space, Typography } from 'antd';
-import { BlogMarkdown } from '@/components/BlogMarkdown';
+import { BlogMarkdown } from '@/components/blog_markdown';
 import { findSeries, guideHref } from '@/guides/catalog';
 import './index.scss';
 

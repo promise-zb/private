@@ -1,5 +1,5 @@
 import { appManualChunks } from '@packages/vite-build-utils';
-import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/loadDeployEnv';
+import { deployTagDefine, loadDeployEnv } from '@packages/vite-build-utils/load_deploy_env';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { defineConfig, loadEnv } from 'vite';

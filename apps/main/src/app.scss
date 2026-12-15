@@ -1,6 +1,6 @@
 @use '@style-config/variables' as *;
 @use '@style-config/themes' as themes;
-@use '@style-config/semantic-palette';
+@use '@style-config/semantic_palette';
 @use '@style-config/mixins' as m;
 
 /* 主应用全局 CSS 变量（与 Ant Design / 布局对齐） */

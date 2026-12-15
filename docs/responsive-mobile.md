@@ -41,7 +41,7 @@
 
 ### 断点变量
 
-定义于 `scss/_variables.scss`，与 Ant Design `Grid` 的 `md` / `lg` 对齐：
+定义于 `scss/variables.scss`，与 Ant Design `Grid` 的 `md` / `lg` 对齐：
 
 | 变量 | 值 | 典型用途 |
 | --- | --- | --- |
@@ -62,7 +62,7 @@
 
 ### 响应式 mixin
 
-定义于 `scss/_mixins.scss`：
+定义于 `scss/mixins.scss`：
 
 | Mixin | 作用 |
 | --- | --- |
@@ -142,7 +142,7 @@ Vite 别名：`@style-config` → `packages/style-config/scss`（各 app 的 `vi
 
 | 应用 | 文件 / 区域 | 适配内容 |
 | --- | --- | --- |
-| **blog** | `_blog-shared.scss`、列表 / 详情 SCSS | 版心 padding 用 token；Tabs / 卡片小屏优化；Markdown 表格 `overflow-x: auto` |
+| **blog** | `blog_shared.scss`、列表 / 详情 SCSS | 版心 padding 用 token；Tabs / 卡片小屏优化；Markdown 表格 `overflow-x: auto` |
 | **utils** | `list`、`stock-cost`、`openapi` | 统一 `sub-app-page` / `sub-app-page-inner`；Grid 窄屏单列；Tabs 可横向滚动 |
 | **agent** | `pages/home/index.scss` | masthead 小屏纵向堆叠；底部输入区 padding / 字号；对话气泡已有 `min-width: 0` |
 | **skill** | `pages/home/index.scss` | 双栏 Grid 在 `$bp-sm` 以下变单列；统一 page shell |

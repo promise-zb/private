@@ -1,12 +1,12 @@
-import { recordSiteVisit } from '@/api/recordSiteVisit';
-import { clearAdminToken, readAdminToken } from '@/auth/adminToken';
+import { recordSiteVisit } from '@/api/record_site_visit';
+import { clearAdminToken, readAdminToken } from '@/auth/admin_token';
 import {
   microAppBlogSurfaceKeys,
   microAppMenuEntries,
   microAppMenuPaths,
 } from '@/generated/micro-app-shell.generated';
-import { useAppTheme, type AppThemeMode } from '@/theme/useAppTheme';
-import { microAppsDev } from '@/utils/microAppsDev';
+import { useAppTheme, type AppThemeMode } from '@/theme/use_app_theme';
+import { microAppsDev } from '@/utils/micro_apps_dev';
 import './index.scss';
 import { SiteLocaleSwitcher } from '@packages/i18n';
 import { appSeoPresets, applyDocumentSeo } from '@packages/seo';

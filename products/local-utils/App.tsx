@@ -6,7 +6,7 @@ import FloorAreaScreen from '@local/floor-area/app'
 import SignScreen from '@local/sign/app'
 import CidrScreen from '@local/cidr/app'
 import SzMapScreen from '@local/sz-map/app'
-import Home from './src/Home'
+import Home from './src/home'
 
 const Stack = createNativeStackNavigator<RootStack>()
 

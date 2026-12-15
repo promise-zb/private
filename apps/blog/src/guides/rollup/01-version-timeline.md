@@ -232,7 +232,7 @@ output: {
 }
 ```
 
-本仓库的 `packages/vite-build-utils/manualChunks.mjs` 导出的就是函数：React 相关返回 `react-vendor`，其它依赖返回 `vendor`。它挂在 Vite 8 的 `rolldownOptions.output.manualChunks` 上，不挂在一份 `rollup.config.mjs` 上。
+本仓库的 `packages/vite-build-utils/manual_chunks.mjs` 导出的就是函数：React 相关返回 `react-vendor`，其它依赖返回 `vendor`。它挂在 Vite 8 的 `rolldownOptions.output.manualChunks` 上，不挂在一份 `rollup.config.mjs` 上。
 
 ### 打本仓库的页面不要回到 4.0
 

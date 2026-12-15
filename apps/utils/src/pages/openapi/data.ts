@@ -104,7 +104,7 @@ export const OPENAPI_PATH_ROWS = [
 ] as const;
 
 export const OPENAPI_CONSUMERS = [
-  { path: 'apps/utils/src/api/stockServer.ts', desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）' },
+  { path: 'apps/utils/src/api/stock_server.ts', desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）' },
   { path: 'apps/blog/', desc: '从 0 到 1 教程站，正文是本地 Markdown，不调用 Blog 接口' },
   { path: 'apps/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
 ] as const;
@@ -136,7 +136,7 @@ export const WORKFLOW_STEPS = [
 
 export const INIT_SNIPPET = `import { OpenApiApiServer } from '@packages/openapi';
 
-/** 与 apps/utils/src/api/stockServer.ts 相同写法 */
+/** 与 apps/utils/src/api/stock_server.ts 相同写法 */
 export const apiServer = OpenApiApiServer({
   BASE:
     import.meta.env.VITE_API_SERVER_BASE?.trim() ||

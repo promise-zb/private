@@ -1,5 +1,5 @@
-import { qiankunState } from '@/utils/qiankunGlobalState';
-import { microAppsDev } from '@/utils/microAppsDev';
+import { qiankunState } from '@/utils/qiankun_global_state';
+import { microAppsDev } from '@/utils/micro_apps_dev';
 import { registerMicroApps, start } from 'qiankun';
 
 const isDev = process.env.NODE_ENV === 'development';
@@ -12,7 +12,7 @@ export { microAppsDev };
  *   本地 Vite 只有 HTTP → `ERR_SSL_PROTOCOL_ERROR`。
  * - 通过 Whistle 把浏览器地址留在 `https://*.workers.dev` 或 `https://*.github.io` 时，用「同源 + 路径」拉子应用 HTML，避免混合内容与错误协议。
  * - Whistle 整站指到主应用即可，例如 `private.promise-zb.workers.dev/` 或 `promise-zb.github.io/` → `http://127.0.0.1:9000/`
- *   主应用 Vite 的 `server.proxy` 与下方注册列表同源（`src/utils/microAppsDev.ts`），会把各 `activeRule` 转发到对应端口并保留路径前缀。
+ *   主应用 Vite 的 `server.proxy` 与下方注册列表同源（`src/utils/micro_apps_dev.ts`），会把各 `activeRule` 转发到对应端口并保留路径前缀。
  * - 本地直连子应用调试时仍可用 `http://127.0.0.1:子端口/xxx/`（见下方非线上域名分支）。
  *
  * 各子应用 dev 与 prod 的 `base` 均为 `/xxx/`（见各子应用 vite.config）；经主应用代理访问时路径为 `/xxx/...`，与 base 一致。

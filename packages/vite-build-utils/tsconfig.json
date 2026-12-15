@@ -7,5 +7,5 @@
     "moduleResolution": "bundler",
     "target": "ESNext"
   },
-  "include": ["*.d.ts", "logDeployTag.ts"]
+  "include": ["*.d.ts", "log_deploy_tag.ts"]
 }

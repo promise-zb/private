@@ -10,8 +10,8 @@ import {
   saveHistory,
   type CoverStatus,
 } from '../src/index'
-import CidrField from './CidrField'
-import './page.css'
+import CidrField from './components/cidr_field'
+import './index.css'
 
 const coverColor: Record<CoverStatus, string> = {
   same: 'blue',

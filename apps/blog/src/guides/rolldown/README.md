@@ -83,7 +83,7 @@ build: { rolldownOptions: { output: {} } }
 manualChunks: { 'react-vendor': ['react', 'react-dom'] }
 ```
 
-本仓库没有写这个对象。每个应用写的是 `manualChunks: appManualChunks`。函数在 `packages/vite-build-utils/manualChunks.mjs`。
+本仓库没有写这个对象。每个应用写的是 `manualChunks: appManualChunks`。函数在 `packages/vite-build-utils/manual_chunks.mjs`。
 
 ### 文件名模板
 

@@ -4,9 +4,9 @@
 
 ## 内容
 
-- `scss/_variables.scss`：颜色、圆角、层级、动效等设计 token
-- `scss/_mixins.scss`：玻璃面板、网格底纹、细滚动条、渐变文字、卡片悬停等
-- `scss/_themes.scss`：可选的 `:root` CSS 变量注入（`@include root-tokens`）
+- `scss/variables.scss`：颜色、圆角、层级、动效等设计 token
+- `scss/mixins.scss`：玻璃面板、网格底纹、细滚动条、渐变文字、卡片悬停等
+- `scss/themes.scss`：可选的 `:root` CSS 变量注入（`@include root-tokens`）
 - `scss/index.scss`：`@forward` 以上模块
 
 ## 在子应用中使用
@@ -34,7 +34,7 @@
 
 子应用 `#app-root` 在独立运行时用 `100vh` 铺满视口；嵌入主应用时应使用 `height/minHeight: 100%`，由主应用 `.main-content--flush` + `#sub-app` 提供高度链，避免四周露主应用底色、出现双滚动条。
 
-## 浅色 / 暗色语义变量（`scss/_semantic-palette.scss`）
+## 浅色 / 暗色语义变量（`scss/semantic_palette.scss`）
 
 在 `html` 上切换 `data-theme="light" | "dark"` 后，提供：
 

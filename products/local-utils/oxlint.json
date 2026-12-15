@@ -8,9 +8,9 @@
     "**/.expo/**",
     "**/node_modules/**",
     "**/coverage/**",
-    "tools/sz-map/src/parcels.js",
-    "tools/sz-map/src/road-data.js",
-    "tools/sz-map/src/metro-data.js",
-    "tools/sz-map/src/place-data.js"
+    "tools/sz_map/src/parcels.js",
+    "tools/sz_map/src/road_data.js",
+    "tools/sz_map/src/metro_data.js",
+    "tools/sz_map/src/place_data.js"
   ]
 }

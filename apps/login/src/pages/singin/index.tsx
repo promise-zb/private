@@ -1,5 +1,5 @@
 import logo from '@/assets/logo.png';
-import { adminLogin, readAdminToken, saveAdminToken } from '@/api/adminAuth';
+import { adminLogin, readAdminToken, saveAdminToken } from '@/api/admin_auth';
 import { useT } from '@packages/i18n';
 import { message, Button, Form, Input, Checkbox, Image, Typography } from 'antd';
 import { useEffect } from 'react';

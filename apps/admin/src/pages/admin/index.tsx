@@ -1,4 +1,4 @@
-import { fetchVisitors, readAdminToken, refreshVisitorCity, type VisitorRow } from '@/api/adminAuth';
+import { fetchVisitors, readAdminToken, refreshVisitorCity, type VisitorRow } from '@/api/admin_auth';
 import { getAntdLocale, useLocale } from '@packages/i18n';
 import { Button, Card, Statistic, Table, Typography } from 'antd';
 import type { ColumnsType } from 'antd/es/table';

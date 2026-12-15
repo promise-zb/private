@@ -171,7 +171,7 @@ output: {
 }
 ```
 
-`manualChunks` 的函数来自 `@packages/vite-build-utils`。要改分组时改 `packages/vite-build-utils/manualChunks.mjs`。
+`manualChunks` 的函数来自 `@packages/vite-build-utils`。要改分组时改 `packages/vite-build-utils/manual_chunks.mjs`。
 
 ### Node 前提跟着 Vite
 

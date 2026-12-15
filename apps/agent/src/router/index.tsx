@@ -1,6 +1,6 @@
 import React, { lazy } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
-import AgentLayout from '../layouts/AgentLayout';
+import AgentLayout from '../layouts/agent_layout';
 
 const Home = lazy(() => import('@/pages/home'));
 

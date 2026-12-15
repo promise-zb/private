@@ -13,6 +13,7 @@ description: >-
 ## 在本仓库里怎么落地
 
 - 网页端遵循 [web-antd](../web-antd/SKILL.md)：能使用 antd 的组件尽量都使用，减少自己不必要的封装。
+- 前端目录遵循 [frontend-dirs](../frontend-dirs/SKILL.md)。
 - OpenAPI 指 `@packages/openapi` 生成的 `OpenApi*` 工厂（如 `OpenApiApiServer`）。契约在 `api/*.yaml`。改过 yaml 后在 `packages/openapi` 执行 `pnpm run generate`，调用处用生成出的方法，不要手写 `fetch` 或另造类型。
 - 某接口确实不能走 OpenAPI 时，停下来说明原因，等用户确认后再决定写法。
 - 直接写在调用处能看懂的逻辑不要再包一层。不为了一两处调用新增 wrapper、工具函数或抽象层。

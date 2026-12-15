@@ -140,7 +140,7 @@ pnpm micro-app:remove
 ## qiankun 与联调
 
 - 主应用在路由对应位置需提供子应用挂载容器（见 `apps/main` 内 qiankun 注册）。
-- 各微应用 `vite.config` 使用 `vite-plugin-qiankun`；**开发端口与 `base` 以 `apps/main/src/utils/microAppsDev.ts` 为准**（数据源：`packages/micro-app-cli/micro-apps.registry.json`）。
+- 各微应用 `vite.config` 使用 `vite-plugin-qiankun`；**开发端口与 `base` 以 `apps/main/src/utils/micro_apps_dev.ts` 为准**（数据源：`packages/micro-app-cli/micro-apps.registry.json`）。
 - 通过 **Whistle 走线上域名** 联调：见 [`docs/local-dev-whistle-qiankun.md`](docs/local-dev-whistle-qiankun.md)（主应用 9000 代理子路径，勿在 Whistle 剥前缀）。
 - 常见问题：**Target container not existed** — 先确认容器 DOM 已渲染，再注册/挂载；必要时延后到布局/路由就绪之后。
 

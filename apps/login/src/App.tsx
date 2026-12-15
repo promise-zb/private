@@ -1,6 +1,6 @@
 import { AntdLocaleProvider, I18nProvider } from '@packages/i18n';
 import { RouterProvider } from 'react-router-dom';
-import LoginSeoSync from '@/components/LoginSeoSync';
+import LoginSeoSync from '@/components/login_seo_sync';
 import { routers } from '@/router';
 
 const loginTheme = {

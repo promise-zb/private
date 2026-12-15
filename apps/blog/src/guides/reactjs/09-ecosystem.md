@@ -286,7 +286,7 @@ root.render(<App />);
 
 ### 生产前缀和开发端口在注册表里
 
-`packages/micro-app-cli/micro-apps.registry.json` 写着名字和端口。主应用 `apps/main/src/utils/microAppsDev.ts` 写着 `activeRule` 和 `prodBase`，例如博客是 `/blog` 和 `/blog/`。路由 path 和这里不一致时，页面会空白。
+`packages/micro-app-cli/micro-apps.registry.json` 写着名字和端口。主应用 `apps/main/src/utils/micro_apps_dev.ts` 写着 `activeRule` 和 `prodBase`，例如博客是 `/blog` 和 `/blog/`。路由 path 和这里不一致时，页面会空白。
 
 ```tsx
 const router = createBrowserRouter([
