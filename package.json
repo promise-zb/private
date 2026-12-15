@@ -9,6 +9,7 @@
     "build": "cross-env NODE_ENV=production && rm -rf dist && turbo run build --filter=./apps/*",
     "dev": "node ./scripts/dev.mjs",
     "dev:wechat": "pnpm --parallel --filter @wechat-oa/cli --filter @wechat-oa/web dev",
+    "start:office": "pnpm --dir products/office-engine start",
     "wechat": "pnpm --filter @wechat-oa/cli wechat",
     "lint": "turbo run lint --filter=./apps/*",
     "typecheck": "turbo run typecheck --filter=./apps/* --filter=@packages/openapi",

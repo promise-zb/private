@@ -1,0 +1,15 @@
+[package]
+name = "office-app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cosmic-text = "0.19"
+excel-app = { path = "../excel/app" }
+ppt-app = { path = "../ppt/app" }
+rfd = "0.15"
+softbuffer = "0.4"
+winit = "0.30"
+word-app = { path = "../word/app" }

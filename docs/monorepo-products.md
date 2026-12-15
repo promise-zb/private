@@ -1,6 +1,6 @@
 # 独立产品并入当前仓库
 
-三个仓库按「怎么交付」放进 `products/`，现有站点继续留在 `apps/`、`packages/`、`backend/`、`api/`。`local-utils` 和公众号已经按这个边界迁进来。office-engine 还没搬。
+三个仓库按「怎么交付」放进 `products/`，现有站点继续留在 `apps/`、`packages/`、`backend/`、`api/`。`local-utils`、公众号和 office-engine 已经按这个边界迁进来。
 
 判断只有一条：跟现有站点同一次 `pnpm build`、同一次 Cloudflare 部署的，继续放站点目录；单独发布，或只在本机打包自用的，整仓放进 `products/<名字>/`。产品自己的前端、后端、文稿、引擎都留在这个产品目录里，以后再来的仓库也按这条归类。
 
@@ -133,6 +133,4 @@ products/<name>/
 
 本机电脑自检在 `products/other/self_check/`。它不进 pnpm workspace，也不参与站点构建。
 
-## 还没做的
-
-office-engine 先不动。
+Office 引擎在 `products/office-engine/`。Cargo workspace 留在这个目录，不进 pnpm workspace，不参与 `pnpm build`。仓库根执行 `pnpm start:office`。行数检查技能在 `.cursor/skills/rust-file-size`。源目录没有 git 历史，这次是按文件拷进来的，`target/` 没有带进来。

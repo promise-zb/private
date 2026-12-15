@@ -1,0 +1,7 @@
+{
+  "name": "office-engine",
+  "private": true,
+  "scripts": {
+    "start": "sh scripts/start.sh"
+  }
+}

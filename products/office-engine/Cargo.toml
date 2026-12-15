@@ -1,0 +1,28 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/word/model",
+    "crates/word/docx",
+    "crates/word/layout",
+    "crates/word/app",
+    "crates/excel/model",
+    "crates/excel/calc",
+    "crates/excel/xlsx",
+    "crates/excel/app",
+    "crates/ppt/model",
+    "crates/ppt/layout",
+    "crates/ppt/pptx",
+    "crates/ppt/app",
+    "crates/office",
+]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+publish = false
+
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

@@ -5,7 +5,9 @@
     "products/local-utils/tools/sz_map/src/road_data.js",
     "products/local-utils/tools/sz_map/src/metro_data.js",
     "products/local-utils/tools/sz_map/src/place_data.js",
-    "products/wechat-account-article/collections"
+    "products/wechat-account-article/collections",
+    "products/office-engine/crates",
+    "products/office-engine/target"
   ],
   "tabWidth": 2,
   "endOfLine": "lf",

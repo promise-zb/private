@@ -1,0 +1,22 @@
+[package]
+name = "ppt-app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "ppt_app"
+path = "src/lib.rs"
+
+[[bin]]
+name = "ppt-app"
+path = "src/main.rs"
+
+[dependencies]
+ppt-layout = { path = "../layout" }
+ppt-model = { path = "../model" }
+ppt-pptx = { path = "../pptx" }
+rfd = "0.15"
+softbuffer = "0.4"
+winit = "0.30"
