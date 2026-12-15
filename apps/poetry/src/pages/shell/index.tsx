@@ -27,7 +27,7 @@ export function PoetryShell() {
       <div className="poetry">
         <header className="site-header">
           <Link className="site-name" to="/poetry">
-            诗文集
+            诗词赏析
           </Link>
           <p className="site-note">宋词、宋诗已经检查完毕，其余各集还在核对</p>
         </header>

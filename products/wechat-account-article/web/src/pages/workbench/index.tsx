@@ -584,7 +584,12 @@ async function fetchDraftPages(): Promise<DraftListItem[]> {
 }
 
 function readCollection(): string {
-  return decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, ''));
+  const path = location.pathname.replace(/^\/+|\/+$/g, '');
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }
 
 function isScheduledDraft(item: DraftListItem): boolean {

@@ -42,7 +42,7 @@ export function LibraryPage() {
         : {
             title: SITE_NAME,
             description: SITE_DESCRIPTION,
-            path: '/',
+            path: '/poetry',
             robots: 'noindex,follow',
           },
   );

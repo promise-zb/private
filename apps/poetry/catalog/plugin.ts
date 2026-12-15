@@ -1,7 +1,7 @@
 import { createReadStream } from 'node:fs';
 import { cp, mkdir, readFile, realpath, writeFile } from 'node:fs/promises';
 import type { ServerResponse } from 'node:http';
-import { extname, join, sep } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import type { Connect, Plugin } from 'vite';
 import { buildCollection, buildIndex, locateCollection } from './load.ts';
 import { configuredSiteOrigin, pagePath, renderRobots, renderSitemap, type SitemapEntry } from './seo.ts';
@@ -20,6 +20,7 @@ export function collectionsPlugin(workspaceRoot: string): Plugin {
   const inflight = new Map<string, Promise<CollectionDetail | undefined>>();
   let outDir = '';
   let building = false;
+  let log: (message: string) => void = () => undefined;
 
   function loadDetail(id: string): Promise<CollectionDetail | undefined> {
     const existing = inflight.get(id);
@@ -34,8 +35,9 @@ export function collectionsPlugin(workspaceRoot: string): Plugin {
   return {
     name: 'collections',
     configResolved(config) {
-      outDir = config.build.outDir;
+      outDir = resolve(config.root, config.build.outDir);
       building = config.command === 'build';
+      log = (message) => config.logger.info(message);
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
@@ -96,14 +98,14 @@ export function collectionsPlugin(workspaceRoot: string): Plugin {
             // 这套还没有封面目录。
           }
         }
-        console.log(`[collections] ${item.title} ${detail.pieces.length} 篇`);
+        log(`[collections] ${item.title} ${detail.pieces.length} 篇`);
       }
       await writeFile(join(outDir, 'sitemap.xml'), renderSitemap(origin, entries));
       await writeFile(join(outDir, 'robots.txt'), renderRobots(origin));
       if (!origin) {
-        console.log('[seo] 构建时没有 SITE_URL，sitemap 使用站内路径。部署环境可设置 SITE_URL。');
+        log('[seo] 构建时没有 SITE_URL，sitemap 使用站内路径。部署环境可设置 SITE_URL。');
       }
-      console.log(`[seo] ${entries.length} 个地址`);
+      log(`[seo] ${entries.length} 个地址`);
     },
   };
 }

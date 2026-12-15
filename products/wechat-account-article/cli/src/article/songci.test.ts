@@ -72,6 +72,23 @@ describe('宋词稿转草稿', () => {
     assert.doesNotMatch(prepared.article.content, /align="center"[^>]*>暄妍：明丽。/);
   });
 
+  it('诗经、楚辞、汉魏六朝诗按诗排版，不拆成词的句读', () => {
+    for (const heading of [
+      '诗经鉴赏｜《萚兮》',
+      '楚辞鉴赏｜《九章》',
+      '两汉诗鉴赏｜《艳歌行》',
+      '魏晋诗鉴赏｜《赠秀才入军》',
+      '南北朝诗鉴赏｜《之零陵郡次新亭》',
+    ]) {
+      const prepared = articleFromSongciMarkdown(
+        `# ${heading}\n导语。\n\n《篇名》\n[先秦] 作者\n叶子落了，你来起头。\n【注释】\n萚：落叶。\n`,
+        { thumbMediaId: 'COVER' },
+      );
+      assert.match(prepared.article.content, /align="center"[^>]*>叶子落了，你来起头。/);
+      assert.doesNotMatch(prepared.article.content, /align="center"[^>]*>【注释】/);
+    }
+  });
+
   it('显式标题超过 32 个字时拒绝', () => {
     assert.throws(() => articleFromSongciMarkdown(fixture, { thumbMediaId: 'COVER', title: '题'.repeat(33) }), /32/);
   });

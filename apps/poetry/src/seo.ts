@@ -17,7 +17,7 @@ export function useSeo(input: SeoInput | undefined) {
     const seo = JSON.parse(key) as SeoInput;
     const origin = window.location.origin;
     const url = new URL(seo.path, origin).href;
-    const image = new URL(seo.image || '/favicon.svg', origin).href;
+    const image = new URL(seo.image || '/favicon.ico', origin).href;
     document.title = seo.title;
     setMeta('name', 'description', seo.description);
     setMeta('name', 'robots', seo.robots ?? 'index,follow');

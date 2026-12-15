@@ -339,7 +339,7 @@ const FALLBACK_PAGE = `<!DOCTYPE html>
   <title>公众号工作台</title>
 </head>
 <body>
-  <p>公众号工作台在开发时由 Vite 提供。在项目根目录执行 <code>pnpm dev</code>，然后打开 <a href="http://127.0.0.1:5173">http://127.0.0.1:5173</a>。</p>
+  <p>公众号工作台在开发时由 Vite 提供。在仓库根目录执行 <code>pnpm dev:wechat</code>，然后打开 <a href="http://127.0.0.1:5173">http://127.0.0.1:5173</a>。</p>
 </body>
 </html>`;
 

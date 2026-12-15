@@ -24,7 +24,7 @@ const HELP = `用法
   pnpm wechat -- media upload <图片>
 
 封面按这个顺序选用：--cover、--cover-file、成稿同名封面（collections/…/img/）。每篇封面不同，不使用统一封面。
-图文标题最多 32 个字，要保留“宋词三百首鉴赏｜”“宋诗三百首鉴赏｜”“元诗一百首鉴赏｜”“元词一百首鉴赏｜”“元曲三百首鉴赏｜”“明诗一百首鉴赏｜”或“明词五十首鉴赏｜”。超长时请缩短冒号后面的副题。
+图文标题最多 32 个字，要保留文集名前缀，例如“诗经鉴赏｜”“楚辞鉴赏｜”“两汉诗鉴赏｜”“魏晋诗鉴赏｜”“南北朝诗鉴赏｜”“宋词三百首鉴赏｜”“宋诗三百首鉴赏｜”“元诗一百首鉴赏｜”“元词一百首鉴赏｜”“元曲三百首鉴赏｜”“明诗一百首鉴赏｜”或“明词五十首鉴赏｜”。超长时请缩短冒号后面的副题。
 serve 只监听 127.0.0.1，提供接口。在仓库根目录运行 pnpm dev:wechat，浏览器打开 http://127.0.0.1:5173。
 AppSecret 放在 cli/.env，不要写进前端页面。
 `;
@@ -62,7 +62,7 @@ async function main(argv: string[]): Promise<void> {
     loadEnv();
     const running = await startServer();
     console.log(`公众号接口已在 ${running.url} 监听。`);
-    console.log('开发页面是 http://127.0.0.1:5173 ，pnpm dev 会连同页面一起启动。');
+    console.log('开发页面是 http://127.0.0.1:5173 。在仓库根目录运行 pnpm dev:wechat，接口和页面会一起启动。');
     console.log('接口只对本机开放。按 Ctrl+C 结束。');
     return;
   }

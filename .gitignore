@@ -11,3 +11,5 @@ products/local-utils/ios/
 products/local-utils/version/
 products/wechat-account-article/data/
 products/wechat-account-article/**/.env
+**/__pycache__/
+*.pyc

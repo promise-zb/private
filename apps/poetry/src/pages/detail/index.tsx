@@ -31,7 +31,7 @@ export function DetailPage() {
         : {
             title: SITE_NAME,
             description: SITE_DESCRIPTION,
-            path: collectionId ? pagePath(collectionId) : '/',
+            path: collectionId ? pagePath(collectionId) : '/poetry',
             robots: 'noindex,follow',
           },
   );
