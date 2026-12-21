@@ -21,7 +21,7 @@
 
 这个地址相当于密码。泄露后删掉机器人重新添加。
 
-建议单独建一个「Code Review」机器人，不要和上班/下班提醒共用。
+建议单独建一个「Code Review」机器人，不要和上班/下班提醒共用。头像用 `products/code-review/assets/code_bot_avatar.jpg`。
 
 ## 消息长什么样
 

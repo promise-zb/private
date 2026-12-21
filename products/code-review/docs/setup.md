@@ -50,7 +50,7 @@ CURSOR_API_KEY=这里填完整密钥
 2. 右上角 `···` → **群机器人** → **添加机器人**。
 3. 复制 Webhook，形如 `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...`。
 
-建议单独建一个「Code Review」机器人。不要复用 `backend/bot-server` 里上班、下班提醒的 webhook，否则审查结果会和考勤消息混在一起。
+建议单独建一个「Code Review」机器人。不要复用 `backend/bot-server` 里上班、下班提醒的 webhook，否则审查结果会和考勤消息混在一起。头像用 `products/code-review/assets/code_bot_avatar.jpg`。
 
 Webhook 相当于密码。泄露后删掉机器人，再重新添加。
 
