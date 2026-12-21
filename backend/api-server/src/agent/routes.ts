@@ -1,8 +1,10 @@
-/** Agent 对话代理。API Key 只从服务端环境变量读取。工作台是公开页，所以校验来源并按 IP 限流。 */
-import { Hono } from 'hono';
-import { readServerEnv } from '../core/env.ts';
+/** Agent 对话代理。API Key 只从服务端环境变量读取。工作台是公开页，所以校验来源、门牌并按 IP 限流。 */
+import { Hono, type Context } from 'hono';
+import { getRuntimeName, readServerEnv } from '../core/env.ts';
 import { jsonBad } from '../core/http.ts';
 import { agentAllowedOrigin } from '../core/origin.ts';
+import { currentRequestScope } from '../core/runtime-env.ts';
+import { agentGateValid, issueAgentGate } from './gate.ts';
 
 const ARK_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
 const ARK_MODEL = 'doubao-seed-2-0-pro-260215';
@@ -13,12 +15,27 @@ const hits = new Map<string, number[]>();
 
 export const agentRoutes = new Hono();
 
+agentRoutes.get('/agent/gate', async (c) => {
+  const origin = c.req.header('Origin') ?? '';
+  if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
+  const ip = clientIp(c.req.header('cf-connecting-ip'));
+  const limited = await rejectIfLimited(c, ip);
+  if (limited) return limited;
+  const gate = await issueAgentGate(ip);
+  if (!gate) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
+  return c.json(gate);
+});
+
 agentRoutes.post('/agent/chat', async (c) => {
   const origin = c.req.header('Origin') ?? '';
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
 
-  const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
-  if (!allowHit(ip)) return c.json({ error: 'rate_limited', message: 'Too many requests' }, 429);
+  const ip = clientIp(c.req.header('cf-connecting-ip'));
+  const gate = c.req.header('X-Agent-Gate') ?? '';
+  if (!(await agentGateValid(gate, ip))) return c.json({ error: 'forbidden', message: 'Invalid agent gate' }, 403);
+
+  const limited = await rejectIfLimited(c, ip);
+  if (limited) return limited;
 
   const apiKey = readServerEnv('ARK_API_KEY');
   if (!apiKey) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
@@ -74,7 +91,24 @@ agentRoutes.post('/agent/chat', async (c) => {
   });
 });
 
-function allowHit(ip: string): boolean {
+function clientIp(cfIp: string | undefined): string {
+  if (cfIp?.trim()) return cfIp.trim();
+  if (getRuntimeName() !== 'cloudflare-workers') return 'local';
+  return 'unknown';
+}
+
+async function rejectIfLimited(c: Context, ip: string) {
+  const limiter = currentRequestScope()?.agentRateLimit;
+  if (!limiter && getRuntimeName() === 'cloudflare-workers') {
+    return c.json({ error: 'not_configured', message: 'AGENT_RATE_LIMITER is not set' }, 503);
+  }
+  if (!(await allowHit(ip))) return c.json({ error: 'rate_limited', message: 'Too many requests' }, 429);
+  return null;
+}
+
+async function allowHit(ip: string): Promise<boolean> {
+  const limiter = currentRequestScope()?.agentRateLimit;
+  if (limiter) return (await limiter.limit({ key: ip })).success;
   const now = Date.now();
   const recent = (hits.get(ip) ?? []).filter((at) => now - at < WINDOW_MS);
   if (recent.length >= MAX_HITS) {

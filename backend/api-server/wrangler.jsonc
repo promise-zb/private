@@ -9,7 +9,17 @@
   "hyperdrive": [
     {
       "binding": "HYPERDRIVE",
-      "id": "39a0acddce5645d0bd8d08af10fa5c08"
-    }
-  ]
+      "id": "39a0acddce5645d0bd8d08af10fa5c08",
+    },
+  ],
+  "ratelimits": [
+    {
+      "name": "AGENT_RATE_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 30,
+        "period": 60,
+      },
+    },
+  ],
 }

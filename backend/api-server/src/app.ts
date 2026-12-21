@@ -18,7 +18,7 @@ app.use(
     origin: (origin) => corsReflectOrigin(origin) ?? '',
     credentials: true,
     allowMethods: ['GET', 'POST', 'OPTIONS'],
-    allowHeaders: ['Content-Type', 'Authorization'],
+    allowHeaders: ['Content-Type', 'Authorization', 'X-Agent-Gate'],
   }),
 );
 app.route('/', systemRoutes);

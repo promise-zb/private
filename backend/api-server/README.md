@@ -45,7 +45,7 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | Stock | `GET /getStockList` `GET /getStock` `POST /createStock` `POST /deleteStock` | `stock`（`STOCK_TABLE`） |
 | Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
 | Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
-| Agent | `POST /agent/chat` | 不入库；服务端用 `ARK_API_KEY` 代理方舟流式对话。校验 Origin，并按 IP 限流 |
+| Agent | `GET /agent/gate` `POST /agent/chat` | 不入库；服务端用 `ARK_API_KEY` 代理方舟流式对话。校验 Origin 和短期门牌，并按 IP 限流 |
 
 前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zb.workers.dev`）。
 
@@ -89,8 +89,9 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 ## Cloudflare Workers
 
-- 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`）
+- 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`，Agent 限流绑定 `AGENT_RATE_LIMITER`）
 - 入口：`src/worker.ts`
 - 生产 URL：<https://api-server.promise-zb.workers.dev>
 - Secret：`ARK_API_KEY`（Agent 对话）
+- 部署时 `ratelimits` 与 Worker 代码一起发布；缺少 `AGENT_RATE_LIMITER` 时 `/agent/gate` 与 `/agent/chat` 返回 503
 - 本地开发仍用上面的 `deno task`，不要卸 Deno

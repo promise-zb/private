@@ -13,7 +13,7 @@ export const microAppSeoPresets = {
   },
   agent: {
     title: "AI 工作台 | 张博",
-    description: "对话式 AI 工作台：流式与非流式大模型调用、Markdown 渲染与可配置模型能力。",
+    description: "对话式 AI 工作台：流式对话经 api-server 代理，Markdown 渲染。",
     keywords: "zhangbo, 张博, AI, LLM, Markdown, 对话, Agent",
   },
   blog: {

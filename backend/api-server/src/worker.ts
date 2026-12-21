@@ -9,8 +9,13 @@ interface HyperdriveBinding {
   connectionString: string;
 }
 
+interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface WorkerBindings {
   HYPERDRIVE?: HyperdriveBinding;
+  AGENT_RATE_LIMITER?: RateLimitBinding;
   CORS_ALLOWED_ORIGINS?: string;
   BLOG_TABLE?: string;
   STOCK_TABLE?: string;
@@ -44,14 +49,18 @@ function bindingsToEnv(env: WorkerBindings): Record<string, string | undefined> 
 
 const worker = {
   async fetch(request: Request, env: WorkerBindings, ctx: WorkerContext): Promise<Response> {
-    return runWithEnv(bindingsToEnv(env), async () => {
-      try {
-        return await app.fetch(request);
-      } finally {
-        const sql = currentRequestScope()?.sql;
-        if (sql) ctx.waitUntil(sql.end({ timeout: 5 }));
-      }
-    });
+    return runWithEnv(
+      bindingsToEnv(env),
+      async () => {
+        try {
+          return await app.fetch(request);
+        } finally {
+          const sql = currentRequestScope()?.sql;
+          if (sql) ctx.waitUntil(sql.end({ timeout: 5 }));
+        }
+      },
+      { agentRateLimit: env.AGENT_RATE_LIMITER },
+    );
   },
 };
 

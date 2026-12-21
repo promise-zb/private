@@ -19,8 +19,13 @@ export async function getLLMOutput(
   userContent: UserMessageContent,
   onDelta: (delta: LLMStreamDelta) => void,
 ): Promise<void> {
+  const gate = await apiServer.agentGate();
+  const token = gate.data?.token;
+  if (!token) throw new Error('没有拿到对话门牌');
   const { stream } = await apiServer.agentChat({
     body: { content: userContent },
+    headers: { 'X-Agent-Gate': token },
+    bodySerializer: (body) => JSON.stringify(body),
     sseMaxRetryAttempts: 1,
   });
   for await (const event of stream) {

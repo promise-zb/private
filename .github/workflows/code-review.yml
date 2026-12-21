@@ -1,7 +1,7 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
-# 勾选 code-review 标签才审查；新建 PR 时会自动打上该标签。
+# 新建 PR（opened）即运行审查；synchronize/reopened 须带 code-review 标签；labeled 忽略 github-actions[bot] 以免打标重复触发。
 # P1/P2 未处理完时本检查失败，不得合并。
 # 处理完并推送后会自动复检；复检通过后才可合并。P3 不阻塞。
 # 审查进行中如果去掉标签，会中止本次审查。
@@ -62,7 +62,11 @@ jobs:
         github.event_name == 'pull_request' &&
         (
           github.event.action == 'opened' ||
-          (github.event.action == 'labeled' && github.event.label.name == 'code-review') ||
+          (
+            github.event.action == 'labeled' &&
+            github.event.label.name == 'code-review' &&
+            github.event.sender.login != 'github-actions[bot]'
+          ) ||
           (
             (github.event.action == 'synchronize' || github.event.action == 'reopened') &&
             contains(github.event.pull_request.labels.*.name, 'code-review')
