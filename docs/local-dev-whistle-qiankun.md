@@ -7,10 +7,10 @@
 | 目标                                           | 做法                                                                                                                      |
 | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | 地址栏为线上域名（`*.workers.dev` 或 `*.github.io`） | Whistle 将对应 host 指到本机主应用端口                                                                                    |
-| qiankun 拉子应用 HTML 不报混合内容 / 错误协议  | 开发态 entry 使用 **`window.location.origin + '/子应用base/'`**（见 `apps/main/src/utils/qiankun.ts` 中 `devMicroEntry`） |
+| qiankun 拉子应用 HTML 不报混合内容 / 错误协议  | 开发态 entry 使用 **`window.location.origin + '/子应用base/'`**（见 `apps/console/main/src/utils/qiankun.ts` 中 `devMicroEntry`） |
 | 子应用 Vite 的 `base` 与生产一致               | 各子应用 `vite.config` 中 **`base: '/xxx/'`**，开发与生产相同                                                             |
 | Whistle 规则尽量少                             | **整站一条** 指到主应用；子路径由主应用 **Vite `server.proxy`** 转发到各子应用端口                                        |
-| 端口与路径只维护一处                           | **`apps/main/src/utils/micro_apps_dev.ts`**：`qiankun` 注册与 `main/vite.config` 的 proxy 均由此生成                        |
+| 端口与路径只维护一处                           | **`apps/console/main/src/utils/micro_apps_dev.ts`**：`qiankun` 注册与 `main/vite.config` 的 proxy 均由此生成                        |
 
 ## 架构示意
 
@@ -36,7 +36,7 @@
 
 ## 端口约定（与代码一致）
 
-定义位置：**`apps/main/src/utils/micro_apps_dev.ts`**（由 **`pnpm micro-app:create`** / **`packages/micro-app-cli/micro-apps.registry.json`** 自动生成；手动新增时请改 registry 后执行 `pnpm micro-app:sync`）。子应用 `vite.config` 的 `server.port` / `base` 须与之一致。
+定义位置：**`apps/console/main/src/utils/micro_apps_dev.ts`**（由 **`pnpm micro-app:create`** / **`packages/micro-app-cli/micro-apps.registry.json`** 自动生成；手动新增时请改 registry 后执行 `pnpm micro-app:sync`）。子应用 `vite.config` 的 `server.port` / `base` 须与之一致。
 
 | 应用   | 开发端口 | 路径前缀（`activeRule` / `base`） |
 | ------ | -------- | --------------------------------- |
@@ -48,8 +48,9 @@
 | resume | 9005     | `/resume/`                        |
 | utils  | 9006     | `/utils/`                         |
 | login  | 9007     | `/login/`                         |
+| poetry | 9009     | `/poetry/`                        |
 
-主应用开发代理逻辑：**`apps/main/vite.config.ts`** 在 `NODE_ENV === 'development'` 时根据 `microAppsDev` 生成 `server.proxy`（含 `ws: true`，便于子应用 HMR）。
+主应用开发代理逻辑：**`apps/console/main/vite.config.ts`** 在 `NODE_ENV === 'development'` 时根据 `microAppsDev` 生成 `server.proxy`（含 `ws: true`，便于子应用 HMR）。
 
 ## Whistle 配置示例
 
@@ -66,7 +67,7 @@ promise-zb.github.io/ http://127.0.0.1:9000/
 
 ## qiankun 开发态 entry 行为（摘要）
 
-实现文件：**`apps/main/src/utils/qiankun.ts`**。
+实现文件：**`apps/console/main/src/utils/qiankun.ts`**。
 
 - **非开发构建**：entry 为各子应用生产路径（如 `/agent/`），由部署平台提供静态资源。
 - **开发 + 浏览器 host 为 `*.workers.dev` 或 `*.github.io`**：`entry = origin + prodBase`（例如 `https://private.promise-zb.workers.dev/agent/`），请求经 Whistle → 主应用 → proxy → 子应用，**与子应用 `base` 一致**。
@@ -87,7 +88,7 @@ promise-zb.github.io/ http://127.0.0.1:9000/
 
 ## 新增子应用时的检查清单
 
-推荐在仓库根执行 **`pnpm micro-app:create`**（交互输入名称），会自动创建 `apps/<name>/` 并同步 registry、qiankun、主应用菜单、SEO 与 deploy 下拉。
+推荐在仓库根执行 **`pnpm micro-app:create`**（交互输入名称），会自动创建 `apps/console/<name>/` 并同步 registry、qiankun、主应用菜单、SEO 与 deploy 下拉。
 
 若需手改：
 
@@ -109,10 +110,10 @@ promise-zb.github.io/ http://127.0.0.1:9000/
 
 | 文件                                  | 作用                                                  |
 | ------------------------------------- | ----------------------------------------------------- |
-| `apps/main/src/utils/micro_apps_dev.ts` | 子应用 name / port / prodBase / activeRule 唯一数据源 |
-| `apps/main/src/utils/qiankun.ts`      | qiankun 注册、`devMicroEntry` 逻辑                    |
-| `apps/main/vite.config.ts`            | 开发态 `server.proxy`（由 `microAppsDev` 生成）       |
-| 各 `apps/<子应用>/vite.config.ts`     | `base`、`server.port`、qiankun 插件名                 |
+| `apps/console/main/src/utils/micro_apps_dev.ts` | 子应用 name / port / prodBase / activeRule 唯一数据源 |
+| `apps/console/main/src/utils/qiankun.ts`      | qiankun 注册、`devMicroEntry` 逻辑                    |
+| `apps/console/main/vite.config.ts`            | 开发态 `server.proxy`（由 `microAppsDev` 生成）       |
+| 各 `apps/console/<子应用>/vite.config.ts`     | `base`、`server.port`、qiankun 插件名                 |
 | `scripts/dev.mjs`                     | 交互式选择要启动的 app                                |
 
 推送到 `main` 后，Cloudflare 站点是 `https://private.promise-zb.workers.dev`，GitHub Pages 站点是 `https://promise-zb.github.io`。Pages 的发布方式见 [github-pages-deploy.md](./github-pages-deploy.md)。

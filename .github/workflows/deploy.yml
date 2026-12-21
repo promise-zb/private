@@ -2,9 +2,9 @@
 # 推送到 main（或手动 Run workflow）时，只把 dist/ 发到 promise-zb/promise-zb.github.io 的 gh-pages。
 # 需要 Secret：GH_PAGES_TOKEN（能写那个仓库）。Cloudflare 由 cloudflare.yml 单独部署。
 # - push：Actions 列表标题为本次提交的 commit message（见 run-name）。
-# - all：与本地 pnpm run build + postbuild 一致，构建全部 apps/*。
+# - all：与本地 pnpm run build + postbuild 一致，构建站点微前端（不含 wechat、office）。
 # - 其它选项：单应用部署须走 Turbo（pnpm exec turbo run build --filter=<scope>），以执行 workspace 依赖的 ^generate（如 @packages/openapi）；勿用 pnpm --filter <app> build。
-# - 部署范围为下拉选项；列表由 apps/* 生成（勿手改 options 列表）：pnpm run deploy:sync-workflow-options
+# - 部署范围为下拉选项；列表由 apps/console/* 生成（勿手改 options 列表）：pnpm run deploy:sync-workflow-options
 # 说明：工作流须在默认分支上，Actions 里才会出现「Run workflow」。
 name: GitHub 部署
 # push：标题为提交说明（head_commit.message）。表达式无 replace，多行标题由 GitHub 原样展示。手动触发无提交说明，标题为「分支 · 范围」。
@@ -80,6 +80,7 @@ jobs:
         env:
           BUILD_BRANCH: ${{ env.DEPLOY_BRANCH }}
           DEPLOY_SCOPE: ${{ env.DEPLOY_SCOPE }}
+          VITE_ARK_API_KEY: ${{ secrets.VITE_ARK_API_KEY }}
         run: TZ='Asia/Shanghai' pnpm run build
 
       - name: Post-build(根目录 index / 404)
@@ -91,6 +92,7 @@ jobs:
         env:
           BUILD_BRANCH: ${{ env.DEPLOY_BRANCH }}
           DEPLOY_SCOPE: ${{ env.DEPLOY_SCOPE }}
+          VITE_ARK_API_KEY: ${{ secrets.VITE_ARK_API_KEY }}
         run: TZ='Asia/Shanghai' pnpm exec turbo run build --filter=${{ env.DEPLOY_SCOPE }}
 
       - name: Post-build(仅单应用 main,生成根 index / 404)

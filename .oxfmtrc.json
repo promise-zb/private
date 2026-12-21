@@ -1,13 +1,13 @@
 {
   "ignorePatterns": [
     "/dist",
-    "products/local-utils/tools/sz_map/src/parcels.js",
-    "products/local-utils/tools/sz_map/src/road_data.js",
-    "products/local-utils/tools/sz_map/src/metro_data.js",
-    "products/local-utils/tools/sz_map/src/place_data.js",
-    "products/wechat-account-article/collections",
-    "products/office-engine/crates",
-    "products/office-engine/target"
+    "apps/mobile/local-utils/tools/sz_map/src/parcels.js",
+    "apps/mobile/local-utils/tools/sz_map/src/road_data.js",
+    "apps/mobile/local-utils/tools/sz_map/src/metro_data.js",
+    "apps/mobile/local-utils/tools/sz_map/src/place_data.js",
+    "utils/wechat-account-article/collections",
+    "apps/desktop/office-engine/crates",
+    "apps/desktop/office-engine/target"
   ],
   "tabWidth": 2,
   "endOfLine": "lf",

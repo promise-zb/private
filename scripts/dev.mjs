@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import readline from 'node:readline/promises';
 
 const repoRoot = process.cwd();
-const appsDir = path.join(repoRoot, 'apps');
+const appsDir = path.join(repoRoot, 'apps/console');
 
 const ANSI = {
   reset: '\x1b[0m',
@@ -32,7 +32,7 @@ function listApps() {
 
 const apps = listApps();
 if (apps.length === 0) {
-  console.error('[dev] 未找到 apps/*/package.json,无法选择启动项。');
+  console.error('[dev] 未找到 apps/console/*/package.json,无法选择启动项。');
   process.exit(1);
 }
 
@@ -45,7 +45,7 @@ if (!selected || selected.length === 0) {
 
 process.env.NODE_ENV = process.env.NODE_ENV || 'development';
 
-const filters = selected.flatMap((name) => ['--filter', `./apps/${name}...`]);
+const filters = selected.flatMap((name) => ['--filter', `./apps/console/${name}...`]);
 const args = ['run', 'dev', ...filters];
 
 console.log('');

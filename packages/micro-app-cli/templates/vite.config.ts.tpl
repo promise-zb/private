@@ -5,7 +5,7 @@ import path from 'path';
 import { defineConfig, loadEnv } from 'vite';
 import qiankun from 'vite-plugin-qiankun';
 
-const monorepoRoot = path.resolve(__dirname, '../..');
+const monorepoRoot = path.resolve(__dirname, '../../..');
 loadDeployEnv(monorepoRoot);
 
 export default defineConfig((config) => {
@@ -21,7 +21,7 @@ export default defineConfig((config) => {
       }),
     ],
     build: {
-      outDir: '../../dist/__NAME__',
+      outDir: '../../../dist/__NAME__',
       chunkSizeWarningLimit: 1600,
       rolldownOptions: {
         output: {
@@ -36,7 +36,7 @@ export default defineConfig((config) => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, 'src'),
-        '@style-config': path.resolve(__dirname, '../../packages/style-config/scss'),
+        '@style-config': path.resolve(__dirname, '../../../packages/style-config/scss'),
       },
     },
     base: '/__NAME__/',

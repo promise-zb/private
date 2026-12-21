@@ -4,7 +4,7 @@
 
 ## 目标与范围
 
-- **主应用**（`apps/main`）与各 **子应用**（`agent`、`blog`、`login`、`skill`、`resume`、`utils`）在首屏 HTML 与 SPA 路由切换后，尽量提供一致的 `title`、`description`、Open Graph、Twitter Card 与规范链接（`canonical`）。
+- **主应用**（`apps/console/main`）与各 **子应用**（`agent`、`blog`、`admin`、`login`、`skill`、`resume`、`utils`、`poetry`）在首屏 HTML 与 SPA 路由切换后，尽量提供一致的 `title`、`description`、Open Graph、Twitter Card 与规范链接（`canonical`）。
 - **登录子应用** 使用 `noindex, nofollow`，避免登录页进入公开索引、稀释其他页面权重。
 
 本方案面向 **浏览器内可执行的 SPA**：部分爬虫若不执行 JavaScript，仅能读到各应用构建产物中的 `index.html` 静态片段；执行 JS 后由运行时逻辑补全 `og:url` 等与当前 URL 一致的字段。
@@ -59,7 +59,7 @@ applyDocumentSeo(document, {
 
 ### 与本仓库路由、qiankun 的配合顺序（谁何时调用）
 
-- **主应用控制台 `/home`**：`Layouts` 中 `useEffect` 监听 `location.pathname`，当路径第一段为 `home` 时调用 `applyDocumentSeo(document, appSeoPresets.main)`。执行时机在 **该路径下布局提交到 DOM 之后**（`useEffect` 阶段），晚于首屏 paint；首屏仍依赖 `apps/main/index.html` 里的静态 meta。
+- **主应用控制台 `/home`**：`Layouts` 中 `useEffect` 监听 `location.pathname`，当路径第一段为 `home` 时调用 `applyDocumentSeo(document, appSeoPresets.main)`。执行时机在 **该路径下布局提交到 DOM 之后**（`useEffect` 阶段），晚于首屏 paint；首屏仍依赖 `apps/console/main/index.html` 里的静态 meta。
 - **进入子应用路径（如 `/agent/...`）**：主应用上述 effect **不会**写入 `main` 预设（避免与子应用抢写）。qiankun 拉子应用 bundle 并执行子应用 `mount` → `render()`，在 **`createRoot().render(...)` 之前** 已执行 `applyDocumentSeo(document, appSeoPresets.agent)`，因此子应用一旦开始渲染，宿主 `head` 即切换为 agent 文案。
 - **从子应用切回 `/home`**：子应用 `unmount` 只卸载 React 树，**不**恢复 meta；随后主应用 `Layouts` 的 effect 因 pathname 变为 `home` 再次运行，重新写入 `appSeoPresets.main`。
 - **子应用独立打开（非 qiankun）**：仅执行该子应用 `main.tsx` 的 `render`，同样在渲染前调用对应预设，逻辑与嵌入时相同，只是 `document` 为该子应用自己的 HTML 文档。
@@ -69,9 +69,9 @@ applyDocumentSeo(document, {
 - **共享逻辑与预设**：`packages/seo/src/index.ts`
   - `applyDocumentSeo(doc, input)`：`title`、`description`、`keywords`、`robots`、`og:*`、`twitter:*`、`canonical`，并设置 `html[lang=zh-CN]`。
   - `appSeoPresets`：主控制台与各子应用的默认中文标题、描述、关键词；`main` 预设含固定 `pathname: '/home'` 用于控制台首页的 canonical。
-- **主应用**：`apps/main/src/layouts/index.tsx` 中在路径第一段为 `home` 时应用 `appSeoPresets.main`。
-- **子应用**：各 `apps/<name>/src/main.tsx` 在渲染前调用对应 `appSeoPresets.<name>`。
-- **静态兜底**：各 `apps/<name>/index.html`，与 `appSeoPresets` 文案保持同步，修改品牌或描述时需 **两处一起改**（或后续可抽生成脚本，当前为手动双写）。
+- **主应用**：`apps/console/main/src/layouts/index.tsx` 中在路径第一段为 `home` 时应用 `appSeoPresets.main`。
+- **子应用**：各 `apps/console/<name>/src/main.tsx` 在渲染前调用对应 `appSeoPresets.<name>`。
+- **静态兜底**：各 `apps/console/<name>/index.html`，与 `appSeoPresets` 文案保持同步，修改品牌或描述时需 **两处一起改**（或后续可抽生成脚本，当前为手动双写）。
 
 ## 品牌用词约定
 
@@ -85,7 +85,7 @@ applyDocumentSeo(document, {
 
 ## 登录页为何 `noindex`
 
-登录与注册页通常不需要被公开搜索收录；预设与 `apps/login/index.html` 中均为 `noindex, nofollow`。若将来需要「可收录的说明页」，应使用独立路径与新预设，勿改登录页为 `index`。
+登录与注册页通常不需要被公开搜索收录；预设与 `apps/console/login/index.html` 中均为 `noindex, nofollow`。若将来需要「可收录的说明页」，应使用独立路径与新预设，勿改登录页为 `index`。
 
 ## 与多语言（@packages/i18n）的关系
 

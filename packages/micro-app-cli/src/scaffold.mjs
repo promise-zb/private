@@ -32,7 +32,7 @@ function copyTemplateTree(srcDir, destDir, vars) {
   }
 }
 
-/** 从 apps/skill 复制 favicon（二进制） */
+/** 从 apps/console/skill 复制 favicon（二进制） */
 export function copyFavicon(appDir) {
   const src = path.join(APPS_DIR, 'skill', 'public', 'favicon.ico');
   const destDir = path.join(appDir, 'public');
@@ -47,7 +47,7 @@ export function copyFavicon(appDir) {
 
 export function scaffoldMicroApp({ name, port, menuLabel, description }) {
   const appDir = path.join(APPS_DIR, name);
-  if (fs.existsSync(appDir)) throw new Error(`apps/${name} 已存在`);
+  if (fs.existsSync(appDir)) throw new Error(`apps/console/${name} 已存在`);
 
   const title = menuLabel || name;
   const vars = {
@@ -62,5 +62,5 @@ export function scaffoldMicroApp({ name, port, menuLabel, description }) {
 
   copyTemplateTree(TEMPLATES_DIR, appDir, vars);
   copyFavicon(appDir);
-  console.log(`[micro-app-cli] 已创建 apps/${name}（端口 ${port}）`);
+  console.log(`[micro-app-cli] 已创建 apps/console/${name}（端口 ${port}）`);
 }

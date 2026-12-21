@@ -21,7 +21,7 @@
       "menuLabel": "简历",
       "entryPath": "home",
       "blogSurface": true,
-      "description": "在线简历：技能、工作经历、项目、教育与自我评价等结构化展示；样式与主题与主应用对齐。导出为下载静态文件 apps/resume/public/xx.pdf（构建后同源路径 /resume/xx.pdf）。",
+      "description": "在线简历：技能、工作经历、项目、教育与自我评价等结构化展示；样式与主题与主应用对齐。导出为下载静态文件 apps/console/resume/public/xx.pdf（构建后同源路径 /resume/xx.pdf）。",
       "seo": {
         "title": "在线简历 | 张博",
         "description": "在线简历：技能、经历、项目与教育等结构化展示，支持导出 PDF。",

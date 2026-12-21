@@ -5,8 +5,8 @@ rules:
   - go
   - rust
 ignore:
-  - products/wechat-account-article/collections/**
-  - products/office-engine/target/**
-  - apps/blog/src/guides/**
+  - utils/wechat-account-article/collections/**
+  - apps/desktop/office-engine/target/**
+  - apps/console/blog/src/guides/**
 notify: true
 publish: true

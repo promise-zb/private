@@ -1,13 +1,13 @@
 ---
 name: rust-file-size
 description: >-
-  把 products/office-engine 的 Rust 实现文件维持在大约 300–400 行，并沿 Word、Excel、PPT 各自的 crate 边界拆模块。
+  把 apps/desktop/office-engine 的 Rust 实现文件维持在大约 300–400 行，并沿 Word、Excel、PPT 各自的 crate 边界拆模块。
   在新增、搬移或重构该目录的 Rust 代码，某个 .rs 超过 400 行，或要加表格、幻灯片、xlsx、pptx 时使用。
 ---
 
 # Rust 文件行数
 
-代码在 `products/office-engine`。下面的 `crates/` 路径都相对这个目录。一个文件 300-400 行就行。
+代码在 `apps/desktop/office-engine`。下面的 `crates/` 路径都相对这个目录。一个文件 300-400 行就行。
 
 ## 何时拆
 

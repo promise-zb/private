@@ -1,7 +1,7 @@
 ---
 name: frontend-dirs
 description: >-
-  本仓库前端目录和文件命名。新增、移动或整理 apps、packages、products 里的页面、组件、样式、脚本时使用。目录形如 dir/index.tsx、dir/components/xxx/index.tsx，名字小写并用下划线连接。
+  本仓库前端目录和文件命名。新增、移动或整理 apps、packages、utils 里的页面、组件、样式、脚本时使用。目录形如 dir/index.tsx、dir/components/xxx/index.tsx，名字小写并用下划线连接。
 ---
 
 # 前端目录

@@ -57,7 +57,7 @@ pnpm exec turbo run dev --filter=main --filter=resume
 - **按目录过滤**：
 
 ```bash
-pnpm exec turbo run dev --filter=./apps/resume
+pnpm exec turbo run dev --filter=./apps/console/resume
 ```
 
 - **包含依赖一起跑**（常用：带上依赖链上的包任务）：

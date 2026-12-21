@@ -1,10 +1,9 @@
 packages:
-  - apps/*
+  - apps/web/*
+  - apps/console/*
+  - apps/mobile/local-utils
+  - apps/mobile/local-utils/tools/*
   - backend/*
   - packages/*
-  - products/local-utils
-  - products/local-utils/tools/*
-  - products/wechat-account-article/cli
-  - products/wechat-account-article/web
-  - products/code-review
-  - products/office-engine/preview
+  - utils/wechat-account-article/cli
+  - utils/code-review

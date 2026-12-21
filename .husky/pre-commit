@@ -1,1 +1,1 @@
-pnpm -w lint-staged
+pnpm -w lint-staged --concurrent false

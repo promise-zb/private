@@ -6,7 +6,7 @@
  *   DEPLOY_SCOPE — 与 CI / workflow 一致：all | 子应用目录名；未设时兜底 local
  *   BUILD_BRANCH — 显示在 tag 文案中；未设时尝试 `git branch --show-current`
  *
- * 校验：DEPLOY_SCOPE 为子应用名时须存在 apps/<name>/package.json（与 workflow 下拉一致；非法则 exit 1）
+ * 校验：DEPLOY_SCOPE 为子应用名时须是站点微前端（与 workflow 下拉一致；非法则 exit 1）
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';

@@ -2,7 +2,7 @@
 # 打印每个 Rust 源文件的行数。超过 400 行时以状态 1 退出。
 set -eu
 root=$(CDPATH= cd -- "$(dirname "$0")/../../../.." && pwd)
-cd "$root/products/office-engine"
+cd "$root/apps/desktop/office-engine"
 
 status=0
 for file in $(find crates -name '*.rs' | sort); do

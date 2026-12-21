@@ -3,15 +3,15 @@
 # 1) 从 promise-zb.github.io 的 gh-pages 解压到临时目录(保留其它子应用与根目录文件)
 # 2) 用本次 dist/<app> 覆盖对应子目录
 # 3) 若构建的是 main，同步更新站点根 index.html / 404.html(与 postbuild 行为一致)
-# <app> 须为 apps/<app>/package.json 存在的目录名(新增子应用无需改本脚本)
+# <app> 须为 apps/console/<app>/package.json 存在的目录名(新增子应用无需改本脚本)
 set -euo pipefail
 
 APP="${1:?用法: merge_app_dist_to_deploy.sh <子应用目录名，如 main、login、skill>}"
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
-if [[ ! -f "apps/$APP/package.json" ]]; then
-  echo "未知子应用: $APP(缺少 apps/$APP/package.json)" >&2
+if [[ ! -f "apps/console/$APP/package.json" ]]; then
+  echo "未知子应用: $APP(缺少 apps/console/$APP/package.json)" >&2
   exit 1
 fi
 
