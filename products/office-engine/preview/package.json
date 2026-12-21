@@ -1,0 +1,40 @@
+{
+  "name": "office-preview",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Word、Excel、PPT、PDF 的只读预览。浏览器里解析并按样式绘制。",
+  "exports": {
+    ".": "./src/index.ts",
+    "./style.css": "./src/viewer/index.css"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "build": "vite build",
+    "demo": "node demo/samples.mjs && vite --config demo/vite.config.ts"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2"
+  },
+  "peerDependencies": {
+    "pdfjs-dist": "5.4.149"
+  },
+  "peerDependenciesMeta": {
+    "pdfjs-dist": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "antd": "^6.3.0",
+    "happy-dom": "^17.4.4",
+    "pdfjs-dist": "5.4.149",
+    "react": "19.2.4",
+    "react-dom": "19.2.4",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.1",
+    "vitest": "^3.2.4"
+  }
+}

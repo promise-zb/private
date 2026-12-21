@@ -56,7 +56,7 @@
 | --- | --- | --- | --- |
 | wechat-account-article | `cli` + `web` 一起跑，页面只访问本机接口，由接口去调公众号。密钥留在 `cli/.env` | 阅读页是 `apps/poetry`，菜单「诗词赏析」，跟站点一起构建并部署到 Workers。文稿在产品目录 `collections/` | 不把 AppSecret 放到页面或站点后端。本机工作台不进站点 `dist/` |
 | local-utils | 网页是 `apps/utils` 里的四个路由，跟站点一起构建。手机端就在 `products/local-utils`，用 Expo 打安卓包，产物在 `products/local-utils/version/`（已 gitignore） | 网页随站点部署。安卓包自己安装 | 不单独做一套网页壳 |
-| office-engine | 在产品目录 `cargo build --release -p office-app`，或沿用现在的 `pnpm start` | 无。二进制自己留着用。Cargo 已设 `publish = false` | 不进 pnpm workspace，不参与 `pnpm build` |
+| office-engine | 预览包在 `products/office-engine/preview`，`pnpm demo` 打开网页 | 后续发布 `office-preview`。主包只含 Office 预览，PDF 按需加载 `pdfjs-dist` | 不参与站点 `pnpm build` |
 | code-review | 仓库根执行 `pnpm review` | 无。给自己的 GitHub / Gitee 仓库用 | 不进站点 `dist/`，不参与 Cloudflare 部署 |
 
 ## 包管理
@@ -73,11 +73,12 @@ packages:
   - products/local-utils
   - products/local-utils/tools/*
   - products/code-review
+  - products/office-engine/preview
 ```
 
 全仓只保留这一份 workspace 和一份 `pnpm-lock.yaml`。两个产品自己的 `pnpm-workspace.yaml` 和 lockfile 在合并时删掉，依赖重新安装。
 
-`office-engine` 不注册成 pnpm 包。它的 `package.json` 只是转调 `scripts/start.sh`。根上可以加一条脚本 `pnpm --dir products/office-engine start`。Cargo workspace 留在 `products/office-engine/Cargo.toml`，成员路径 `crates/...` 不用改。仓库根不放 `Cargo.toml`，站点的安装和 CI 不去编 Rust。
+`office-engine` 的网页预览包注册为 `products/office-engine/preview`。站点构建仍不编译这个包。旧的桌面 Rust 源码还留在 `crates/`，不再作为交付物。
 
 包名维持现状，和站点共享包错开：
 
