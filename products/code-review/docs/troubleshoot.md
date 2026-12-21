@@ -4,8 +4,8 @@
 
 按这个顺序查：
 
-1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，push 不会触发。
-2. 这次是不是推到了 `main`，或者开了 PR。只推其他分支不会跑。
+1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
+2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
 
@@ -71,4 +71,4 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 ## 手动运行 workflow，审查范围不对
 
-`workflow_dispatch` 没有 PR base。workflow 会退回 `HEAD~1`，只看最近一次提交。要审更大范围，用 PR，或等下一次 push `main`。
+`workflow_dispatch` 没有 PR base。workflow 会退回 `HEAD~1`，只看最近一次提交。要审整个 MR，开 Pull Request。

@@ -8,8 +8,17 @@ export interface Finding {
   readonly line: number;
   readonly title: string;
   readonly detail: string;
+  readonly snippet?: string;
+  readonly suggestion?: string;
   readonly source: FindingSource;
   readonly ruleId: string;
+}
+
+export interface ReviewLinks {
+  readonly title?: string;
+  readonly pageUrl?: string;
+  readonly pipelineUrl?: string;
+  readonly logUrl?: string;
 }
 
 export interface ChangedFile {
@@ -39,4 +48,5 @@ export interface ReviewReport {
   readonly engine: string;
   readonly findings: readonly Finding[];
   readonly skippedEngineReason: string | undefined;
+  readonly links?: ReviewLinks;
 }

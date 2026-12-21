@@ -103,12 +103,12 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 
 不要提交 `products/code-review/.env`。
 
-推到 `main` 之后：
+工作流推到远程之后：
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
-2. 这次 push 自己就会触发一次审查。
-3. 企业微信群应收到摘要。
-4. 之后每次推 `main` 或开 PR，都会再跑。
+2. 开一个 Pull Request，或往已有 PR 推提交，才会触发审查。
+3. 企业微信群应收到摘要，PR 上应出现评论。
+4. 只 push、不开 PR，不会跑。
 
 也可以在 Actions 里手动运行 **Code Review**。手动运行时如果没有可用的 base，会比较 `HEAD~1`。
 

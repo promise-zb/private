@@ -1,13 +1,14 @@
-import { basename } from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
 import { runCmd } from './cmd.js';
 import { loadConfig } from './config.js';
 import { getEngine } from './engines/index.js';
 import { detectForge, getForge } from './forges/index.js';
 import { collectDiff, resolveBase } from './git.js';
-import { sendWecomMarkdown } from './notify/wecom.js';
-import { renderMarkdown, renderWecom } from './report.js';
+import { sendWecomCard, sendWecomMarkdown } from './notify/wecom.js';
+import { renderMarkdown, renderWecom, renderWecomCard } from './report.js';
 import { runRulePacks } from './rules/index.js';
-import type { ReviewReport } from './types.js';
+import type { Finding, ReviewLinks, ReviewReport } from './types.js';
 
 export interface ReviewOptions {
   readonly cwd: string;
@@ -35,8 +36,9 @@ export async function runReview(
     base: diff.base,
     head: diff.head,
     engine: engine.id,
-    findings: [...ruleFindings, ...engineResult.findings],
+    findings: await attachSnippets(root, [...ruleFindings, ...engineResult.findings]),
     skippedEngineReason: engineResult.skippedReason,
+    links: await reviewLinks(root),
   };
   const markdown = renderMarkdown(report);
   const notes: string[] = [];
@@ -45,11 +47,75 @@ export async function runReview(
   if (shouldPublish) notes.push(await getForge(forgeId).publish(report, markdown));
   if (shouldNotify) {
     const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
-    notes.push(
-      webhook ? await sendWecomMarkdown(webhook, renderWecom(report)) : '未设置 WECOM_WEBHOOK_URL，跳过企业微信通知',
-    );
+    if (!webhook) notes.push('未设置 WECOM_WEBHOOK_URL，跳过企业微信通知');
+    else {
+      const card = renderWecomCard(report);
+      if (card) notes.push(await sendWecomCard(webhook, card));
+      notes.push(await sendWecomMarkdown(webhook, renderWecom(report)));
+    }
   }
   return { report, markdown, notes };
+}
+
+async function reviewLinks(root: string): Promise<ReviewLinks> {
+  const subject = await runCmd('git', ['log', '-1', '--format=%s'], root);
+  const server = process.env.GITHUB_SERVER_URL?.replace(/\/$/, '');
+  const repo = process.env.GITHUB_REPOSITORY;
+  const runId = process.env.GITHUB_RUN_ID;
+  const pipelineUrl = server && repo && runId ? `${server}/${repo}/actions/runs/${runId}` : undefined;
+  let pageUrl: string | undefined;
+  const eventPath = process.env.GITHUB_EVENT_PATH;
+  if (eventPath) {
+    try {
+      const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
+        pull_request?: { html_url?: string };
+        head_commit?: { url?: string };
+      };
+      pageUrl = event.pull_request?.html_url || event.head_commit?.url;
+    } catch {
+      pageUrl = undefined;
+    }
+  }
+  if (!pageUrl && server && repo && process.env.GITHUB_SHA) {
+    pageUrl = `${server}/${repo}/commit/${process.env.GITHUB_SHA}`;
+  }
+  return {
+    title: subject.code === 0 ? subject.stdout.trim() : undefined,
+    pageUrl,
+    pipelineUrl,
+    logUrl: pipelineUrl,
+  };
+}
+
+function maskSnippet(text: string): string {
+  return text
+    .trim()
+    .slice(0, 200)
+    .replace(/AKIA[0-9A-Z]{16}/g, 'AKIA****************')
+    .replace(/((?:api[_-]?key|secret|token|password)\s*[:=]\s*['"])[^'"]+/gi, '$1***');
+}
+
+async function attachSnippets(root: string, findings: readonly Finding[]): Promise<Finding[]> {
+  const cache = new Map<string, string[]>();
+  const out: Finding[] = [];
+  for (const item of findings) {
+    if (!item.file || item.line <= 0) {
+      out.push(item);
+      continue;
+    }
+    let lines = cache.get(item.file);
+    if (!lines) {
+      try {
+        lines = (await readFile(join(root, item.file), 'utf8')).split('\n');
+      } catch {
+        lines = [];
+      }
+      cache.set(item.file, lines);
+    }
+    const source = lines[item.line - 1];
+    out.push(source ? { ...item, snippet: maskSnippet(source) } : item);
+  }
+  return out;
 }
 
 async function repoRoot(cwd: string): Promise<string> {

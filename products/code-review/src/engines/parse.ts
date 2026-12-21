@@ -36,6 +36,8 @@ export function parseEngineFindings(text: string): Finding[] {
           line: typeof row.line === 'number' ? row.line : 0,
           title: typeof row.title === 'string' ? row.title : '未命名问题',
           detail: typeof row.detail === 'string' ? row.detail : '',
+          snippet: typeof row.snippet === 'string' ? row.snippet : undefined,
+          suggestion: typeof row.suggestion === 'string' ? row.suggestion : undefined,
           source: 'engine' as const,
           ruleId: 'engine.cursor',
         },

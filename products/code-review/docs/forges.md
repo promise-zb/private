@@ -26,11 +26,10 @@ pnpm --filter @local/code-review review -- --base <base>
 | 事件 | 是否运行 |
 | --- | --- |
 | `pull_request` | 是 |
-| push 到 `main` | 是 |
 | `workflow_dispatch` | 是 |
-| push 到其他分支 | 否 |
+| push 到任意分支，包括 `main` | 否 |
 
-这个仓库可以直接推 `main` 使用，不必先提 MR。
+CI 只在提 MR 时审查。直接 push 不会跑。
 
 ### 需要的 Secret
 
@@ -41,10 +40,8 @@ pnpm --filter @local/code-review review -- --base <base>
 
 ### 回写行为
 
-- PR：向该 PR 发一条总结评论，内容是完整 Markdown 报告。
-- 直接 push `main`：没有 PR，跳过评论，结果写在 Actions 日志里，并通知企业微信。
-
-当前只发总结评论，不发行内评论。
+- PR：发一条总结评论，并对有行号的问题在对应行留下修改建议。
+- 手动运行且当前不是 PR：跳过评论，结果写在 Actions 日志里，并通知企业微信。
 
 ### 其他 GitHub 仓库
 

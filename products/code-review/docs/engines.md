@@ -51,7 +51,7 @@ Cursor 已改名为 Grok Build。代码和变量名没有改：
 
 ```text
 FINDINGS_JSON:
-[{"severity":"high","file":"src/a.ts","line":10,"title":"...","detail":"..."}]
+[{"severity":"high","file":"src/a.ts","line":10,"title":"...","detail":"当前这行有什么问题","snippet":"出问题的那一行","suggestion":"改后的写法"}]
 ```
 
 解析规则：

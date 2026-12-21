@@ -36,12 +36,12 @@ pnpm review -- --no-notify --no-publish
 
 | 动作 | 会不会跑 | 结果发到哪 |
 | --- | --- | --- |
-| 推到 `main` | 会 | CI 日志 + 企业微信 |
-| 开 Pull Request | 会 | PR 总结评论 + 企业微信 |
-| 只推其他分支、不开 PR | 不会 | — |
+| 开 Pull Request，或往已有 PR 推提交 | 会 | PR 评论 + 企业微信 |
+| 只 push，不开 PR | 不会 | — |
+| 推到 `main` | 不会 | — |
 | 本机执行 `pnpm review` | 会 | 终端；配了 webhook 也可发企业微信 |
 
-不用先提 MR。这个仓库日常直接推 `main`，推送后就会审。
+CI 只在提 MR 时审查。直接 push 不会跑。
 
 ## 环境变量
 

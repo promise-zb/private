@@ -83,24 +83,21 @@ pnpm review -- --cwd /path/to/other-repo
 
 本仓库的 GitHub workflow 会自己传入 `--base`：
 
-- push `main`：用这次推送前的提交 `github.event.before`
 - Pull Request：用 `origin/<目标分支>`
-- 起点为空、全 0，或手动触发导致没有 base 时：退回 `HEAD~1`
+- 手动触发导致没有 base 时：退回 `HEAD~1`
 
 ## 本仓库什么时候自动跑
 
 `.github/workflows/code-review.yml` 目前监听：
 
 - `pull_request`
-- 推送到 `main`
 - 在 Actions 页面手动 `workflow_dispatch`
 
 因此：
 
-- 直接 `git push origin main` 就会审，不必提 MR。
-- 开 PR 也会审，并在 PR 上留总结评论。
-- 只推功能分支、不开 PR，现在不会审。
-- 工作流文件还没推到远程时，任何 push 都不会触发审查。
+- 开 PR，或往已有 PR 再推提交，就会审。
+- 只 push、不开 PR，不会审。推到 `main` 也不会审。
+- 工作流文件还没推到远程时，开 PR 也不会触发审查。
 
 同一 PR 或同一分支上，后一次运行会取消前一次还没结束的运行。单次超时 20 分钟。
 
@@ -117,7 +114,10 @@ pnpm review -- --cwd /path/to/other-repo
 - 问题数：7
 
 ### [medium] Oxfmt 格式不一致
-（仓库级） · javascript.oxfmt
+`src/a.ts:8` · javascript.oxfmt
+
+当前改动：const x=1
+建议改为：按 Oxfmt 格式化这一处
 ```
 
 字段含义：
@@ -130,7 +130,7 @@ pnpm review -- --cwd /path/to/other-repo
 | `[high/medium/low/info]` | 严重程度，报告按这个顺序排列 |
 | `javascript.oxfmt` 这类 id | 来源规则。AI 发现的问题目前记为 `engine.cursor` |
 
-企业微信只发摘要：问题总数、high 数量、最多 8 条标题。其余内容看 CI 日志或 PR 评论。
+企业微信先发一张摘要卡片，再发每条问题的当前改动和建议改法。GitHub PR 上，有行号的问题会直接评论在对应行，评论里同样带上这一行和改后写法。
 
 标准错误里还会打印回写和通知结果，例如：
 
@@ -156,7 +156,7 @@ GitHub 仓库可以复制本仓库的 workflow，但要把安装和执行命令�
 
 - 不根据审查结果自动拒绝合并。
 - 不自动改代码，不自动 push。
-- 不在 PR 里逐行贴评论。第一期只发总结。
+- GitHub PR 上，有行号的问题会评论在对应行，同时发一条总结。
 - 不接入个人微信群、微信小程序转发、微信服务号。
 - 不经过 `backend/bot-server` 转发。审查 CLI 自己向企业微信 webhook 发消息。
 - GitLab 回写、WorkBuddy 引擎目前只留了接口。

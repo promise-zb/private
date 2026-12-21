@@ -34,6 +34,12 @@ function toolFinding(ruleId: string, title: string, output: string): Finding {
     line: 0,
     title,
     detail: output.trim().slice(0, 4000),
+    snippet: output
+      .trim()
+      .split('\n')
+      .find((line) => line.trim())
+      ?.slice(0, 200),
+    suggestion: '按工具输出修改对应 Rust 文件，再重新执行 cargo fmt 或 cargo clippy。',
     source: 'rule',
     ruleId,
   };

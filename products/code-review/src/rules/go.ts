@@ -34,6 +34,12 @@ function toolFinding(ruleId: string, title: string, output: string): Finding {
     line: 0,
     title,
     detail: output.trim().slice(0, 4000),
+    snippet: output
+      .trim()
+      .split('\n')
+      .find((line) => line.trim())
+      ?.slice(0, 200),
+    suggestion: '按工具输出修改对应 Go 文件，再重新执行 gofmt、go vet 或 golangci-lint。',
     source: 'rule',
     ruleId,
   };
