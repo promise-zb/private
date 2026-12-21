@@ -32,27 +32,41 @@ export async function getLLMOutput(
   userContent: UserMessageContent,
   onDelta: (delta: LLMStreamDelta) => void,
 ): Promise<void> {
-  const token = await agentGateToken();
-  let sseError: unknown;
-  let gotResponse = false;
-  const { stream } = await apiServer.agentChat({
-    body: { content: userContent },
-    headers: { 'X-Agent-Gate': token },
-    bodySerializer: (body) => JSON.stringify(body),
-    sseMaxRetryAttempts: 1,
-    onSseError: (error) => {
-      sseError = error;
-    },
-  });
-  for await (const event of stream) {
-    if (event === '[DONE]') continue;
-    gotResponse = true;
-    const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta }> };
-    const delta = chunk.choices?.[0]?.delta;
-    if (delta) onDelta(delta);
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const token = await agentGateToken();
+    let sseError: unknown;
+    let gotResponse = false;
+    const { stream } = await apiServer.agentChat({
+      body: { content: userContent },
+      headers: { 'X-Agent-Gate': token },
+      bodySerializer: (body) => JSON.stringify(body),
+      sseMaxRetryAttempts: 1,
+      onSseError: (error) => {
+        sseError = error;
+      },
+    });
+    for await (const event of stream) {
+      if (event === '[DONE]') continue;
+      const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta; finish_reason?: string | null }> };
+      const choice = chunk.choices?.[0];
+      const delta = choice?.delta;
+      if (delta) {
+        onDelta(delta);
+        if (deltaToContent(delta) || deltaToReasoning(delta)) gotResponse = true;
+      }
+      if (choice?.finish_reason) gotResponse = true;
+    }
+    if (sseError) {
+      const err = sseError instanceof Error ? sseError : new Error(String(sseError));
+      if (attempt === 0 && /\b403\b/.test(err.message)) {
+        gateCache = null;
+        continue;
+      }
+      throw err;
+    }
+    if (!gotResponse) throw new Error('没有收到模型回复');
+    return;
   }
-  if (sseError) throw sseError instanceof Error ? sseError : new Error(String(sseError));
-  if (!gotResponse) throw new Error('没有收到模型回复');
 }
 
 /** 流式正文（不含思考；豆包等模型的思考在 {@link deltaToReasoning}） */

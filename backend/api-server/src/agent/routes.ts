@@ -32,11 +32,11 @@ agentRoutes.post('/agent/chat', async (c) => {
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
 
   const ip = agentClientIp(c);
-  const gate = c.req.header('X-Agent-Gate') ?? '';
-  if (!(await agentGateValid(gate, ip))) return c.json({ error: 'forbidden', message: 'Invalid agent gate' }, 403);
-
   const limited = await rejectIfLimited(c, ip);
   if (limited) return limited;
+
+  const gate = c.req.header('X-Agent-Gate') ?? '';
+  if (!(await agentGateValid(gate, ip))) return c.json({ error: 'forbidden', message: 'Invalid agent gate' }, 403);
 
   const apiKey = readServerEnv('ARK_API_KEY');
   if (!apiKey) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
