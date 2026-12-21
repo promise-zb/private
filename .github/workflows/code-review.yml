@@ -11,6 +11,10 @@ name: Code Review
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled, closed]
+  # 仅用于给 PR 打标签。fork PR 的 pull_request GITHUB_TOKEN 是只读的。
+  # 这个事件里不要 checkout，也不要执行 PR 里的代码。
+  pull_request_target:
+    types: [opened]
   workflow_dispatch:
 
 permissions:
@@ -20,8 +24,12 @@ permissions:
 
 jobs:
   label:
-    if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    if: github.event_name == 'pull_request_target' && github.event.action == 'opened'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: write
     concurrency:
       group: code-review-label-${{ github.event.pull_request.number }}
       cancel-in-progress: false

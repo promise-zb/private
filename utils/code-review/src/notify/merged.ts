@@ -26,7 +26,10 @@ export async function notifyMergedPullRequest(cwd: string): Promise<string[]> {
   if (!pr) return ['当前不是已合并的 PR，跳过企业微信通知'];
   const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
   if (!webhook) return ['未设置 WECOM_WEBHOOK_URL，跳过企业微信通知'];
-  return [await sendWecomCard(webhook, renderMergedWecomCard(pr)), await sendWecomMarkdown(webhook, renderMergedWecom(pr))];
+  return [
+    await sendWecomCard(webhook, renderMergedWecomCard(pr)),
+    await sendWecomMarkdown(webhook, renderMergedWecom(pr)),
+  ];
 }
 
 async function readMergedPullRequest(root: string): Promise<MergedPullRequest | undefined> {

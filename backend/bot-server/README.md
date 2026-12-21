@@ -7,7 +7,7 @@ Deno + TypeScript + [Hono](https://hono.dev/)，用于「定时通知 / Webhook 
 | 改什么 | 文件 |
 |--------|------|
 | **时间、文案、@ 谁** | `src/business/wecom/bots/settings.ts` |
-| **webhook** | `.env.local` / Workers Secret |
+| **webhook** | `.env.local` / Workers Secret。从 `.env.example` 复制，不要提交 `.env.local` |
 | **手动触发鉴权** | `BOT_TRIGGER_TOKEN`（环境变量，可选） |
 
 ```ts

@@ -1,5 +1,7 @@
 **/node_modules/
 backend/api-server/.env.local
+backend/bot-server/.env.local
+apps/console/agent/.env.local
 **/.wrangler/
 .pnpm-store/
 packages/openapi/gen/

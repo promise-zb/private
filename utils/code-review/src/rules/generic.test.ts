@@ -31,3 +31,22 @@ test('scanPatch 能发现新增私钥和 eval', () => {
   assert.match(evalFinding?.snippet ?? '', /al\(/);
   assert.match(evalFinding?.suggestion ?? '', /eval/);
 });
+
+test('scanPatch 能发现企业微信 Webhook', () => {
+  const webhookUrl = [
+    'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=',
+    'abcd1234-5678-90ab-cdef-1234567890ab',
+  ].join('');
+  const patch = `diff --git a/bot.env b/bot.env
+--- a/bot.env
++++ b/bot.env
+@@ -1,1 +1,2 @@
+ PORT=8787
++WECOM_WEBHOOK_URL=${webhookUrl}
+`;
+  const findings = scanPatch(patch);
+  const webhook = findings.find((item) => item.ruleId === 'generic.wecom-webhook');
+  assert.equal(webhook?.severity, 'P1');
+  assert.equal(webhook?.snippet?.includes('abcd1234'), false);
+  assert.match(webhook?.suggestion ?? '', /Webhook|轮换/);
+});

@@ -12,7 +12,7 @@
 
 | id | 何时运行 | 做什么 |
 | --- | --- | --- |
-| `generic` | 有非删除文件 | 扫 diff 新增行里的私钥、AWS Key、源码里的密钥、`eval`、`exec` / `execSync` |
+| `generic` | 有非删除文件 | 扫 diff 新增行里的私钥、AWS Key、源码里的密钥、企业微信 Webhook、`eval`、`exec` / `execSync` |
 | `javascript` | 改了 JS/TS | 仓库里有对应工具就跑 Oxlint、ESLint、Oxfmt、Prettier |
 | `go` | 改了 `.go` | `gofmt`、`go vet`，有 `golangci-lint` 再跑它 |
 | `rust` | 改了 `.rs` | `cargo fmt --check`、`cargo clippy -D warnings` |
@@ -28,6 +28,7 @@
 | `generic.private-key` | P1 | `BEGIN PRIVATE KEY` 一类私钥头 |
 | `generic.aws-key` | P1 | `AKIA` 开头的 AWS Access Key |
 | `generic.generic-secret` | P1 | `api_key` / `secret` / `token` / `password` 被赋成较长字符串 |
+| `generic.wecom-webhook` | P1 | 企业微信机器人 Webhook 写进了仓库 |
 | `generic.eval` | P2 | 新增 eval 调用 |
 | `generic.child-process-exec` | P2 | 新增独立的 shell exec 或 execSync 调用。`regex.exec` 不会报 |
 

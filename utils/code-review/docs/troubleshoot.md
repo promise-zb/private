@@ -5,7 +5,7 @@
 按这个顺序查：
 
 1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
-2. 这次有没有开 Pull Request，以及有没有勾选 `code-review` 标签。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交时，只要标签还在，就会自动复检。
+2. 这次有没有开 Pull Request，以及有没有勾选 `code-review` 标签。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交时，只要标签还在，就会自动复检。fork PR 也会自动打标；如果没打上，到 Actions 里看 `label` 任务是否失败。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
 

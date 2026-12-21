@@ -107,7 +107,7 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 工作流推到远程之后：
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
-2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。
+2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 也会自动打标。
 3. 企业微信群应收到摘要，PR 上应出现评论。
 4. 有 P1 / P2 时，Actions 里的 `code-review` 检查失败。处理完并推送后会自动复检。
 5. 在仓库 **Settings → Branches** 把 `code-review` 设为 `main` 的必过检查，否则检查失败时仍能点合并。
