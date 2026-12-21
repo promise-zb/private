@@ -16,8 +16,8 @@
 1. 打开 GitHub 仓库 → **Actions** → 选择工作流 **「GitHub 部署」**(文件：`.github/workflows/deploy.yml`)。
 2. **Run workflow** 填写参数：
    - **branch**：要检出并构建的分支（须已推送到远端）。
-   - **scope**：**下拉选择**（选项来自 `deploy.yml` 中的静态列表；内容由脚本根据 `apps/*` 生成，见下节）。
-     - **`all`**：构建 `apps/*` 全部子应用，等价于本地 `pnpm run build` + `pnpm run postbuild`。
+   - **scope**：**下拉选择**（选项来自 `deploy.yml` 中的静态列表；内容由脚本根据 `apps/console/*` 生成，见下节）。
+     - **`all`**：构建 `apps/console/*` 全部子应用，等价于本地 `pnpm run build` + `pnpm run postbuild`。
      - **某一子应用**：仅构建并（合并后）更新该应用对应目录。
 
 ### 为何不能「运行时再拉子应用列表」？
@@ -26,11 +26,11 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 
 **`deploy.yml` 里的下拉列表**由 **`pnpm run deploy:sync-workflow-options`**（脚本 `sync_deploy_workflow_options.mjs`）写入 `# deploy-workflow-options:begin`～`end` 之间；有变化才写文件，无变化则很快退出。
 
-**本地与提交**：根目录 **`.husky/pre-commit`** 会执行 **`pnpm -w lint-staged`**。**`.lintstagedrc.mjs`** 约定：当本次提交**暂存区**包含 **`apps/**/package.json`** 或 **`scripts/deploy/sync_deploy_workflow_options.mjs`** 时，会跑 **`pnpm deploy:sync-workflow-options`**，与手动执行相同。lint-staged 通常会把脚本改动的 **`deploy.yml`** 一并重新暂存；若你发现它未进提交，请手动 **`git add .github/workflows/deploy.yml`**。
+**本地与提交**：根目录 **`.husky/pre-commit`** 会执行 **`pnpm -w lint-staged`**。**`.lintstagedrc.mjs`** 约定：当本次提交**暂存区**包含 **`apps/console/**/package.json`** 或 **`scripts/deploy/sync_deploy_workflow_options.mjs`** 时，会跑 **`pnpm deploy:sync-workflow-options`**，与手动执行相同。lint-staged 通常会把脚本改动的 **`deploy.yml`** 一并重新暂存；若你发现它未进提交，请手动 **`git add .github/workflows/deploy.yml`**。
 
 **仍须把 `deploy.yml` 提交并推送**，GitHub 上「Run workflow」的下拉才会更新；CI 里单独跑构建**不会**把变更推回仓库。
 
-**其它情况**（例如只改了文档、却需要与 `apps/*` 对齐下拉）：请手动执行一次 **`pnpm run deploy:sync-workflow-options`**。单应用 **`pnpm --filter <app> build`** 也不会更新 `deploy.yml`。
+**其它情况**（例如只改了文档、却需要与 `apps/console/*` 对齐下拉）：请手动执行一次 **`pnpm run deploy:sync-workflow-options`**。单应用 **`pnpm --filter <app> build`** 也不会更新 `deploy.yml`。
 
 ## 工作流步骤总览
 
@@ -49,7 +49,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 ## 全量部署(scope = `all`)
 
 1. **构建**：根目录 `package.json` 中 `build` 为  
-   `rm -rf dist && turbo run build --filter=./apps/*`，各子应用 **`package.json` → `build`** 会先执行 **`emit_deploy_tag_env.mjs`**，再 `tsc` + `vite build`。产物落在 **`dist/<应用名>/`**。
+   `rm -rf dist && turbo run build --filter=./apps/console/*`，各子应用 **`package.json` → `build`** 会先执行 **`emit_deploy_tag_env.mjs`**，再 `tsc` + `vite build`。产物落在 **`dist/<应用名>/`**。
 2. **Post-build**(`scripts/postbuild.sh`)：
    - `dist/404.html` ← 复制 `dist/main/index.html`(静态托管刷新子路由时的回退页)。
    - `dist/index.html` ← 复制 `dist/main/index.html`(站点根入口)。
@@ -78,7 +78,7 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 
 ## 部署标签（`VITE_DEPLOY_TAG`）
 
-- **生成与校验 scope**：**`scripts/deploy/emit_deploy_tag_env.mjs`**（根目录 **`pnpm run deploy:emit-tag-env`**）。当 **`DEPLOY_SCOPE`** 为子应用名时，须存在 **`apps/<name>/package.json`**，否则退出码 1。
+- **生成与校验 scope**：**`scripts/deploy/emit_deploy_tag_env.mjs`**（根目录 **`pnpm run deploy:emit-tag-env`**）。当 **`DEPLOY_SCOPE`** 为子应用名时，须是 `apps/console/` 里的站点微前端，否则退出码 1。
 - **写入**：仓库根 **`.env.deploy.local`**（已 **gitignore**），键为 **`VITE_DEPLOY_TAG`**（JSON 转义字符串）。
 - **注入**：各应用 **`vite.config`** 通过 **`@packages/vite-build-utils/load_deploy_env`** 读取该文件，并用 **`define`** 映射到 **`import.meta.env.VITE_DEPLOY_TAG`**。
 - **打印**：各应用入口调用 **`@packages/vite-build-utils/logDeployTag`**；**`pnpm dev`** 若未先执行 emit，则无 tag（静默跳过）。
@@ -90,9 +90,9 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 
 | 项 | 说明 |
 | --- | --- |
-| `apps/<新应用>/package.json` | **`build`** 需以 **`emit_deploy_tag_env.mjs`** 开头（脚手架已包含）；存在后即可参与 Turbo 全量构建。 |
-| `apps/<新应用>/vite.config.ts` | 与其它应用一致：`loadDeployEnv` + **`define: deployTagDefine()`**。 |
-| `apps/<新应用>/src/main.tsx` | 在 **`render`** 开头调用 **`logDeployTag('<应用名>', 样式?)`**（应用名与目录名一致，便于区分控制台来源）。 |
+| `apps/console/<新应用>/package.json` | **`build`** 需以 **`emit_deploy_tag_env.mjs`** 开头（脚手架已包含）；存在后即可参与 Turbo 全量构建。 |
+| `apps/console/<新应用>/vite.config.ts` | 与其它应用一致：`loadDeployEnv` + **`define: deployTagDefine()`**。 |
+| `apps/console/<新应用>/src/main.tsx` | 在 **`render`** 开头调用 **`logDeployTag('<应用名>', 样式?)`**（应用名与目录名一致，便于区分控制台来源）。 |
 | `emit_deploy_tag_env.mjs` 内 **`PRESETS`** | 若需要与控制台 emoji/标题一致，可为新应用增一项。 |
 | `pnpm run deploy:sync-workflow-options` | 新增子应用后运行并提交，更新 `deploy.yml` 中 `scope` 下拉选项。 |
 | Vite `base` / `outDir` | 生产环境应指向 **`/<新应用>/`** 等，与 GitHub Pages 路径一致。 |
@@ -105,7 +105,7 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 | `.github/workflows/deploy.yml`                    | GitHub Actions 部署工作流                             |
 | `.github/workflows/deploy-options-sync.yml`       | PR 时校验 scope.options 与 apps 是否一致              |
 | `scripts/deploy/emit_deploy_tag_env.mjs`          | 写入 `.env.deploy.local` / `VITE_DEPLOY_TAG`          |
-| `scripts/deploy/repo_apps.mjs`                    | 枚举 `apps/*` 子应用名                                |
+| `scripts/deploy/repo_apps.mjs`                    | 枚举 `apps/console/*` 子应用名                                |
 | `scripts/deploy/sync_deploy_workflow_options.mjs` | 生成/校验 deploy 下拉的 options 列表                  |
 | `packages/vite-build-utils/load_deploy_env.mjs`     | 读取 `.env.deploy.local` 并生成 Vite `define`         |
 | `packages/vite-build-utils/log_deploy_tag.ts`       | 运行时打印 tag                                        |

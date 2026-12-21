@@ -1,7 +1,7 @@
 ---
 name: web-antd
 description: >-
-  本仓库网页端使用 Ant Design。写或改 apps 下的页面、products 里的 web 页面、按钮、表单、弹窗、表格、提示时使用。能使用 antd 的组件尽量都使用，减少自己不必要的封装。
+  本仓库网页端使用 Ant Design。写或改 apps/console、apps/web 下的页面、按钮、表单、弹窗、表格、提示时使用。能使用 antd 的组件尽量都使用，减少自己不必要的封装。
 ---
 
 # 网页端组件
@@ -10,7 +10,7 @@ description: >-
 
 ## 范围
 
-适用于本仓库所有网页端：`apps/*` 以及 `products/**/web`。手机端、React Native、Expo 页面不用 antd。
+适用于本仓库所有网页端：`apps/console/*`、`apps/web/wechat`、`apps/web/office`。手机端、React Native、Expo 页面不用 antd。
 
 ## 怎么做
 

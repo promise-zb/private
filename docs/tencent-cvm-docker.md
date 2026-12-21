@@ -11,7 +11,7 @@
 
 本仓库生产环境的 Vite `base` 是 **`/main/`、`/login/`、`/agent/` …**（与 Pages 一致）。把 `dist/main` 拷到 html **根** 会导致 JS/CSS 仍请求 `/main/assets/…` 而文件不在那。上腾讯云整站必须：
 
-1. 构建 **全部** `apps/*`，再跑 **`pnpm run postbuild`**（生成 `dist/index.html`、`404.html`）。
+1. 构建 **全部站点微前端**（`apps/console/*`），再跑 **`pnpm run postbuild`**（生成 `dist/index.html`、`404.html`）。
 2. 把 **整棵 `dist/`** 拷进 nginx。
 
 用仓库里的 [`Dockerfile.cvm`](../Dockerfile.cvm)，不要拿根 `Dockerfile` 当整站镜像。

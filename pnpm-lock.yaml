@@ -66,14 +66,14 @@ importers:
         specifier: ^8.0.1
         version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
-  apps/admin:
+  apps/console/admin:
     dependencies:
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -81,10 +81,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.0
@@ -98,18 +98,18 @@ importers:
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
 
-  apps/agent:
+  apps/console/agent:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
@@ -122,10 +122,10 @@ importers:
         version: 2.5.0(@types/react@19.2.14)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -139,10 +139,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.0
@@ -156,28 +156,28 @@ importers:
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
 
-  apps/blog:
+  apps/console/blog:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
         version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -185,10 +185,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-markdown:
         specifier: ^10.1.0
@@ -208,22 +208,22 @@ importers:
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
 
-  apps/login:
+  apps/console/login:
     dependencies:
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -231,10 +231,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.0
@@ -248,25 +248,25 @@ importers:
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
 
-  apps/main:
+  apps/console/main:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
         version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -277,10 +277,10 @@ importers:
         specifier: ^2.10.16
         version: 2.10.16
       react:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.0
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.0
@@ -291,28 +291,28 @@ importers:
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
 
-  apps/poetry:
+  apps/console/poetry:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
         version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -337,28 +337,28 @@ importers:
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
-  apps/resume:
+  apps/console/resume:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
         version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -366,10 +366,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.2
@@ -383,28 +383,28 @@ importers:
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
-  apps/skill:
+  apps/console/skill:
     dependencies:
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -415,10 +415,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.2
@@ -432,46 +432,46 @@ importers:
     devDependencies:
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
 
-  apps/utils:
+  apps/console/utils:
     dependencies:
       '@ant-design/icons':
         specifier: ^6.1.0
         version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
       '@local/cidr':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/cidr
+        version: link:../../mobile/local-utils/tools/cidr
       '@local/floor-area':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/floor_area
+        version: link:../../mobile/local-utils/tools/floor_area
       '@local/sign':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/sign
+        version: link:../../mobile/local-utils/tools/sign
       '@local/sz-map':
         specifier: workspace:*
-        version: link:../../products/local-utils/tools/sz_map
+        version: link:../../mobile/local-utils/tools/sz_map
       '@packages/i18n':
         specifier: workspace:*
-        version: link:../../packages/i18n
+        version: link:../../../packages/i18n
       '@packages/openapi':
         specifier: workspace:*
-        version: link:../../packages/openapi
+        version: link:../../../packages/openapi
       '@packages/seo':
         specifier: workspace:*
-        version: link:../../packages/seo
+        version: link:../../../packages/seo
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
@@ -479,10 +479,10 @@ importers:
         specifier: ^1.57.0
         version: 1.57.0
       react:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4
       react-dom:
-        specifier: ^19.2.4
+        specifier: 19.2.4
         version: 19.2.4(react@19.2.4)
       react-router-dom:
         specifier: ^7.13.2
@@ -496,16 +496,266 @@ importers:
     devDependencies:
       '@packages/style-config':
         specifier: workspace:*
-        version: link:../../packages/style-config
+        version: link:../../../packages/style-config
       '@packages/ts-config':
         specifier: workspace:*
-        version: link:../../packages/ts-config
+        version: link:../../../packages/ts-config
       '@packages/vite-build-utils':
         specifier: workspace:*
-        version: link:../../packages/vite-build-utils
+        version: link:../../../packages/vite-build-utils
       '@vitejs/plugin-react':
         specifier: ^6.0.1
         version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
+
+  apps/mobile/local-utils:
+    dependencies:
+      '@local/cidr':
+        specifier: workspace:*
+        version: link:tools/cidr
+      '@local/floor-area':
+        specifier: workspace:*
+        version: link:tools/floor_area
+      '@local/sign':
+        specifier: workspace:*
+        version: link:tools/sign
+      '@local/sz-map':
+        specifier: workspace:*
+        version: link:tools/sz_map
+      '@react-navigation/native':
+        specifier: ^7.1.17
+        version: 7.5.3(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      '@react-navigation/native-stack':
+        specifier: ^7.3.26
+        version: 7.21.2(@react-navigation/native@7.5.3(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native-screens@4.30.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      expo:
+        specifier: ~58.0.25
+        version: 58.0.26(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(react-dom@19.2.4(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-build-properties:
+        specifier: ~58.0.12
+        version: 58.0.12(expo@58.0.26)
+      expo-document-picker:
+        specifier: ~58.0.5
+        version: 58.0.5(expo@58.0.26)
+      expo-file-system:
+        specifier: ~58.0.13
+        version: 58.0.18(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))
+      expo-image-manipulator:
+        specifier: ~58.0.16
+        version: 58.0.16(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      expo-image-picker:
+        specifier: ~58.0.10
+        version: 58.0.10(expo@58.0.26)
+      expo-sharing:
+        specifier: ~58.0.23
+        version: 58.0.24(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      expo-status-bar:
+        specifier: ~58.0.5
+        version: 58.0.6(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      react:
+        specifier: 19.3.0
+        version: 19.3.0
+      react-native:
+        specifier: 0.88.1
+        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
+      react-native-safe-area-context:
+        specifier: ~5.11.1
+        version: 5.11.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      react-native-screens:
+        specifier: ~4.30.1
+        version: 4.30.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      react-native-webview:
+        specifier: 14.0.1
+        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+    devDependencies:
+      '@types/react':
+        specifier: ~19.2.2
+        version: 19.2.14
+      babel-preset-expo:
+        specifier: ~58.0.25
+        version: 58.0.30(@babel/core@7.29.0)(@babel/runtime@7.29.2)(expo@58.0.26)(react-refresh@0.14.2)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
+  apps/mobile/local-utils/tools/cidr:
+    dependencies:
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
+      cidr-tools:
+        specifier: ^13.0.4
+        version: 13.0.4
+      react:
+        specifier: ^19.0.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.4(react@19.3.0)
+      react-native:
+        specifier: '*'
+        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
+    devDependencies:
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  apps/mobile/local-utils/tools/floor_area:
+    dependencies:
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
+      expo-image-manipulator:
+        specifier: '*'
+        version: 58.0.16(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      expo-image-picker:
+        specifier: '*'
+        version: 58.0.10(expo@58.0.26)
+      react:
+        specifier: ^19.0.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.4(react@19.3.0)
+      react-native:
+        specifier: '*'
+        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
+      react-native-webview:
+        specifier: '*'
+        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+      tesseract.js:
+        specifier: ^7.0.0
+        version: 7.0.0
+    devDependencies:
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  apps/mobile/local-utils/tools/sign:
+    dependencies:
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
+      expo-document-picker:
+        specifier: '*'
+        version: 58.0.5(expo@58.0.26)
+      expo-file-system:
+        specifier: '*'
+        version: 58.0.18(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))
+      expo-sharing:
+        specifier: '*'
+        version: 58.0.24(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
+      pdf-lib:
+        specifier: 1.17.1
+        version: 1.17.1
+      pdfjs-dist:
+        specifier: 5.4.149
+        version: 5.4.149
+      react:
+        specifier: ^19.0.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.4(react@19.3.0)
+      react-native:
+        specifier: '*'
+        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
+      react-native-webview:
+        specifier: '*'
+        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
+    devDependencies:
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  apps/mobile/local-utils/tools/sz_map:
+    dependencies:
+      '@ant-design/icons':
+        specifier: ^6.1.0
+        version: 6.1.1(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
+      leaflet:
+        specifier: ^1.9.4
+        version: 1.9.4
+      react:
+        specifier: ^19.0.0
+        version: 19.3.0
+      react-dom:
+        specifier: ^19.0.0
+        version: 19.2.4(react@19.3.0)
+      react-native:
+        specifier: '*'
+        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
+    devDependencies:
+      '@types/leaflet':
+        specifier: ^1.9.23
+        version: 1.9.23
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  apps/web/office:
+    dependencies:
+      fflate:
+        specifier: ^0.8.2
+        version: 0.8.4
+    devDependencies:
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      happy-dom:
+        specifier: ^17.4.4
+        version: 17.6.3
+      pdfjs-dist:
+        specifier: 5.4.149
+        version: 5.4.149
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      react-dom:
+        specifier: 19.2.4
+        version: 19.2.4(react@19.2.4)
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.1
+        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
+
+  apps/web/wechat:
+    dependencies:
+      '@ant-design/icons':
+        specifier: ^6.1.0
+        version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      antd:
+        specifier: ^6.3.0
+        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
+      react:
+        specifier: 19.2.4
+        version: 19.2.4
+      react-dom:
+        specifier: 19.2.4
+        version: 19.2.4(react@19.2.4)
+    devDependencies:
+      '@types/react':
+        specifier: ^19.2.13
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vite:
+        specifier: ^8.0.1
+        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
   backend/api-server:
     dependencies:
@@ -586,7 +836,7 @@ importers:
 
   packages/vite-build-utils: {}
 
-  products/code-review:
+  utils/code-review:
     dependencies:
       '@cursor/sdk':
         specifier: ^1.6.1
@@ -605,226 +855,7 @@ importers:
         specifier: ~6.0.3
         version: 6.0.3
 
-  products/local-utils:
-    dependencies:
-      '@local/cidr':
-        specifier: workspace:*
-        version: link:tools/cidr
-      '@local/floor-area':
-        specifier: workspace:*
-        version: link:tools/floor_area
-      '@local/sign':
-        specifier: workspace:*
-        version: link:tools/sign
-      '@local/sz-map':
-        specifier: workspace:*
-        version: link:tools/sz_map
-      '@react-navigation/native':
-        specifier: ^7.1.17
-        version: 7.5.3(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      '@react-navigation/native-stack':
-        specifier: ^7.3.26
-        version: 7.21.2(@react-navigation/native@7.5.3(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native-safe-area-context@5.11.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native-screens@4.30.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      expo:
-        specifier: ~58.0.25
-        version: 58.0.26(@babel/core@7.29.0)(@expo/dom-webview@58.0.2)(react-dom@19.2.4(react@19.3.0))(react-native-webview@14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0))(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
-      expo-build-properties:
-        specifier: ~58.0.12
-        version: 58.0.12(expo@58.0.26)
-      expo-document-picker:
-        specifier: ~58.0.5
-        version: 58.0.5(expo@58.0.26)
-      expo-file-system:
-        specifier: ~58.0.13
-        version: 58.0.18(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))
-      expo-image-manipulator:
-        specifier: ~58.0.16
-        version: 58.0.16(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      expo-image-picker:
-        specifier: ~58.0.10
-        version: 58.0.10(expo@58.0.26)
-      expo-sharing:
-        specifier: ~58.0.23
-        version: 58.0.24(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
-      expo-status-bar:
-        specifier: ~58.0.5
-        version: 58.0.6(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      react:
-        specifier: 19.3.0
-        version: 19.3.0
-      react-native:
-        specifier: 0.88.1
-        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
-      react-native-safe-area-context:
-        specifier: ~5.11.1
-        version: 5.11.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      react-native-screens:
-        specifier: ~4.30.1
-        version: 4.30.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      react-native-webview:
-        specifier: 14.0.1
-        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-    devDependencies:
-      '@types/react':
-        specifier: ~19.2.2
-        version: 19.2.14
-      babel-preset-expo:
-        specifier: ~58.0.25
-        version: 58.0.30(@babel/core@7.29.0)(@babel/runtime@7.29.2)(expo@58.0.26)(react-refresh@0.14.2)
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-
-  products/local-utils/tools/cidr:
-    dependencies:
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
-      cidr-tools:
-        specifier: ^13.0.4
-        version: 13.0.4
-      react:
-        specifier: ^19.0.0
-        version: 19.3.0
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.4(react@19.3.0)
-      react-native:
-        specifier: '*'
-        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
-    devDependencies:
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-
-  products/local-utils/tools/floor_area:
-    dependencies:
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
-      expo-image-manipulator:
-        specifier: '*'
-        version: 58.0.16(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      expo-image-picker:
-        specifier: '*'
-        version: 58.0.10(expo@58.0.26)
-      react:
-        specifier: ^19.0.0
-        version: 19.3.0
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.4(react@19.3.0)
-      react-native:
-        specifier: '*'
-        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
-      react-native-webview:
-        specifier: '*'
-        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-      tesseract.js:
-        specifier: ^7.0.0
-        version: 7.0.0
-    devDependencies:
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-
-  products/local-utils/tools/sign:
-    dependencies:
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
-      expo-document-picker:
-        specifier: '*'
-        version: 58.0.5(expo@58.0.26)
-      expo-file-system:
-        specifier: '*'
-        version: 58.0.18(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))
-      expo-sharing:
-        specifier: '*'
-        version: 58.0.24(expo@58.0.26)(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
-      pdf-lib:
-        specifier: 1.17.1
-        version: 1.17.1
-      pdfjs-dist:
-        specifier: 5.4.149
-        version: 5.4.149
-      react:
-        specifier: ^19.0.0
-        version: 19.3.0
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.4(react@19.3.0)
-      react-native:
-        specifier: '*'
-        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
-      react-native-webview:
-        specifier: '*'
-        version: 14.0.1(react-native@0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0))(react@19.3.0)
-    devDependencies:
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-
-  products/local-utils/tools/sz_map:
-    dependencies:
-      '@ant-design/icons':
-        specifier: ^6.1.0
-        version: 6.1.1(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.3.0))(react@19.3.0)
-      leaflet:
-        specifier: ^1.9.4
-        version: 1.9.4
-      react:
-        specifier: ^19.0.0
-        version: 19.3.0
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.4(react@19.3.0)
-      react-native:
-        specifier: '*'
-        version: 0.88.1(@babel/core@7.29.0)(@types/react@19.2.14)(react@19.3.0)
-    devDependencies:
-      '@types/leaflet':
-        specifier: ^1.9.23
-        version: 1.9.23
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-
-  products/office-engine/preview:
-    dependencies:
-      fflate:
-        specifier: ^0.8.2
-        version: 0.8.4
-    devDependencies:
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      happy-dom:
-        specifier: ^17.4.4
-        version: 17.6.3
-      pdfjs-dist:
-        specifier: 5.4.149
-        version: 5.4.149
-      react:
-        specifier: 19.2.4
-        version: 19.2.4
-      react-dom:
-        specifier: 19.2.4
-        version: 19.2.4(react@19.2.4)
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-      vite:
-        specifier: ^8.0.1
-        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-      vitest:
-        specifier: ^3.2.4
-        version: 3.2.7(@types/debug@4.1.13)(@types/node@24.12.0)(happy-dom@17.6.3)(jiti@2.6.1)(lightningcss@1.32.0)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
-
-  products/wechat-account-article/cli:
+  utils/wechat-account-article/cli:
     devDependencies:
       '@types/node':
         specifier: ^24.10.11
@@ -835,37 +866,6 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
-
-  products/wechat-account-article/web:
-    dependencies:
-      '@ant-design/icons':
-        specifier: ^6.1.0
-        version: 6.1.1(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      antd:
-        specifier: ^6.3.0
-        version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      react:
-        specifier: 19.2.4
-        version: 19.2.4
-      react-dom:
-        specifier: 19.2.4
-        version: 19.2.4(react@19.2.4)
-    devDependencies:
-      '@types/react':
-        specifier: ^19.2.13
-        version: 19.2.14
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.14)
-      '@vitejs/plugin-react':
-        specifier: ^6.0.1
-        version: 6.0.1(babel-plugin-react-compiler@1.0.0)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
-      typescript:
-        specifier: ~6.0.3
-        version: 6.0.3
-      vite:
-        specifier: ^8.0.1
-        version: 8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3)
 
 packages:
 
@@ -3540,9 +3540,6 @@ packages:
 
   '@types/estree@1.0.11':
     resolution: {integrity: sha512-YBdNe5JcjYR0sPhJW1QIeRCmI11YhYvaRuGCs9+WCeTTb+Yhb2BE2XMe5/wAqF10FK5g3+q1PDhQABfT7aX0gg==}
-
-  '@types/estree@1.0.8':
-    resolution: {integrity: sha512-dWHzHa2WqEXI/O1E9OjrocMTKJl2mSrEolh1Iomrv6U+JuNwaHXsXx9bLu5gG7BUWFIN0skIQJQ/L1rIex4X6w==}
 
   '@types/geojson@7946.0.16':
     resolution: {integrity: sha512-6C8nqWur3j98U6+lXDfTUWIfgvZU+EumvpHKcYjujKH7woYyLj2sUmff0tRhrqM7BohUw7Pz3ZB1jj2gW9Fvmg==}
@@ -8508,7 +8505,7 @@ snapshots:
 
   '@expo/json-file@11.2.1':
     dependencies:
-      '@babel/code-frame': 7.29.0
+      '@babel/code-frame': 7.29.17
       json5: 2.2.3
 
   '@expo/local-build-cache-provider@58.0.13(typescript@6.0.3)':
@@ -8672,7 +8669,7 @@ snapshots:
 
   '@expo/require-utils@58.0.6(typescript@6.0.3)':
     dependencies:
-      '@babel/code-frame': 7.29.0
+      '@babel/code-frame': 7.29.17
       '@babel/core': 7.29.0
       '@babel/plugin-transform-modules-commonjs': 7.29.17(@babel/core@7.29.0)
     optionalDependencies:
@@ -10407,11 +10404,9 @@ snapshots:
 
   '@types/estree-jsx@1.0.5':
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
 
   '@types/estree@1.0.11': {}
-
-  '@types/estree@1.0.8': {}
 
   '@types/geojson@7946.0.16': {}
 
@@ -11634,7 +11629,7 @@ snapshots:
 
   estree-walker@3.0.3:
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
 
   etag@1.8.1: {}
 
@@ -12044,7 +12039,7 @@ snapshots:
 
   hast-util-to-jsx-runtime@2.3.6:
     dependencies:
-      '@types/estree': 1.0.8
+      '@types/estree': 1.0.11
       '@types/hast': 3.0.4
       '@types/unist': 3.0.3
       comma-separated-tokens: 2.0.3
@@ -14151,7 +14146,7 @@ snapshots:
     dependencies:
       chokidar: 4.0.3
       immutable: 5.1.5
-      source-map-js: 1.2.1
+      source-map-js: 1.3.0
     optionalDependencies:
       '@parcel/watcher': 2.5.6
 
@@ -14740,7 +14735,7 @@ snapshots:
       esbuild: 0.28.2
       fdir: 6.5.0(picomatch@4.0.4)
       picomatch: 4.0.4
-      postcss: 8.5.8
+      postcss: 8.5.35
       rollup: 4.71.0
       tinyglobby: 0.2.15
     optionalDependencies:

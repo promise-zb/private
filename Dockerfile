@@ -11,10 +11,14 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY turbo.json ./
 
 # monorepo 内容（scripts：各 app build 内 emit_deploy_tag_env 等）
+# backend / utils 也在 workspace 里，frozen install 需要它们的 package.json；
+# poetry 构建还要读 utils/wechat-account-article/collections。
 COPY apps ./apps
 COPY packages ./packages
 COPY api ./api
 COPY scripts ./scripts
+COPY backend ./backend
+COPY utils ./utils
 
 RUN pnpm install --frozen-lockfile
 

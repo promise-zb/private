@@ -6,8 +6,8 @@
 
 | 文档 | 说明 |
 | --- | --- |
-| [monorepo-products.md](./monorepo-products.md) | 独立产品放在 `products/`。local-utils 已迁入，网页在 `apps/utils` |
-| [../products/code-review/README.md](../products/code-review/README.md) | 自用代码审查 CLI。完整说明见该目录 `docs/`：上手、密钥、CI、规则、通知与排错 |
+| [monorepo-utils.md](./monorepo-utils.md) | 应用按 `apps/console`、`apps/web`、`apps/mobile`、`apps/desktop` 分开。命令行和文稿留在 `utils/` |
+| [../utils/code-review/README.md](../utils/code-review/README.md) | 自用代码审查 CLI。完整说明见该目录 `docs/`：上手、密钥、CI、规则、通知与排错 |
 
 ## 前端与微前端
 
@@ -46,7 +46,7 @@
 | `@packages/style-config` | [packages/style-config/README.md](../packages/style-config/README.md) | 公共 SCSS 变量与主题 |
 | `@packages/ts-config` | [packages/ts-config/README.md](../packages/ts-config/README.md) | TS 基础配置 |
 
-## 当前应用一览（`apps/`）
+## 当前应用一览（`apps/console/`）
 
 | 应用 | 类型 | 开发端口 | 路径前缀 |
 | --- | --- | --- | --- |
@@ -58,14 +58,15 @@
 | resume | 子应用 | 9005 | `/resume/` |
 | utils | 子应用 | 9006 | `/utils/` |
 | login | 子应用 | 9007 | `/login/` |
+| poetry | 子应用 | 9009 | `/poetry/` |
 
-端口与菜单以 **`packages/micro-app-cli/micro-apps.registry.json`** 为准；改 registry 后执行 `pnpm micro-app:sync`。自动生成文件见 `apps/main/src/utils/micro_apps_dev.ts`。
+端口与菜单以 **`packages/micro-app-cli/micro-apps.registry.json`** 为准；改 registry 后执行 `pnpm micro-app:sync`。自动生成文件见 `apps/console/main/src/utils/micro_apps_dev.ts`。
 
 ## 横切能力现状（速览）
 
 | 能力 | 基础设施 | 业务层完成度 |
 | --- | --- | --- |
-| 多语言 | 全部 7 个 `apps/*` 已挂 `I18nProvider` + `AntdLocaleProvider` | 仅 **login** 页面文案与 SEO 已 `useT`；其余命名空间为空占位 |
+| 多语言 | 全部 `apps/console/*` 已挂 `I18nProvider` + `AntdLocaleProvider` | 仅 **login** 页面文案与 SEO 已 `useT`；其余命名空间为空占位 |
 | SEO | 各应用 `index.html` + `main.tsx` 预设；主应用 `/home` 写 main 预设 | 仅 **login** 随语言切换 SEO（`LoginSeoSync`） |
 | 微前端 | qiankun + `vite-plugin-qiankun`；开发代理见 `microAppsDev` | — |
 

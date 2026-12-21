@@ -49,7 +49,7 @@ async function cmdCreate() {
   const registry = readRegistry();
   const port = nextPort(registry);
   const menuLabel = defaultMenuLabel(name);
-  const description = `新子应用「${menuLabel}」：由 @packages/micro-app-cli 脚手架创建，可在 apps/${name} 中继续开发。`;
+  const description = `新子应用「${menuLabel}」：由 @packages/micro-app-cli 脚手架创建，可在 apps/console/${name} 中继续开发。`;
 
   registry.apps.push({
     name,
@@ -100,7 +100,7 @@ async function cmdRemove() {
     process.exit(1);
   }
 
-  const confirm = await prompt(`确认删除子应用「${name}」及 apps/${name}？(y/N): `);
+  const confirm = await prompt(`确认删除子应用「${name}」及 apps/console/${name}？(y/N): `);
   if (confirm.toLowerCase() !== 'y') {
     console.log('已取消');
     return;
@@ -112,7 +112,7 @@ async function cmdRemove() {
   const appDir = path.join(APPS_DIR, name);
   if (fs.existsSync(appDir)) {
     fs.rmSync(appDir, { recursive: true, force: true });
-    console.log(`[micro-app-cli] 已删除 apps/${name}`);
+    console.log(`[micro-app-cli] 已删除 apps/console/${name}`);
   }
 
   const distDir = path.join(REPO_ROOT, 'dist', name);

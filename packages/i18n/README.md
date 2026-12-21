@@ -6,8 +6,8 @@ Monorepo 共享多语言（i18next + react-i18next），全站语言键 **`priva
 
 ## 现状（一句话）
 
-- **7 个应用**（main + 6 子应用）均已挂 `I18nProvider` + `AntdLocaleProvider`。
-- **页面词条**：仅 `login` 命名空间有内容；`agent` / `blog` / `skill` / `resume` / `utils` 为空占位。
+- **`apps/console/*` 全部应用**均已挂 `I18nProvider` + `AntdLocaleProvider`。
+- **页面词条**：仅 `login` 命名空间有内容；其余子应用命名空间为空占位。
 
 ## 速查
 

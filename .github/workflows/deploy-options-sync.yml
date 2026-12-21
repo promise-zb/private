@@ -1,10 +1,10 @@
-# 新增/删除 apps 下子应用时，提醒同步 deploy.yml 下拉选项（与 apps/* 一致）
+# 新增/删除 apps 下子应用时，提醒同步 deploy.yml 下拉选项（与 apps/console/* 一致）
 name: 检查部署 scope 选项是否同步
 
 on:
   pull_request:
     paths:
-      - 'apps/**'
+      - 'apps/console/**'
       - '.github/workflows/deploy.yml'
       - 'scripts/deploy/sync_deploy_workflow_options.mjs'
       - 'scripts/deploy/repo_apps.mjs'

@@ -39,7 +39,7 @@ pnpm install
 # 交互式选择要启动的 app（支持 ↑/↓ + Space 多选 + Enter 运行）
 pnpm dev
 
-# 构建 apps/*（Turbo 调度），产物汇总到仓库根 dist/
+# 构建 apps/console/*（Turbo 调度），产物汇总到仓库根 dist/
 pnpm build
 ```
 
@@ -61,13 +61,13 @@ pnpm exec turbo run dev --filter=resume...
 ```bash
 pnpm --filter main dev
 # 或
-cd apps/main && pnpm dev
+cd apps/console/main && pnpm dev
 ```
 
 ### 新增 / 删除微前端子应用
 
 ```bash
-# 交互输入子应用名称，自动创建 apps/<name> 并同步 qiankun、菜单、SEO、deploy 下拉等
+# 交互输入子应用名称，自动创建 apps/console/<name> 并同步 qiankun、菜单、SEO、deploy 下拉等
 pnpm micro-app:create
 
 # 交互选择并删除子应用（不可删 main）
@@ -80,10 +80,13 @@ pnpm micro-app:remove
 
 ```
 /
-├── apps/                      # 子应用（宿主 + 微应用）
-│   ├── main/                  # 基座：路由、布局、qiankun 注册与全局状态
-│   ├── login/ blog/ resume/ skill/ utils/  # 微应用
-│   └── agent/                 # 微应用：AI 工作台（LLM 对话等）
+├── apps/
+│   ├── console/               # 图一站点：main、login、blog、resume、skill、utils、poetry、agent、admin
+│   ├── web/                   # 其余网页：wechat、office
+│   │   ├── wechat/            # 公众号本机工作台
+│   │   └── office/            # Office 网页预览
+│   ├── mobile/local-utils/    # Expo 手机端和工具源码
+│   └── desktop/               # office-engine、电脑自检
 ├── backend/                   # 后端（当前为 api-server，Deno + Hono）
 │   └── api-server/
 ├── packages/                  # workspace 共享包
@@ -98,7 +101,7 @@ pnpm micro-app:remove
 ├── api/                       # OpenAPI YAML（*.yaml）
 ├── dist/                      # 构建输出（根脚本 build + postbuild）
 ├── scripts/                   # 部署辅助脚本等
-├── products/code-review/      # 自用代码审查 CLI
+├── utils/                     # 命令行、文稿：code-review、wechat-account-article
 ├── docs/                      # 文档
 ├── .github/workflows/         # CI：Cloudflare 部署，以及把 dist 发到 GitHub Pages
 ├── .husky/                    # Git hooks
@@ -112,7 +115,7 @@ pnpm micro-app:remove
 
 | 命令              | 说明                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm dev`        | 交互式选择 apps 后启动（内部执行 `pnpm exec turbo run dev --filter=./apps/<name>...`）    |
+| `pnpm dev`        | 交互式选择 apps 后启动（内部执行 `pnpm exec turbo run dev --filter=./apps/console/<name>...`）    |
 | `pnpm generate`   | 仅执行 `@packages/openapi#generate`（OpenAPI 生成）                                       |
 | `pnpm typecheck`  | apps + `@packages/openapi` 的类型检查（Turbo 调度）                                       |
 | `pnpm build`      | 构建 apps（Turbo 调度），并清理/写入根 `dist/`                                            |
@@ -120,7 +123,7 @@ pnpm micro-app:remove
 | `pnpm deploy:cf`  | 本机部署前端、接口、机器人。只发一个时加 `front`、`api` 或 `bot`                 |
 | 推送到 `main`     | 「Cloudflare 部署」发前端、接口、机器人（Secret `CLOUDFLARE_API_TOKEN`）；「GitHub 部署」只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`（Secret `GH_PAGES_TOKEN`） |
 | `pnpm lint`       | 所有子应用并行执行各自的 `lint`（当前为 `oxlint --fix`）                                  |
-| `pnpm review`     | 对当前仓库 diff 做代码审查；有密钥时跑 AI 审查，并可通知企业微信。说明见 `products/code-review/README.md` |
+| `pnpm review`     | 对当前仓库 diff 做代码审查；有密钥时跑 AI 审查，并可通知企业微信。说明见 `utils/code-review/README.md` |
 | `pnpm lint:style` | 对仓库内 `css`/`scss` 执行 Stylelint 并尝试修复                                           |
 | `pnpm format`     | 根目录执行 `oxfmt`（对齐仓库统一格式）                                                    |
 | `pnpm reinit`     | 清理各包与根的 `node_modules` 与锁文件后重新 `pnpm install`（慎用）                       |
@@ -141,8 +144,8 @@ pnpm micro-app:remove
 
 ## qiankun 与联调
 
-- 主应用在路由对应位置需提供子应用挂载容器（见 `apps/main` 内 qiankun 注册）。
-- 各微应用 `vite.config` 使用 `vite-plugin-qiankun`；**开发端口与 `base` 以 `apps/main/src/utils/micro_apps_dev.ts` 为准**（数据源：`packages/micro-app-cli/micro-apps.registry.json`）。
+- 主应用在路由对应位置需提供子应用挂载容器（见 `apps/console/main` 内 qiankun 注册）。
+- 各微应用 `vite.config` 使用 `vite-plugin-qiankun`；**开发端口与 `base` 以 `apps/console/main/src/utils/micro_apps_dev.ts` 为准**（数据源：`packages/micro-app-cli/micro-apps.registry.json`）。
 - 通过 **Whistle 走线上域名** 联调：见 [`docs/local-dev-whistle-qiankun.md`](docs/local-dev-whistle-qiankun.md)（主应用 9000 代理子路径，勿在 Whistle 剥前缀）。
 - 常见问题：**Target container not existed** — 先确认容器 DOM 已渲染，再注册/挂载；必要时延后到布局/路由就绪之后。
 
@@ -151,8 +154,8 @@ pnpm micro-app:remove
 `.github/workflows/deploy.yml` 在推送到 `main` 时自动跑，也可以手动触发：
 
 - **all**：等同本地 `pnpm build` + `pnpm postbuild`，只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`
-- **单个子应用**：下拉选项由 `apps/*` 同步至 `deploy.yml`（只覆盖对应目录，其它目录从 `promise-zb.github.io` 的 `gh-pages` 合并）
+- **单个子应用**：下拉选项由 `apps/console/*` 同步至 `deploy.yml`（只覆盖对应目录，其它目录从 `promise-zb.github.io` 的 `gh-pages` 合并）
 
 ---
 
-若需把某一段落拆成「贡献者指南」或补充各 `apps/<name>` 的端口表，可在对应应用 README 或此处按需追加。
+若需把某一段落拆成「贡献者指南」或补充各 `apps/console/<name>` 的端口表，可在对应应用 README 或此处按需追加。

@@ -4,7 +4,7 @@
 
 ## 模板与 TypeScript
 
-`templates/` 内带占位符的源码使用 **`.ts.tpl` / `.tsx.tpl` / `.scss.tpl`** 等后缀，避免 TypeScript / Stylelint 把 `__NAME__` 当真实标识符检查；脚手架 `create` 时会去掉 `.tpl` 并写入 `apps/<name>/`。`tsconfig.scaffold.json` 同理，复制为 `tsconfig.json`。
+`templates/` 内带占位符的源码使用 **`.ts.tpl` / `.tsx.tpl` / `.scss.tpl`** 等后缀，避免 TypeScript / Stylelint 把 `__NAME__` 当真实标识符检查；脚手架 `create` 时会去掉 `.tpl` 并写入 `apps/console/<name>/`。`tsconfig.scaffold.json` 同理，复制为 `tsconfig.json`。
 
 根目录 `tsconfig.json` 的 `exclude` 无法屏蔽 `templates/`：根工程只 `include` 了 `scripts/**/*.js`。若模板仍是 `.tsx`，打开文件时会变成「无工程归属」的孤立文件，仍会报找不到 `react` 等模块。
 
@@ -12,9 +12,9 @@
 
 `micro-apps.registry.json` 为子应用元数据唯一来源；`pnpm micro-app:sync` 会据此生成：
 
-- `apps/main/src/utils/micro_apps_dev.ts`
-- `apps/main/src/generated/micro-app-shell.generated.ts`
-- `apps/main/src/pages/home/microApps.generated.ts`
+- `apps/console/main/src/utils/micro_apps_dev.ts`
+- `apps/console/main/src/generated/micro-app-shell.generated.ts`
+- `apps/console/main/src/pages/home/microApps.generated.ts`
 - `packages/seo/src/micro-app-seo.generated.ts`
 
 ## 命令
@@ -37,7 +37,7 @@ pnpm micro-app:sync
 
 创建后会：
 
-1. 在 `apps/<name>/` 生成与现有子应用对齐的 Vite + qiankun + React Router 工程（含 `/name/home` 占位页）
+1. 在 `apps/console/<name>/` 生成与现有子应用对齐的 Vite + qiankun + React Router 工程（含 `/name/home` 占位页）
 2. 模板已包含 `@packages/i18n` 依赖及 `I18nProvider` + `AntdLocaleProvider`（`namespaces={['<name>']}`）
 3. 分配下一可用 dev 端口（当前最大端口 + 1）
 4. 更新 registry 并执行 sync（含 `micro_apps_dev.ts`、菜单、SEO 预设、`deploy.yml` 下拉）
@@ -48,7 +48,7 @@ pnpm micro-app:sync
 ## 命名规则
 
 - 须匹配 `^[a-z][a-z0-9-]*$`
-- 保留名：`main`、`packages`、`backend` 等
+- 保留名：`main`、`console`、`wechat`、`office`、`packages`、`backend` 等
 
 ## 手动调整 registry
 

@@ -46,11 +46,11 @@ const next = injectIntoWorkflow(raw);
 
 if (checkOnly) {
   if (next !== raw) {
-    console.error('❌ deploy.yml 中 scope.options 与当前 apps/* 不一致。请运行：');
+    console.error('❌ deploy.yml 中 scope.options 与当前 apps/console/* 不一致。请运行：');
     console.error('   pnpm run deploy:sync-workflow-options');
     process.exit(1);
   }
-  console.log('✅ deploy.yml 中 scope.options 已与 apps/* 同步');
+  console.log('✅ deploy.yml 中 scope.options 已与 apps/console/* 同步');
   process.exit(0);
 }
 
@@ -60,4 +60,4 @@ if (next === raw) {
 }
 
 fs.writeFileSync(workflowPath, next, 'utf8');
-console.log(`✅ 已更新 ${path.relative(REPO_ROOT, workflowPath)}（scope.options ← apps/*）`);
+console.log(`✅ 已更新 ${path.relative(REPO_ROOT, workflowPath)}（scope.options ← apps/console/*）`);

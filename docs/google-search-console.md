@@ -16,7 +16,7 @@
 
 ## 推荐：HTML 标记（已写入主应用）
 
-当前在 `apps/main/index.html` 中保留 **两条** `google-site-verification` meta（对应 Search Console 里不同资源或重复验证请求，可同时存在）：
+当前在 `apps/console/main/index.html` 中保留 **两条** `google-site-verification` meta（对应 Search Console 里不同资源或重复验证请求，可同时存在）：
 
 | 用途说明 | content 值 |
 | --- | --- |

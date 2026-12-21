@@ -1,6 +1,6 @@
 # 移动端 / 响应式适配
 
-本文档说明 Monorepo 各前端应用（`apps/*`）当前的**移动端与窄屏适配方案**，便于新页面开发与子应用脚手架对齐。
+本文档说明 Monorepo 各前端应用（`apps/console/*`）当前的**移动端与窄屏适配方案**，便于新页面开发与子应用脚手架对齐。
 
 ## 方案选型
 
@@ -112,7 +112,7 @@ Vite 别名：`@style-config` → `packages/style-config/scss`（各 app 的 `vi
 
 ---
 
-## 主应用（`apps/main`）
+## 主应用（`apps/console/main`）
 
 ### 顶栏导航
 
@@ -122,9 +122,9 @@ Vite 别名：`@style-config` → `packages/style-config/scss`（各 app 的 `vi
 
 相关文件：
 
-- `apps/main/src/layouts/index.tsx`
-- `apps/main/src/layouts/index.scss`
-- `apps/main/src/app.scss`
+- `apps/console/main/src/layouts/index.tsx`
+- `apps/console/main/src/layouts/index.scss`
+- `apps/console/main/src/app.scss`
 
 ### 内容区高度
 

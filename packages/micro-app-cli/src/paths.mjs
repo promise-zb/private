@@ -6,17 +6,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PKG_ROOT = path.resolve(__dirname, '..');
 export const REPO_ROOT = path.resolve(PKG_ROOT, '../..');
 export const REGISTRY_PATH = path.join(PKG_ROOT, 'micro-apps.registry.json');
-export const APPS_DIR = path.join(REPO_ROOT, 'apps');
+export const APPS_DIR = path.join(REPO_ROOT, 'apps/console');
 export const TEMPLATES_DIR = path.join(PKG_ROOT, 'templates');
 
 export const GENERATED = {
-  microAppsDev: path.join(REPO_ROOT, 'apps/main/src/utils/micro_apps_dev.ts'),
-  mainShell: path.join(REPO_ROOT, 'apps/main/src/generated/micro-app-shell.generated.ts'),
-  homeMicroApps: path.join(REPO_ROOT, 'apps/main/src/pages/home/microApps.generated.ts'),
+  microAppsDev: path.join(REPO_ROOT, 'apps/console/main/src/utils/micro_apps_dev.ts'),
+  mainShell: path.join(REPO_ROOT, 'apps/console/main/src/generated/micro-app-shell.generated.ts'),
+  homeMicroApps: path.join(REPO_ROOT, 'apps/console/main/src/pages/home/microApps.generated.ts'),
   seoPresets: path.join(REPO_ROOT, 'packages/seo/src/micro-app-seo.generated.ts'),
 };
 
-export const RESERVED_APP_NAMES = new Set(['main', 'packages', 'backend', 'api', 'dist', 'node_modules']);
+export const RESERVED_APP_NAMES = new Set(['main', 'web', 'mobile', 'desktop', 'console', 'wechat', 'office', 'packages', 'backend', 'api', 'dist', 'node_modules']);
 
 export function readRegistry() {
   const raw = fs.readFileSync(REGISTRY_PATH, 'utf8');
@@ -45,7 +45,7 @@ export function validateAppName(name) {
     return '名称须为小写字母开头，仅含小写字母、数字与连字符（如 my-demo）';
   }
   if (RESERVED_APP_NAMES.has(n)) return `「${n}」为保留名称，请换一个`;
-  if (fs.existsSync(path.join(APPS_DIR, n))) return `apps/${n} 已存在`;
+  if (fs.existsSync(path.join(APPS_DIR, n))) return `apps/console/${n} 已存在`;
   if (readRegistry().apps.some((a) => a.name === n)) return `registry 中已有 ${n}`;
   return null;
 }
