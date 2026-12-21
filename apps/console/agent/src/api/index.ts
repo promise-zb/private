@@ -15,13 +15,24 @@ const apiServer = OpenApiApiServer({
   errorHandling: { reporter: () => {}, debounceMs: 200 },
 });
 
+let gateCache: { token: string; expiresAt: number } | null = null;
+
+async function agentGateToken(): Promise<string> {
+  const now = Date.now();
+  if (gateCache && gateCache.expiresAt - now > 10_000) return gateCache.token;
+  const gate = await apiServer.agentGate();
+  const token = gate.data?.token;
+  if (!token) throw new Error('没有拿到对话门牌');
+  const expiresAt = gate.data?.expiresAt ? Date.parse(gate.data.expiresAt) : now + 5 * 60_000;
+  gateCache = { token, expiresAt: Number.isFinite(expiresAt) ? expiresAt : now + 5 * 60_000 };
+  return token;
+}
+
 export async function getLLMOutput(
   userContent: UserMessageContent,
   onDelta: (delta: LLMStreamDelta) => void,
 ): Promise<void> {
-  const gate = await apiServer.agentGate();
-  const token = gate.data?.token;
-  if (!token) throw new Error('没有拿到对话门牌');
+  const token = await agentGateToken();
   let sseError: unknown;
   let gotResponse = false;
   const { stream } = await apiServer.agentChat({

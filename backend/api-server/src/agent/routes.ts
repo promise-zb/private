@@ -4,6 +4,7 @@ import { getRuntimeName, readServerEnv } from '../core/env.ts';
 import { jsonBad } from '../core/http.ts';
 import { agentAllowedOrigin } from '../core/origin.ts';
 import { currentRequestScope } from '../core/runtime-env.ts';
+import { clientIp as proxyClientIp } from '../visit/ip.ts';
 import { agentGateValid, issueAgentGate } from './gate.ts';
 
 const ARK_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
@@ -18,7 +19,7 @@ export const agentRoutes = new Hono();
 agentRoutes.get('/agent/gate', async (c) => {
   const origin = c.req.header('Origin') ?? '';
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
-  const ip = clientIp(c.req.header('cf-connecting-ip'));
+  const ip = agentClientIp(c);
   const limited = await rejectIfLimited(c, ip);
   if (limited) return limited;
   const gate = await issueAgentGate(ip);
@@ -30,7 +31,7 @@ agentRoutes.post('/agent/chat', async (c) => {
   const origin = c.req.header('Origin') ?? '';
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
 
-  const ip = clientIp(c.req.header('cf-connecting-ip'));
+  const ip = agentClientIp(c);
   const gate = c.req.header('X-Agent-Gate') ?? '';
   if (!(await agentGateValid(gate, ip))) return c.json({ error: 'forbidden', message: 'Invalid agent gate' }, 403);
 
@@ -95,10 +96,12 @@ agentRoutes.post('/agent/chat', async (c) => {
   });
 });
 
-function clientIp(cfIp: string | undefined): string {
-  if (cfIp?.trim()) return cfIp.trim();
-  if (getRuntimeName() !== 'cloudflare-workers') return 'local';
-  return 'unknown';
+function agentClientIp(c: Context): string {
+  const cf = c.req.header('cf-connecting-ip')?.trim();
+  if (cf) return cf;
+  if (getRuntimeName() === 'cloudflare-workers') return 'unknown';
+  const local = proxyClientIp(c);
+  return local === 'unknown' ? 'local' : local;
 }
 
 async function rejectIfLimited(c: Context, ip: string) {
