@@ -19,7 +19,13 @@ function changedJs(files: readonly ChangedFile[]): string[] {
   return files.filter((file) => file.status !== 'deleted' && jsExt.test(file.path)).map((file) => file.path);
 }
 
-function toolFinding(ruleId: string, title: string, output: string, suggestion: string): Finding {
+function toolFinding(
+  ruleId: string,
+  title: string,
+  output: string,
+  suggestion: string,
+  severity: Finding['severity'] = 'P2',
+): Finding {
   const text = output.trim();
   const loc = /([^\s:]+\.(?:[cm]?[jt]sx?)):(\d+)/.exec(text);
   const snippet = text
@@ -27,7 +33,7 @@ function toolFinding(ruleId: string, title: string, output: string, suggestion: 
     .map((line) => line.trim())
     .find((line) => line.length > 0);
   return {
-    severity: 'medium',
+    severity,
     file: loc?.[1] ?? '',
     line: loc ? Number(loc[2]) : 0,
     title,
@@ -87,6 +93,7 @@ export const javascriptPack: RulePack = {
           'Oxfmt 格式不一致',
           oxfmt,
           '对报出的文件执行 oxfmt 或仓库的 format 命令，再提交格式化结果。',
+          'P3',
         ),
       );
     if (
@@ -102,6 +109,7 @@ export const javascriptPack: RulePack = {
             'Prettier 格式不一致',
             prettier,
             '对报出的文件执行 prettier --write，再提交格式化结果。',
+            'P3',
           ),
         );
     }

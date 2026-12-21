@@ -25,11 +25,11 @@
 
 | 规则 id | 严重程度 | 检查内容 |
 | --- | --- | --- |
-| `generic.private-key` | high | `BEGIN PRIVATE KEY` 一类私钥头 |
-| `generic.aws-key` | high | `AKIA` 开头的 AWS Access Key |
-| `generic.generic-secret` | high | `api_key` / `secret` / `token` / `password` 被赋成较长字符串 |
-| `generic.eval` | medium | 新增 `eval(` |
-| `generic.child-process-exec` | medium | 新增独立的 `exec(` 或 `execSync(`。`regex.exec(` 不会报 |
+| `generic.private-key` | P1 | `BEGIN PRIVATE KEY` 一类私钥头 |
+| `generic.aws-key` | P1 | `AKIA` 开头的 AWS Access Key |
+| `generic.generic-secret` | P1 | `api_key` / `secret` / `token` / `password` 被赋成较长字符串 |
+| `generic.eval` | P2 | 新增 eval 调用 |
+| `generic.child-process-exec` | P2 | 新增独立的 shell exec 或 execSync 调用。`regex.exec` 不会报 |
 
 这是启发式扫描，可能误报，也可能漏报。它不能替代正式的密钥扫描服务。
 
@@ -46,15 +46,15 @@
 
 这些检查从仓库根执行，使用根上的 `node_modules/.bin`。工具不存在就跳过，不会因此失败。
 
-格式或 lint 失败时，finding 是仓库级的，详情里是工具输出，最多保留约 4000 字。
+格式或 lint 失败时，finding 是仓库级的，详情里是工具输出，最多保留约 4000 字。Oxlint / ESLint 记为 P2，Oxfmt / Prettier 记为 P3。
 
 ## go
 
 从变更的 `.go` 文件向上找 `go.mod`。找不到模块就跳过。
 
-- `gofmt -l` 只检查变更的 `.go` 文件
-- `go vet ./...` 检查整个模块
-- 机器上有 `golangci-lint` 时再跑 `golangci-lint run`
+- `gofmt -l` 只检查变更的 `.go` 文件，记为 P3
+- `go vet ./...` 检查整个模块，记为 P2
+- 机器上有 `golangci-lint` 时再跑 `golangci-lint run`，记为 P2
 
 因此一次很小的 Go 改动，也可能报出模块里原来就有的 vet / lint 问题。
 
@@ -62,8 +62,8 @@
 
 从变更的 `.rs` 文件向上找 `Cargo.toml`。找不到或没有 `cargo` 就跳过。
 
-- `cargo fmt --all -- --check`
-- `cargo clippy --all-targets -- -D warnings`
+- `cargo fmt --all -- --check`，记为 P3
+- `cargo clippy --all-targets -- -D warnings`，记为 P2
 
 这两条都针对整个 Cargo 工作区，不只针对这次改动的文件。
 

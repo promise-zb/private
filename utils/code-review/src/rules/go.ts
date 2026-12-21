@@ -27,9 +27,9 @@ async function findGoRoot(cwd: string, files: readonly ChangedFile[]): Promise<s
   return undefined;
 }
 
-function toolFinding(ruleId: string, title: string, output: string): Finding {
+function toolFinding(ruleId: string, title: string, output: string, severity: Finding['severity'] = 'P2'): Finding {
   return {
-    severity: 'medium',
+    severity,
     file: '',
     line: 0,
     title,
@@ -57,7 +57,7 @@ export const goPack: RulePack = {
       .map((file) => file.path);
     if (await commandExists('gofmt', goRoot)) {
       const fmt = await runCmd('gofmt', ['-l', ...goFiles], cwd);
-      if (fmt.stdout.trim()) findings.push(toolFinding('go.gofmt', 'gofmt 格式不一致', fmt.stdout));
+      if (fmt.stdout.trim()) findings.push(toolFinding('go.gofmt', 'gofmt 格式不一致', fmt.stdout, 'P3'));
     }
     if (await commandExists('go', goRoot)) {
       const vet = await runCmd('go', ['vet', './...'], goRoot);

@@ -27,9 +27,9 @@ async function findManifestRoot(cwd: string, files: readonly ChangedFile[], name
   return undefined;
 }
 
-function toolFinding(ruleId: string, title: string, output: string): Finding {
+function toolFinding(ruleId: string, title: string, output: string, severity: Finding['severity'] = 'P2'): Finding {
   return {
-    severity: 'medium',
+    severity,
     file: '',
     line: 0,
     title,
@@ -54,7 +54,8 @@ export const rustPack: RulePack = {
     if (!(await commandExists('cargo', cargoRoot))) return [];
     const findings: Finding[] = [];
     const fmt = await runCmd('cargo', ['fmt', '--all', '--', '--check'], cargoRoot);
-    if (fmt.code !== 0) findings.push(toolFinding('rust.fmt', 'cargo fmt 格式不一致', `${fmt.stdout}\n${fmt.stderr}`));
+    if (fmt.code !== 0)
+      findings.push(toolFinding('rust.fmt', 'cargo fmt 格式不一致', `${fmt.stdout}\n${fmt.stderr}`, 'P3'));
     const clippy = await runCmd('cargo', ['clippy', '--all-targets', '--', '-D', 'warnings'], cargoRoot, 180_000);
     if (clippy.code !== 0)
       findings.push(toolFinding('rust.clippy', 'cargo clippy 发现问题', `${clippy.stdout}\n${clippy.stderr}`));

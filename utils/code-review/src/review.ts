@@ -5,8 +5,8 @@ import { loadConfig } from './config.js';
 import { getEngine } from './engines/index.js';
 import { detectForge, getForge } from './forges/index.js';
 import { collectDiff, resolveBase } from './git.js';
-import { sendWecomCard, sendWecomMarkdown } from './notify/wecom.js';
-import { renderMarkdown, renderWecom, renderWecomCard } from './report.js';
+import { sendWecomMarkdown } from './notify/wecom.js';
+import { renderMarkdown, renderWecom } from './report.js';
 import { runRulePacks } from './rules/index.js';
 import type { Finding, ReviewLinks, ReviewReport } from './types.js';
 
@@ -49,9 +49,9 @@ export async function runReview(
     const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
     if (!webhook) notes.push('未设置 WECOM_WEBHOOK_URL，跳过企业微信通知');
     else {
-      const card = renderWecomCard(report);
-      if (card) notes.push(await sendWecomCard(webhook, card));
-      notes.push(await sendWecomMarkdown(webhook, renderWecom(report)));
+      const text = renderWecom(report);
+      if (!text) notes.push('当前不是 Pull Request，跳过企业微信通知');
+      else notes.push(await sendWecomMarkdown(webhook, text));
     }
   }
   return { report, markdown, notes };
@@ -64,26 +64,37 @@ async function reviewLinks(root: string): Promise<ReviewLinks> {
   const runId = process.env.GITHUB_RUN_ID;
   const pipelineUrl = server && repo && runId ? `${server}/${repo}/actions/runs/${runId}` : undefined;
   let pageUrl: string | undefined;
+  let number = process.env.GITHUB_PR_NUMBER ? Number(process.env.GITHUB_PR_NUMBER) : undefined;
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (eventPath) {
     try {
       const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
-        pull_request?: { html_url?: string };
+        pull_request?: { html_url?: string; number?: number };
+        number?: number;
         head_commit?: { url?: string };
       };
       pageUrl = event.pull_request?.html_url || event.head_commit?.url;
+      number = event.pull_request?.number || event.number || number;
     } catch {
       pageUrl = undefined;
     }
   }
+  if (!pageUrl && server && repo && number) {
+    pageUrl = `${server}/${repo}/pull/${number}`;
+  }
   if (!pageUrl && server && repo && process.env.GITHUB_SHA) {
     pageUrl = `${server}/${repo}/commit/${process.env.GITHUB_SHA}`;
+  }
+  if (!number) {
+    const matched = /\/pull\/(\d+)/.exec(pageUrl || '');
+    if (matched) number = Number(matched[1]);
   }
   return {
     title: subject.code === 0 ? subject.stdout.trim() : undefined,
     pageUrl,
     pipelineUrl,
     logUrl: pipelineUrl,
+    number: number && number > 0 ? number : undefined,
   };
 }
 

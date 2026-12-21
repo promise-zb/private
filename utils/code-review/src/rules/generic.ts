@@ -53,7 +53,7 @@ export function scanPatch(patch: string): Finding[] {
         if (item.re.test(text)) {
           const snippet = publicLine(item.id, text);
           findings.push({
-            severity: item.id.includes('secret') || item.id.includes('key') ? 'high' : 'medium',
+            severity: item.id.includes('secret') || item.id.includes('key') ? 'P1' : 'P2',
             file,
             line,
             title: item.title,

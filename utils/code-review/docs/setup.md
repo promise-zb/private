@@ -109,8 +109,10 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
 2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。
 3. 企业微信群应收到摘要，PR 上应出现评论。
-4. 审查中去掉 `code-review`，或往 PR 推新提交，会中止本次审查。之后要先去掉再重新勾选 `code-review` 才会再审。只 push、不开 PR，也不会跑。
-5. PR 合并后，企业微信群应再收到一条「PR 已合并」消息。
+4. 有 P1 / P2 时，Actions 里的 `code-review` 检查失败。处理完并推送后会自动复检。
+5. 在仓库 **Settings → Branches** 把 `code-review` 设为 `main` 的必过检查，否则检查失败时仍能点合并。
+6. 审查中去掉 `code-review` 会中止本次审查。只 push、不开 PR，也不会跑。
+7. PR 合并后，企业微信群应再收到一条「PR 已合并」消息。
 
 也可以在 Actions 里手动运行 **Code Review**。手动运行时如果没有可用的 base，会比较 `HEAD~1`。
 

@@ -5,13 +5,13 @@
 按这个顺序查：
 
 1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
-2. 这次有没有开 Pull Request，以及有没有勾选 `code-review` 标签。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交也不会自动再审，需要先去掉再重新勾选 `code-review`。
+2. 这次有没有开 Pull Request，以及有没有勾选 `code-review` 标签。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交时，只要标签还在，就会自动复检。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
 
 ## 推了新代码，Code Review 没有再跑
 
-这是预期行为。新提交会中止正在跑的审查，并且不会自动再审。先去掉 `code-review` 标签，再重新勾选，才会开始新的审查。
+确认 PR 上还勾着 `code-review`。标签还在时，新提交会中止上一轮审查并自动复检。如果标签被去掉了，需要重新勾选才会再审。
 
 ## PR 合并了，群里没有消息
 
@@ -71,9 +71,11 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 这是当前实现：`go vet ./...`、`golangci-lint run`、`cargo fmt --all`、`cargo clippy --all-targets` 都按模块或工作区跑。小改动也可能带出旧问题。
 
-## 审查成功了，但 GitHub 显示绿色
+## 审查报了 P1 / P2，但 GitHub 仍能合并
 
-这是预期行为。发现问题时 CLI 仍返回退出码 0，不阻断合并。只有工具自己崩溃，例如当前目录不是 git 仓库，才会失败。
+`code-review` 检查失败后，如果仓库没有把这项检查设为 `main` 的必过检查，GitHub 仍允许点合并。到 **Settings → Branches** 打开保护，并勾选 `code-review`。
+
+只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。
 
 ## Gitee 上 AI 审查被跳过
 

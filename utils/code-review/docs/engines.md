@@ -2,7 +2,7 @@
 
 主流程只调用 `ReviewEngine.review()`。输入是仓库路径、diff 和静态规则结果，输出是统一 findings。
 
-静态规则先跑。AI 引擎被要求不要重复静态规则已经报过的内容，也不要报纯风格问题。
+静态规则先跑。AI 引擎被要求不要重复静态规则已经报过的内容，也不要报纯风格问题。每条问题按 P1 / P2 / P3 分级：P1 必须处理，P2 应当处理，P3 备注不阻塞。
 
 ## 现有引擎
 
@@ -51,14 +51,15 @@ Cursor 已改名为 Grok Build。代码和变量名没有改：
 
 ```text
 FINDINGS_JSON:
-[{"severity":"high","file":"src/a.ts","line":10,"title":"...","detail":"当前这行有什么问题","snippet":"出问题的那一行","suggestion":"改后的写法"}]
+[{"severity":"P1","file":"src/a.ts","line":10,"title":"...","detail":"当前这行有什么问题","snippet":"出问题的那一行","suggestion":"改后的写法"}]
 ```
 
 解析规则：
 
 - 取最后一次出现的 `FINDINGS_JSON:`
-- 没有合法 JSON 数组时，整段原文会变成一条 `info`，规则 id 为 `engine.raw`
-- 缺字段时，严重程度回退为 `medium`，标题回退为「未命名问题」
+- 没有合法 JSON 数组时，整段原文会变成一条 `P3`，规则 id 为 `engine.raw`
+- 缺字段时，严重程度回退为 `P2`，标题回退为「未命名问题」
+- 旧值 `high` / `medium` / `low` / `info` 会分别映射成 `P1` / `P2` / `P3` / `P3`
 
 送给模型的 patch 最多约 60000 字，静态规则摘要最多 30 条。更大的 diff 会被截断，AI 可能看不到全部改动。
 

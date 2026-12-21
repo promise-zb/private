@@ -1,9 +1,26 @@
-import type { Finding, ReviewLinks, ReviewReport } from './types.js';
+import type { Finding, ReviewReport, Severity } from './types.js';
 
-const order = { high: 0, medium: 1, low: 2, info: 3 };
+const order = { P1: 0, P2: 1, P3: 2 };
+const groups: { readonly severity: Severity; readonly heading: string }[] = [
+  { severity: 'P1', heading: 'P1（请优先处理）' },
+  { severity: 'P2', heading: 'P2（应当处理）' },
+  { severity: 'P3', heading: 'P3（备注，不阻塞）' },
+];
 
 export function sortFindings(findings: readonly Finding[]): Finding[] {
   return [...findings].sort((a, b) => order[a.severity] - order[b.severity]);
+}
+
+export function countSeverity(findings: readonly Finding[], severity: Severity): number {
+  return findings.filter((item) => item.severity === severity).length;
+}
+
+export function needsAction(findings: readonly Finding[]): boolean {
+  return findings.some((item) => item.severity === 'P1' || item.severity === 'P2');
+}
+
+export function inlineFindings(findings: readonly Finding[]): Finding[] {
+  return sortFindings(findings).filter((item) => item.severity !== 'P3' && item.file && item.line > 0);
 }
 
 function location(item: Finding): string {
@@ -13,6 +30,16 @@ function location(item: Finding): string {
 
 function inline(text: string): string {
   return text.replaceAll('`', "'").replace(/\s+/g, ' ').trim();
+}
+
+function countsLine(findings: readonly Finding[]): string {
+  return `P1 ${countSeverity(findings, 'P1')}，P2 ${countSeverity(findings, 'P2')}，P3 ${countSeverity(findings, 'P3')}`;
+}
+
+function verdict(findings: readonly Finding[]): string {
+  if (findings.length === 0) return '**结论：未发现问题**';
+  if (needsAction(findings)) return `**结论：请处理**（${countsLine(findings)}）`;
+  return `**结论：有备注**（${countsLine(findings)}，不阻塞）`;
 }
 
 export function findingChange(item: Finding): string {
@@ -37,20 +64,31 @@ export function renderFindingComment(item: Finding): string {
   return lines.join('\n');
 }
 
+function renderFindingBlock(item: Finding): string[] {
+  const lines = [`#### [${item.severity}] ${item.title}`, `\`${location(item)}\` · ${item.ruleId}`];
+  if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
+  const change = findingChange(item);
+  if (change) lines.push('', '当前改动：', '```', change, '```');
+  const fix = findingFix(item);
+  if (fix) lines.push('', `建议改为：${fix}`);
+  lines.push('');
+  return lines;
+}
+
 export function renderMarkdown(report: ReviewReport): string {
   const findings = sortFindings(report.findings);
   const links = report.links;
-  const high = findings.filter((item) => item.severity === 'high').length;
   const lines = [
     `## Code Review`,
     '',
-    findings.length === 0 ? '**结论：未发现问题**' : `**结论：请处理**（high ${high}，共 ${findings.length}）`,
+    verdict(findings),
     '',
     `- 仓库：\`${report.repo}\``,
     links?.title ? `- 提交：${links.title}` : '',
     `- 范围：\`${report.base}\` → \`${report.head}\``,
     `- 引擎：\`${report.engine}\``,
     `- 问题数：${findings.length}`,
+    findings.length ? `- 分级：${countsLine(findings)}` : '',
     links?.pipelineUrl ? `- Pipeline：${links.pipelineUrl}` : '',
     links?.logUrl ? `- JOB 日志：${links.logUrl}` : '',
     links?.pageUrl ? `- 变更：${links.pageUrl}` : '',
@@ -61,15 +99,11 @@ export function renderMarkdown(report: ReviewReport): string {
     lines.push('未发现需要报告的问题。');
     return lines.join('\n');
   }
-  for (const item of findings) {
-    lines.push(`### [${item.severity}] ${item.title}`);
-    lines.push(`\`${location(item)}\` · ${item.ruleId}`);
-    if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
-    const change = findingChange(item);
-    if (change) lines.push('', '当前改动：', '```', change, '```');
-    const fix = findingFix(item);
-    if (fix) lines.push('', `建议改为：${fix}`);
-    lines.push('');
+  for (const group of groups) {
+    const items = findings.filter((item) => item.severity === group.severity);
+    if (items.length === 0) continue;
+    lines.push(`### ${group.heading}`, '');
+    for (const item of items) lines.push(...renderFindingBlock(item));
   }
   return lines.join('\n').trim() + '\n';
 }
@@ -79,53 +113,31 @@ function wecomFont(tone: 'ok' | 'warn' | 'muted', text: string): string {
   return `<font color="${color}">${text.replace(/[<>]/g, '')}</font>`;
 }
 
-function shortLocation(item: Finding): string {
-  if (!item.file) return '仓库级';
-  const name = item.file.split('/').slice(-2).join('/');
-  return item.line ? `${name}:${item.line}` : name;
-}
-
 function clip(text: string, max: number): string {
   const value = text.replace(/\s+/g, ' ').trim();
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }
 
 function clipBlock(text: string, max: number): string {
-  const value = text.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+  const value = text
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n{2,}/g, '\n')
+    .trim();
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }
 
-export function renderWecom(report: ReviewReport): string {
-  const findings = sortFindings(report.findings);
-  const high = findings.filter((item) => item.severity === 'high').length;
-  const passed = findings.length === 0;
-  const links = report.links;
-  const jumps = [
-    links?.pageUrl ? `[查看变更](${links.pageUrl})` : '',
-    links?.pipelineUrl ? `[Pipeline](${links.pipelineUrl})` : '',
-    links?.logUrl && links.logUrl !== links.pipelineUrl ? `[日志](${links.logUrl})` : '',
-  ].filter(Boolean);
-  const lines = [
-    passed ? wecomFont('ok', '**已通过 · Code Review**') : wecomFont('warn', '**请处理 · Code Review**'),
-    `**${clip(report.repo, 40)}**`,
-    links?.title ? clip(links.title, 80) : '',
-    wecomFont('muted', `${report.base} → ${report.head}`),
-    passed
-      ? wecomFont('ok', '未发现问题')
-      : `${wecomFont('warn', `${findings.length} 个问题`)}${high > 0 ? wecomFont('muted', `，high ${high}`) : ''}`,
-    jumps.join('　'),
-  ].filter(Boolean);
-  for (const item of findings.slice(0, 3)) {
-    const tone = item.severity === 'low' || item.severity === 'info' ? 'muted' : 'warn';
-    lines.push('', `> ${wecomFont(tone, item.severity)}　${clip(item.title, 48)}`);
-    lines.push(`> ${wecomFont('muted', shortLocation(item))}`);
-    const change = findingChange(item);
-    if (change) lines.push(`> 当前改动　${wecomFont('muted', clip(change, 80))}`);
-    const fix = findingFix(item);
-    if (fix) lines.push(`> 建议改为　${clip(inline(fix), 80)}`);
-  }
-  if (findings.length > 3) lines.push('', wecomFont('muted', `其余 ${findings.length - 3} 条见 PR 评论`));
-  return lines.join('\n').slice(0, 4000);
+export function pullRequestNumber(report: ReviewReport): number | undefined {
+  if (report.links?.number && report.links.number > 0) return report.links.number;
+  const matched = /\/pull\/(\d+)/.exec(report.links?.pageUrl || '');
+  return matched ? Number(matched[1]) : undefined;
+}
+
+export function renderWecom(report: ReviewReport): string | undefined {
+  const number = pullRequestNumber(report);
+  const url = report.links?.pageUrl;
+  if (!number || !url) return undefined;
+  const pr = `[!${number}](${url})`;
+  return needsAction(report.findings) ? `${pr} PR 已评论，请处理!` : `${pr} PR 可以合并`;
 }
 
 export interface MergedPullRequest {
@@ -148,22 +160,6 @@ export function renderMergedWecom(pr: MergedPullRequest): string {
   ].join('\n');
 }
 
-function reviewTone(findings: readonly Finding[]): { title: string; color: number } {
-  const high = findings.filter((item) => item.severity === 'high').length;
-  if (findings.length === 0) return { title: '已通过 · Code Review', color: 3 };
-  if (high > 0) return { title: '请处理 · Code Review', color: 2 };
-  return { title: '请处理 · Code Review', color: 0 };
-}
-
-function cardJumps(links: ReviewLinks | undefined): { type: number; url: string; title: string }[] {
-  const jumps = [
-    links?.pageUrl ? { type: 1, url: links.pageUrl, title: '查看变更' } : undefined,
-    links?.pipelineUrl ? { type: 1, url: links.pipelineUrl, title: 'Pipeline' } : undefined,
-    links?.logUrl && links.logUrl !== links.pipelineUrl ? { type: 1, url: links.logUrl, title: '日志' } : undefined,
-  ].filter((item) => item !== undefined);
-  return jumps.filter((item, index) => jumps.findIndex((other) => other.url === item.url) === index).slice(0, 3);
-}
-
 export function renderMergedWecomCard(pr: MergedPullRequest): Record<string, unknown> {
   return {
     card_type: 'text_notice',
@@ -177,36 +173,5 @@ export function renderMergedWecomCard(pr: MergedPullRequest): Record<string, unk
     },
     jump_list: [{ type: 1, url: pr.url, title: '查看 PR' }],
     card_action: { type: 1, url: pr.url },
-  };
-}
-
-export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
-  const url = report.links?.pageUrl || report.links?.pipelineUrl || report.links?.logUrl;
-  if (!url) return undefined;
-  const findings = sortFindings(report.findings);
-  const tone = reviewTone(findings);
-  const high = findings.filter((item) => item.severity === 'high').length;
-  const preview = findings
-    .slice(0, 3)
-    .map((item) => `${item.severity}  ${clip(item.title, 36)}`)
-    .join('\n');
-  const quote = findings.length === 0 ? '未发现问题' : preview;
-  const more = findings.length > 3 ? `\n其余 ${findings.length - 3} 条见变更` : '';
-  return {
-    card_type: 'text_notice',
-    source: { desc: 'code-bot', desc_color: tone.color },
-    main_title: { title: tone.title, desc: clip(report.repo, 30) },
-    quote_area: {
-      type: 1,
-      url,
-      title: clip(report.links?.title || `${report.base} → ${report.head}`, 40),
-      quote_text: clipBlock(`${quote}${more}`, 140),
-    },
-    horizontal_content_list: [
-      { keyname: '问题', value: findings.length === 0 ? '未发现' : clip(`${findings.length} 个${high ? `，high ${high}` : ''}`, 26) },
-      { keyname: '范围', value: clip(`${report.base} → ${report.head}`, 26) },
-    ],
-    jump_list: cardJumps(report.links),
-    card_action: { type: 1, url },
   };
 }

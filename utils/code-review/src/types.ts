@@ -1,4 +1,4 @@
-export type Severity = 'high' | 'medium' | 'low' | 'info';
+export type Severity = 'P1' | 'P2' | 'P3';
 
 export type FindingSource = 'rule' | 'engine';
 
@@ -19,6 +19,7 @@ export interface ReviewLinks {
   readonly pageUrl?: string;
   readonly pipelineUrl?: string;
   readonly logUrl?: string;
+  readonly number?: number;
 }
 
 export interface ChangedFile {

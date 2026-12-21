@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { loadLocalEnv } from './env.js';
 import { notifyMergedPullRequest } from './notify/merged.js';
+import { needsAction } from './report.js';
 import { runReview } from './review.js';
 
 function readFlag(args: string[], name: string): string | undefined {
@@ -38,7 +39,7 @@ async function main(): Promise<void> {
     for (const note of await notifyMergedPullRequest(cwd)) console.error(note);
     return;
   }
-  const { markdown, notes } = await runReview({
+  const { report, markdown, notes } = await runReview({
     cwd,
     base: readFlag(args, '--base'),
     engine: readFlag(args, '--engine'),
@@ -47,6 +48,10 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
+  if (needsAction(report.findings)) {
+    console.error('存在未处理的 P1/P2，复检通过前不得合并');
+    process.exit(1);
+  }
 }
 
 main().catch((err: unknown) => {

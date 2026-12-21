@@ -23,9 +23,11 @@ test('scanPatch 能发现新增私钥和 eval', () => {
     true,
   );
   const secret = findings.find((item) => item.ruleId === 'generic.private-key');
+  assert.equal(secret?.severity, 'P1');
   assert.equal(secret?.snippet?.includes('PRIVATE KEY'), false);
   assert.match(secret?.suggestion ?? '', /环境变量|密钥/);
   const evalFinding = findings.find((item) => item.ruleId === 'generic.eval');
+  assert.equal(evalFinding?.severity, 'P2');
   assert.match(evalFinding?.snippet ?? '', /al\(/);
   assert.match(evalFinding?.suggestion ?? '', /eval/);
 });

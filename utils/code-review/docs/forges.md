@@ -27,13 +27,16 @@ pnpm --filter @local/code-review review -- --base <base>
 | --- | --- |
 | 新建 `pull_request` | 先自动打上 `code-review` 标签，再审查 |
 | 勾选 `code-review` | 是 |
-| 审查中去掉 `code-review`，或 synchronize 推了新提交 | 中止本次审查，不自动再审 |
-| 推了新提交后标签仍在 | 否，需先去掉再勾选 `code-review` |
+| 往 PR 推新提交，且仍勾选 `code-review` | 是，作为复检 |
+| 重新打开 PR，且仍勾选 `code-review` | 是 |
+| 审查中去掉 `code-review` | 中止本次审查 |
+| 仍有 P1 / P2 | 检查失败，不得合并 |
+| 复检后没有 P1 / P2 | 检查通过，可以合并 |
 | PR 合并 | 不审查，向企业微信群发合并提醒 |
 | `workflow_dispatch` | 是 |
 | push 到任意分支，包括 `main` | 否 |
 
-CI 只在勾选 `code-review` 时审查。审查中去掉标签或推新提交会中止本次审查。PR 合并后会通知企业微信群。直接 push 不会跑。
+CI 只在勾选 `code-review` 时审查。有 P1 / P2 时检查失败。处理完并推送后自动复检，通过才可合并。P3 不阻塞。PR 合并后会通知企业微信群。直接 push 不会跑。`main` 需要把 `code-review` 设为必过检查，否则 GitHub 仍允许点合并。
 
 ### 需要的 Secret
 
@@ -44,7 +47,7 @@ CI 只在勾选 `code-review` 时审查。审查中去掉标签或推新提交�
 
 ### 回写行为
 
-- PR：发一条总结评论，并对有行号的问题在对应行留下修改建议。
+- PR：发一条总结评论。有 P1 / P2 时提交 Request changes，并对有行号的 P1 / P2 在对应行留下修改建议。P3 只写在总结里。
 - 手动运行且当前不是 PR：跳过评论，结果写在 Actions 日志里，并通知企业微信。
 
 ### 其他 GitHub 仓库

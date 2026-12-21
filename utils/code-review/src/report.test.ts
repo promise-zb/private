@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderFindingComment, renderMarkdown, renderMergedWecom, renderWecom, renderWecomCard } from './report.js';
+import { needsAction, renderFindingComment, renderMarkdown, renderMergedWecom, renderWecom } from './report.js';
 
 test('renderMarkdown 在无问题时给出明确结论', () => {
   const text = renderMarkdown({
@@ -16,7 +16,7 @@ test('renderMarkdown 在无问题时给出明确结论', () => {
 
 test('报告带出改动行和修改建议', () => {
   const finding = {
-    severity: 'high' as const,
+    severity: 'P1' as const,
     file: 'src/a.ts',
     line: 8,
     title: '密钥写在源码里',
@@ -33,25 +33,90 @@ test('报告带出改动行和修改建议', () => {
     engine: 'cursor',
     findings: [finding],
     skippedEngineReason: undefined,
-    links: { pipelineUrl: 'https://github.com/demo/actions/runs/1', pageUrl: 'https://github.com/demo/pull/1' },
+    links: {
+      pipelineUrl: 'https://github.com/demo/actions/runs/1',
+      pageUrl: 'https://github.com/demo/pull/1',
+      number: 1,
+    },
   };
   const markdown = renderMarkdown(report);
+  assert.match(markdown, /请处理/);
+  assert.match(markdown, /P1（请优先处理）/);
+  assert.match(markdown, /\[P1\] 密钥写在源码里/);
   assert.match(markdown, /当前改动：/);
   assert.match(markdown, /const key = "\*\*\*"/);
   assert.match(markdown, /建议改为：改成 process.env.API_KEY/);
   const wecom = renderWecom(report);
-  assert.match(wecom, /请处理/);
-  assert.match(wecom, /color="warning"/);
-  assert.match(wecom, /a.ts:8/);
-  assert.match(wecom, /查看变更/);
-  assert.match(wecom, /当前改动/);
-  assert.match(wecom, /建议改为/);
-  const card = renderWecomCard(report);
-  assert.equal(card?.card_type, 'text_notice');
-  assert.match(JSON.stringify(card), /请处理 · Code Review/);
+  assert.equal(wecom, '[!1](https://github.com/demo/pull/1) PR 已评论，请处理!');
   const comment = renderFindingComment(finding);
+  assert.match(comment, /\[P1\]/);
   assert.match(comment, /当前改动：/);
   assert.match(comment, /建议改为：/);
+});
+
+test('只有 P3 时结论为有备注且不阻塞', () => {
+  const text = renderMarkdown({
+    repo: 'demo',
+    base: 'aaa',
+    head: 'bbb',
+    engine: 'none',
+    findings: [
+      {
+        severity: 'P3',
+        file: 'src/a.ts',
+        line: 2,
+        title: '格式不一致',
+        detail: 'oxfmt',
+        source: 'rule',
+        ruleId: 'javascript.oxfmt',
+      },
+    ],
+    skippedEngineReason: undefined,
+  });
+  assert.match(text, /有备注/);
+  assert.match(text, /不阻塞/);
+  assert.match(text, /P3（备注，不阻塞）/);
+  assert.equal(
+    needsAction([
+      {
+        severity: 'P3',
+        file: 'src/a.ts',
+        line: 2,
+        title: '格式不一致',
+        detail: 'oxfmt',
+        source: 'rule',
+        ruleId: 'javascript.oxfmt',
+      },
+    ]),
+    false,
+  );
+  assert.equal(
+    needsAction([
+      {
+        severity: 'P2',
+        file: 'src/a.ts',
+        line: 2,
+        title: '缺少错误处理',
+        detail: '失败后没有提示',
+        source: 'engine',
+        ruleId: 'engine.cursor',
+      },
+    ]),
+    true,
+  );
+});
+
+test('复检通过时群消息提示可以合并', () => {
+  const text = renderWecom({
+    repo: 'demo',
+    base: 'aaa',
+    head: 'bbb',
+    engine: 'cursor',
+    findings: [],
+    skippedEngineReason: undefined,
+    links: { pageUrl: 'https://github.com/demo/pull/2344', number: 2344 },
+  });
+  assert.equal(text, '[!2344](https://github.com/demo/pull/2344) PR 可以合并');
 });
 
 test('合并通知带上 PR 标题和链接', () => {

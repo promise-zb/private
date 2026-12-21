@@ -2,8 +2,9 @@
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
 # 勾选 code-review 标签才审查；新建 PR 时会自动打上该标签。
-# 审查进行中如果去掉标签或推了新提交，会中止本次审查。
-# 之后需要先去掉再重新勾选 code-review，才会再审。
+# P1/P2 未处理完时本检查失败，不得合并。
+# 处理完并推送后会自动复检；复检通过后才可合并。P3 不阻塞。
+# 审查进行中如果去掉标签，会中止本次审查。
 # PR 合并后，向企业微信群发送合并提醒。
 name: Code Review
 
@@ -35,10 +36,8 @@ jobs:
   cancel_review:
     if: |
       github.event_name == 'pull_request' &&
-      (
-        github.event.action == 'synchronize' ||
-        (github.event.action == 'unlabeled' && github.event.label.name == 'code-review')
-      )
+      github.event.action == 'unlabeled' &&
+      github.event.label.name == 'code-review'
     runs-on: ubuntu-latest
     concurrency:
       group: code-review-${{ github.event.pull_request.number }}
@@ -48,12 +47,18 @@ jobs:
         run: echo "已中止该 PR 正在运行的 Code Review"
 
   review:
+    name: code-review
     if: |
       github.event_name == 'workflow_dispatch' ||
       (
         github.event_name == 'pull_request' &&
-        github.event.action == 'labeled' &&
-        github.event.label.name == 'code-review'
+        (
+          (github.event.action == 'labeled' && github.event.label.name == 'code-review') ||
+          (
+            (github.event.action == 'synchronize' || github.event.action == 'reopened') &&
+            contains(github.event.pull_request.labels.*.name, 'code-review')
+          )
+        )
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
