@@ -4,7 +4,7 @@
 # 新建 PR（opened）即运行审查；synchronize/reopened 也直接审查，避免自动打标尚未完成时漏检；labeled 忽略 github-actions[bot] 以免打标重复触发。
 # P1/P2 未处理完时本检查失败，不得合并。
 # 处理完并推送后会自动复检；复检通过后才可合并。P3 不阻塞。
-# 审查进行中如果去掉标签，会中止本次审查。
+# 去掉标签仅中止当前进行中的审查；后续 synchronize/reopened 仍会触发新审查。
 # PR 合并后，向企业微信群发送合并提醒。
 name: Code Review
 

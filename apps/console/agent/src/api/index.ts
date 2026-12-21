@@ -23,7 +23,7 @@ export async function getLLMOutput(
   const token = gate.data?.token;
   if (!token) throw new Error('没有拿到对话门牌');
   let sseError: unknown;
-  let gotDelta = false;
+  let gotResponse = false;
   const { stream } = await apiServer.agentChat({
     body: { content: userContent },
     headers: { 'X-Agent-Gate': token },
@@ -35,14 +35,13 @@ export async function getLLMOutput(
   });
   for await (const event of stream) {
     if (event === '[DONE]') continue;
+    gotResponse = true;
     const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta }> };
     const delta = chunk.choices?.[0]?.delta;
-    if (!delta) continue;
-    gotDelta = true;
-    onDelta(delta);
+    if (delta) onDelta(delta);
   }
   if (sseError) throw sseError instanceof Error ? sseError : new Error(String(sseError));
-  if (!gotDelta) throw new Error('没有收到模型回复');
+  if (!gotResponse) throw new Error('没有收到模型回复');
 }
 
 /** 流式正文（不含思考；豆包等模型的思考在 {@link deltaToReasoning}） */

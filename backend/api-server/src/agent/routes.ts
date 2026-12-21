@@ -40,8 +40,12 @@ agentRoutes.post('/agent/chat', async (c) => {
   const apiKey = readServerEnv('ARK_API_KEY');
   if (!apiKey) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
 
-  const raw = await c.req.text();
-  if (raw.length > MAX_BODY_BYTES) {
+  const declared = Number(c.req.header('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return c.json({ error: 'payload_too_large', message: 'Request body is too large' }, 413);
+  }
+  const raw = await readBodyUpTo(c.req.raw, MAX_BODY_BYTES);
+  if (raw === null) {
     return c.json({ error: 'payload_too_large', message: 'Request body is too large' }, 413);
   }
   let body: Record<string, unknown>;
@@ -123,4 +127,28 @@ async function allowHit(ip: string): Promise<boolean> {
 function isUserContent(value: unknown): boolean {
   if (typeof value === 'string') return value.trim().length > 0;
   return Array.isArray(value) && value.length > 0;
+}
+
+async function readBodyUpTo(request: Request, maxBytes: number): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
 }
