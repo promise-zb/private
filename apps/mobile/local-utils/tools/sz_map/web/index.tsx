@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
-import { Button, Modal, Space, Typography } from 'antd'
-import metroData from '../src/metro_data.js'
+import { useEffect, useState } from 'react';
+import { Button, Modal, Space, Typography } from 'antd';
+import metroData from '../src/metro_data.js';
 import {
   cadastralLegend,
   cadastralScale,
@@ -9,18 +9,18 @@ import {
   queryNotice,
   sources,
   type LegendItem,
-} from '../src/index'
-import CadastralMap from './components/map'
-import OverlayMap from './components/overlay'
-import './index.css'
+} from '../src/index';
+import CadastralMap from './components/map';
+import OverlayMap from './components/overlay';
+import './index.css';
 
-const metroLines = metroLegend(expandMetro(metroData).lines)
+const metroLines = metroLegend(expandMetro(metroData).lines);
 
 function Swatch({ item }: { item: LegendItem }) {
   const style =
     item.kind === 'line'
       ? { borderTop: `${item.thick}px solid ${item.color}` }
-      : { background: item.color, border: `1px solid ${item.stroke}` }
+      : { background: item.color, border: `1px solid ${item.stroke}` };
   return (
     <span className="swatch">
       <i className={`mark ${item.kind}`} style={style} />
@@ -29,28 +29,26 @@ function Swatch({ item }: { item: LegendItem }) {
         {item.note ? <span className="legend-note"> {item.note}</span> : null}
       </span>
     </span>
-  )
+  );
 }
 
 export default function SzMapPage() {
-  const [district, setDistrict] = useState<string | null>(null)
-  const [layered, setLayered] = useState(true)
-  const [notice, setNotice] = useState(true)
+  const [district, setDistrict] = useState<string | null>(null);
+  const [layered, setLayered] = useState(true);
+  const [notice, setNotice] = useState(true);
 
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get('view') === 'official') {
-      window.location.replace(sources.cadastral)
+      window.location.replace(sources.cadastral);
     }
-  }, [])
+  }, []);
 
   return (
     <main className="sz-map">
       <div className="title-row">
         <Typography.Title level={4}>深圳规划地图</Typography.Title>
         <Space>
-          <Button onClick={() => setLayered((current) => !current)}>
-            {layered ? '线划地图' : '高德对照'}
-          </Button>
+          <Button onClick={() => setLayered((current) => !current)}>{layered ? '线划地图' : '高德对照'}</Button>
           <Button onClick={() => window.location.assign(sources.cadastral)}>官方地图</Button>
         </Space>
       </div>
@@ -123,5 +121,5 @@ export default function SzMapPage() {
         </div>
       </Modal>
     </main>
-  )
+  );
 }

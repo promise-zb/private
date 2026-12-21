@@ -20,6 +20,10 @@ pub struct Flow {
     pub rules: u8,
     /// 包住这段的最外层单元格边线，位和 `rules` 相同。
     pub outer_rules: u8,
+    /// 单元格底纹。0 表示没有。
+    pub shade: u32,
+    /// 边线颜色。0 表示黑色。
+    pub rule_color: u32,
 }
 
 impl Flow {
@@ -39,6 +43,8 @@ impl Flow {
             pad_right: 0,
             rules: 0,
             outer_rules: 0,
+            shade: 0,
+            rule_color: 0,
         }
     }
 
@@ -57,6 +63,8 @@ impl Flow {
         hash = mix(hash, self.pad_right as u64);
         hash = mix(hash, self.rules as u64);
         hash = mix(hash, self.outer_rules as u64);
+        hash = mix(hash, self.shade as u64);
+        hash = mix(hash, self.rule_color as u64);
         hash
     }
 }

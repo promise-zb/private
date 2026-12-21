@@ -1,4 +1,4 @@
-import type { PackedPlace } from './places'
+import type { PackedPlace } from './places';
 
-declare const places: PackedPlace[]
-export default places
+declare const places: PackedPlace[];
+export default places;

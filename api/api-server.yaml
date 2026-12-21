@@ -485,6 +485,56 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /agent/chat:
+    post:
+      tags:
+        - Agent
+      summary: 代理方舟模型的流式对话
+      description: 浏览器只把用户内容发给本服务。API Key 只留在服务端，响应为 text/event-stream。请求须带来源 Origin，并按 IP 限流。
+      operationId: agentChat
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChatRequest'
+      responses:
+        '200':
+          description: 模型增量，SSE 每条 data 是一段 delta JSON，结束时为 [DONE]
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: 请求体非法
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origin 不是本站页面
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: 请求体过大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 同一 IP 请求过于频繁
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 未配置 ARK_API_KEY 或上游调用失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     BlogListPage:
@@ -762,6 +812,18 @@ components:
           example: 987
       required:
         - total
+    AgentChatRequest:
+      type: object
+      properties:
+        content:
+          description: 用户输入。可以是纯文本，或 text / image_url 片段数组。
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+      required:
+        - content
     ErrorResponse:
       type: object
       properties:

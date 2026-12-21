@@ -48,6 +48,7 @@ pub(super) fn line(path: &Path) -> Option<Line> {
         Some("docx") => ("文", 0x002B579A),
         Some("xlsx") => ("表", 0x00217346),
         Some("pptx") => ("演", 0x00C43E1C),
+        Some("pdf") => ("册", 0x00B30B00),
         _ => return None,
     };
     let folder = path

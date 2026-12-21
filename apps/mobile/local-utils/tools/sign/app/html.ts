@@ -412,4 +412,4 @@ export const signHtml = `<!doctype html>
       reply({ type: 'ready' })
     </script>
   </body>
-</html>`
+</html>`;

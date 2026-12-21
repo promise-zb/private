@@ -31,7 +31,6 @@ export default defineConfig((config) => {
     },
     define: {
       ...deployTagDefine(),
-      VITE_ARK_API_KEY: JSON.stringify(env.VITE_ARK_API_KEY ?? ''),
     },
     build: {
       outDir: '../../../dist/agent',

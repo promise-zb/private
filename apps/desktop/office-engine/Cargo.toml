@@ -13,6 +13,7 @@ members = [
     "crates/ppt/layout",
     "crates/ppt/pptx",
     "crates/ppt/app",
+    "crates/pdf/app",
     "crates/office",
 ]
 

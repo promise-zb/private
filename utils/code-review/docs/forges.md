@@ -25,7 +25,7 @@ pnpm --filter @local/code-review review -- --base <base>
 
 | 事件 | 是否运行 |
 | --- | --- |
-| 新建 `pull_request` | 先自动打上 `code-review` 标签，再审查。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
+| 新建 `pull_request` | 直接审查，并自动打上 `code-review` 标签。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
 | 勾选 `code-review` | 是 |
 | 往 PR 推新提交，且仍勾选 `code-review` | 是，作为复检 |
 | 重新打开 PR，且仍勾选 `code-review` | 是 |

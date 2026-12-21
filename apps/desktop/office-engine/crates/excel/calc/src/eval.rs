@@ -306,7 +306,7 @@ fn miss(code: &str) -> Value {
     Value::Error(code.to_string())
 }
 
-fn show_number(number: f64) -> String {
+pub(crate) fn show_number(number: f64) -> String {
     let abs = number.abs();
     if !number.is_finite() || abs >= 1e15 || (number != 0.0 && abs < 1e-9) {
         return format!("{number}");
@@ -324,82 +324,4 @@ fn show_number(number: f64) -> String {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn at(column: u32, row: u32) -> CellRef {
-        CellRef { column, row }
-    }
-
-    #[test]
-    fn arithmetic_power_and_text() {
-        let mut book = Workbook::new();
-        book.sheet_mut(0)
-            .set_cell(at(0, 0), Value::Empty, Some("=2^3^2".to_string()));
-        book.sheet_mut(0)
-            .set_cell(at(0, 1), Value::Empty, Some("=\"甲\"&\"乙\"".to_string()));
-        recalc(&mut book);
-        assert_eq!(
-            book.sheet(0).cell(at(0, 0)).unwrap().value,
-            Value::Number(512.0)
-        );
-        assert_eq!(
-            book.sheet(0).cell(at(0, 1)).unwrap().value,
-            Value::Text("甲乙".to_string())
-        );
-    }
-
-    #[test]
-    fn sum_if_and_short_circuit() {
-        let mut book = Workbook::new();
-        book.sheet_mut(0)
-            .set_cell(at(0, 0), Value::Number(1.0), None);
-        book.sheet_mut(0)
-            .set_cell(at(0, 1), Value::Number(2.0), None);
-        book.sheet_mut(0)
-            .set_cell(at(0, 2), Value::Empty, Some("=SUM(A1:A2)+1".to_string()));
-        book.sheet_mut(0).set_cell(
-            at(1, 0),
-            Value::Empty,
-            Some("=IF(A3>3,\"是\",1/0)".to_string()),
-        );
-        recalc(&mut book);
-        assert_eq!(
-            book.sheet(0).cell(at(0, 2)).unwrap().value,
-            Value::Number(4.0)
-        );
-        assert_eq!(
-            book.sheet(0).cell(at(1, 0)).unwrap().value,
-            Value::Text("是".to_string())
-        );
-    }
-
-    #[test]
-    fn sheet_reference_cycle_and_divide() {
-        let mut book = Workbook::new();
-        let data = book.add_sheet("数据");
-        book.sheet_mut(data)
-            .set_cell(at(0, 0), Value::Number(5.0), None);
-        book.sheet_mut(0)
-            .set_cell(at(0, 0), Value::Empty, Some("=数据!A1*2".to_string()));
-        book.sheet_mut(0)
-            .set_cell(at(1, 0), Value::Empty, Some("=1/0".to_string()));
-        book.sheet_mut(0)
-            .set_cell(at(2, 0), Value::Empty, Some("=C2".to_string()));
-        book.sheet_mut(0)
-            .set_cell(at(2, 1), Value::Empty, Some("=C1".to_string()));
-        recalc(&mut book);
-        assert_eq!(
-            book.sheet(0).cell(at(0, 0)).unwrap().value,
-            Value::Number(10.0)
-        );
-        assert_eq!(
-            book.sheet(0).cell(at(1, 0)).unwrap().value,
-            Value::Error("#DIV/0!".to_string())
-        );
-        assert_eq!(
-            book.sheet(0).cell(at(2, 0)).unwrap().value,
-            Value::Error("#CYCLE!".to_string())
-        );
-    }
-}
+mod check;

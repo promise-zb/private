@@ -1,5 +1,4 @@
-const API_BASE =
-  import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev';
+const API_BASE = import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev';
 
 /** 与管理后台、主应用读取的是同一把登录态。 */
 export const ADMIN_TOKEN_KEY = 'promise-admin-token';

@@ -19,6 +19,7 @@ pub struct SlideFrame {
     pub width: f32,
     pub height: f32,
     pub shapes: Vec<SlideShape>,
+    pub background: u32,
 }
 
 #[derive(Clone)]
@@ -28,6 +29,9 @@ pub struct SlideShape {
     pub width: f32,
     pub height: f32,
     pub ink: Vec<(i32, i32, u32)>,
+    pub fill: u32,
+    pub line: u32,
+    pub lined: bool,
 }
 
 impl SlideEngine {
@@ -59,27 +63,54 @@ impl SlideEngine {
 
     fn layout_slide(&mut self, deck: &Deck, index: usize, scale: f32) -> SlideFrame {
         let mut shapes = Vec::new();
+        let mut background = 0x00FFFFFF;
         if let Some(slide) = (index < deck.slide_count()).then(|| deck.slide(index)) {
+            if slide.background != 0 {
+                background = slide.background;
+            }
             for shape in slide.shapes() {
-                let Shape::TextBox { place, text, style } = shape;
-                let x = emu_to_px(place.x, scale);
-                let y = emu_to_px(place.y, scale);
-                let width = emu_to_px(place.width, scale).max(8.0);
-                let height = emu_to_px(place.height, scale).max(8.0);
-                let lines = wrap_text(&mut self.fonts, text, width, height, *style, scale);
-                shapes.push(SlideShape {
-                    x,
-                    y,
-                    width,
-                    height,
-                    ink: bake(&mut self.fonts, &self.swash, &lines),
-                });
+                match shape {
+                    Shape::TextBox { place, text, style } => {
+                        let x = emu_to_px(place.x, scale);
+                        let y = emu_to_px(place.y, scale);
+                        let width = emu_to_px(place.width, scale).max(8.0);
+                        let height = emu_to_px(place.height, scale).max(8.0);
+                        let lines = wrap_text(&mut self.fonts, text, width, height, *style, scale);
+                        shapes.push(SlideShape {
+                            x,
+                            y,
+                            width,
+                            height,
+                            ink: bake(&mut self.fonts, &self.swash, &lines),
+                            fill: style.fill,
+                            line: style.line,
+                            lined: style.lined,
+                        });
+                    }
+                    Shape::Picture { place, bytes } => {
+                        let x = emu_to_px(place.x, scale);
+                        let y = emu_to_px(place.y, scale);
+                        let width = emu_to_px(place.width, scale).max(8.0);
+                        let height = emu_to_px(place.height, scale).max(8.0);
+                        shapes.push(SlideShape {
+                            x,
+                            y,
+                            width,
+                            height,
+                            ink: crate::pic::raster(bytes, width, height),
+                            fill: 0,
+                            line: 0,
+                            lined: false,
+                        });
+                    }
+                }
             }
         }
         SlideFrame {
             width: emu_to_px(deck.width_emu, scale),
             height: emu_to_px(deck.height_emu, scale),
             shapes,
+            background,
         }
     }
 
@@ -134,6 +165,16 @@ fn wrap_text(
         } else {
             Weight::NORMAL
         })
+        .style(if style.italic {
+            cosmic_text::Style::Italic
+        } else {
+            cosmic_text::Style::Normal
+        })
+        .color(cosmic_text::Color::rgb(
+            ((style.color >> 16) & 255) as u8,
+            ((style.color >> 8) & 255) as u8,
+            (style.color & 255) as u8,
+        ))
         .metrics(metrics);
     let align = Some(match style.align {
         Align::Start => TextAlign::Left,
@@ -230,16 +271,31 @@ fn slide_stamp(deck: &Deck, index: usize) -> u64 {
         return hash;
     }
     for shape in deck.slide(index).shapes() {
-        let Shape::TextBox { place, text, style } = shape;
-        hash = mix(hash, place.x as u64);
-        hash = mix(hash, place.y as u64);
-        hash = mix(hash, place.width as u64);
-        hash = mix(hash, place.height as u64);
-        hash = mix(hash, u64::from(style.half_points));
-        hash = mix(hash, u64::from(style.bold));
-        hash = mix(hash, align_id(style.align));
-        for byte in text.bytes() {
-            hash = mix(hash, u64::from(byte));
+        match shape {
+            Shape::TextBox { place, text, style } => {
+                hash = mix(hash, place.x as u64);
+                hash = mix(hash, place.y as u64);
+                hash = mix(hash, place.width as u64);
+                hash = mix(hash, place.height as u64);
+                hash = mix(hash, u64::from(style.half_points));
+                hash = mix(hash, u64::from(style.bold));
+                hash = mix(hash, u64::from(style.italic));
+                hash = mix(hash, u64::from(style.color));
+                hash = mix(hash, u64::from(style.fill));
+                hash = mix(hash, u64::from(style.line));
+                hash = mix(hash, u64::from(style.lined));
+                hash = mix(hash, align_id(style.align));
+                for byte in text.bytes() {
+                    hash = mix(hash, u64::from(byte));
+                }
+            }
+            Shape::Picture { place, bytes } => {
+                hash = mix(hash, place.x as u64);
+                hash = mix(hash, place.y as u64);
+                hash = mix(hash, place.width as u64);
+                hash = mix(hash, place.height as u64);
+                hash = mix(hash, bytes.len() as u64);
+            }
         }
     }
     hash
@@ -283,5 +339,27 @@ mod tests {
         assert!(!shape.ink.is_empty());
         let max_x = shape.ink.iter().map(|pixel| pixel.0).max().unwrap_or(0);
         assert!(max_x < shape.width as i32 + 8);
+    }
+
+    #[test]
+    fn picture_lands_on_the_slide() {
+        const PNG: &[u8] = &[
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 248, 207,
+            192, 0, 0, 3, 1, 1, 0, 201, 254, 146, 239, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96,
+            130,
+        ];
+        let mut deck = Deck::new();
+        deck.slide_mut(0).add_picture(
+            EmuBox {
+                x: 914_400,
+                y: 457_200,
+                width: 914_400,
+                height: 914_400,
+            },
+            PNG.to_vec(),
+        );
+        let frame = SlideEngine::new().layout(&deck, 0, 1.0);
+        assert!(!frame.shapes[0].ink.is_empty());
     }
 }

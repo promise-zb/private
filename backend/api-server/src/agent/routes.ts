@@ -1,0 +1,92 @@
+/** Agent 对话代理。API Key 只从服务端环境变量读取。工作台是公开页，所以校验来源并按 IP 限流。 */
+import { Hono } from 'hono';
+import { readServerEnv } from '../core/env.ts';
+import { jsonBad } from '../core/http.ts';
+import { agentAllowedOrigin } from '../core/origin.ts';
+
+const ARK_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
+const ARK_MODEL = 'doubao-seed-2-0-pro-260215';
+const WINDOW_MS = 10 * 60 * 1000;
+const MAX_HITS = 30;
+const MAX_BODY_BYTES = 2_000_000;
+const hits = new Map<string, number[]>();
+
+export const agentRoutes = new Hono();
+
+agentRoutes.post('/agent/chat', async (c) => {
+  const origin = c.req.header('Origin') ?? '';
+  if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
+
+  const ip = c.req.header('cf-connecting-ip') || c.req.header('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  if (!allowHit(ip)) return c.json({ error: 'rate_limited', message: 'Too many requests' }, 429);
+
+  const apiKey = readServerEnv('ARK_API_KEY');
+  if (!apiKey) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
+
+  const raw = await c.req.text();
+  if (raw.length > MAX_BODY_BYTES) {
+    return c.json({ error: 'payload_too_large', message: 'Request body is too large' }, 413);
+  }
+  let body: Record<string, unknown>;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return jsonBad(c, 400, 'Request body must be a JSON object');
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return jsonBad(c, 400, 'Request body must be JSON');
+  }
+  if (!isUserContent(body.content)) return jsonBad(c, 400, 'Body must include content');
+
+  let upstream: Response;
+  try {
+    upstream = await fetch(ARK_URL, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: ARK_MODEL,
+        messages: [{ role: 'user', content: body.content }],
+        stream: true,
+      }),
+    });
+  } catch (error) {
+    return c.json(
+      { error: 'upstream_error', message: error instanceof Error ? error.message : 'ark request failed' },
+      503,
+    );
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    const detail = (await upstream.text()).slice(0, 300);
+    return c.json({ error: 'upstream_error', message: detail || `ark status ${upstream.status}` }, 503);
+  }
+
+  return new Response(upstream.body, {
+    status: 200,
+    headers: {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+    },
+  });
+});
+
+function allowHit(ip: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(ip) ?? []).filter((at) => now - at < WINDOW_MS);
+  if (recent.length >= MAX_HITS) {
+    hits.set(ip, recent);
+    return false;
+  }
+  recent.push(now);
+  hits.set(ip, recent);
+  return true;
+}
+
+function isUserContent(value: unknown): boolean {
+  if (typeof value === 'string') return value.trim().length > 0;
+  return Array.isArray(value) && value.length > 0;
+}

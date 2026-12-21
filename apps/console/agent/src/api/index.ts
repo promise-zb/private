@@ -1,36 +1,33 @@
-import OpenAI from 'openai';
+import { OpenApiApiServer } from '@packages/openapi';
+import type { AgentChatRequest } from '@packages/openapi/api-server-gen-types';
 
-export type LLMStreamDelta = OpenAI.Chat.Completions.ChatCompletionChunk.Choice.Delta;
+export type LLMStreamDelta = {
+  content?: string | null | Array<{ text?: string }>;
+  refusal?: string | null;
+  reasoning_content?: string;
+};
 
 /** 与 OpenAI 兼容的多模态 user content（字符串或 text + image_url 片段） */
-export type UserMessageContent = OpenAI.Chat.ChatCompletionUserMessageParam['content'];
+export type UserMessageContent = AgentChatRequest['content'];
+
+const apiServer = OpenApiApiServer({
+  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev',
+  errorHandling: { reporter: () => {}, debounceMs: 200 },
+});
 
 export async function getLLMOutput(
   userContent: UserMessageContent,
   onDelta: (delta: LLMStreamDelta) => void,
 ): Promise<void> {
-  const apiKey = VITE_ARK_API_KEY?.trim() ?? '';
-
-  const client = new OpenAI({
-    baseURL: 'https://ark.cn-beijing.volces.com/api/v3',
-    apiKey: apiKey.trim(),
-    dangerouslyAllowBrowser: true,
+  const { stream } = await apiServer.agentChat({
+    body: { content: userContent },
+    sseMaxRetryAttempts: 1,
   });
-
-  const stream = await client.chat.completions.create({
-    model: 'doubao-seed-2-0-pro-260215',
-    messages: [{ role: 'user', content: userContent }],
-    stream: true,
-  });
-
-  for await (const chunk of stream) {
-    const choice = chunk.choices[0];
-    if (!choice) continue;
-
-    const delta = choice.delta;
-    if (delta) {
-      onDelta(delta);
-    }
+  for await (const event of stream) {
+    if (event === '[DONE]') continue;
+    const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta }> };
+    const delta = chunk.choices?.[0]?.delta;
+    if (delta) onDelta(delta);
   }
 }
 
@@ -39,7 +36,7 @@ export function deltaToContent(delta: LLMStreamDelta): string {
   if (delta.refusal) {
     return typeof delta.refusal === 'string' ? delta.refusal : '';
   }
-  const c = delta.content as string | null | undefined | Array<{ text?: string }>;
+  const c = delta.content;
   if (typeof c === 'string') {
     return c;
   }
@@ -58,8 +55,7 @@ export function deltaToContent(delta: LLMStreamDelta): string {
 
 /** 流式思考片段（如豆包 `reasoning_content`） */
 export function deltaToReasoning(delta: LLMStreamDelta): string {
-  const ext = delta as LLMStreamDelta & { reasoning_content?: string };
-  return typeof ext.reasoning_content === 'string' ? ext.reasoning_content : '';
+  return typeof delta.reasoning_content === 'string' ? delta.reasoning_content : '';
 }
 
 /** 仅正文，用于拼接助手回复（与思考过程分离） */

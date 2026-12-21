@@ -1,22 +1,28 @@
-//! 读 word/document.xml。图片和对象整段跳过，文字留下来。
+//! 读 word/document.xml。对象里的文字留下来，图片单独成段。
 
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
 use quick_xml::events::{BytesStart, Event};
-use quick_xml::name::QName;
 use quick_xml::Reader;
-use word_model::{Align, Block, Document, Face, PageSetup, Paragraph, Span};
+use word_model::{Align, Block, Document, Face, PageSetup, Paragraph, Picture, Span};
 use zip::ZipArchive;
 
 use crate::styles::{apply_ind, apply_spacing, StyleSet};
 use crate::DocxError;
 
+mod band;
 mod lists;
 mod mark;
+mod media;
 mod props;
 mod theme;
+mod xml;
+
+use xml::local;
+
+pub(super) use xml::{attr, is_false};
 
 pub fn load(path: &Path) -> Result<Document, DocxError> {
     let file = File::open(path)?;
@@ -25,16 +31,23 @@ pub fn load(path: &Path) -> Result<Document, DocxError> {
         Ok(xml) => StyleSet::parse(&xml),
         Err(_) => StyleSet::parse(""),
     };
-    let numbering = match read_xml(&mut archive, "word/numbering.xml") {
-        Ok(xml) => xml,
-        Err(_) => String::new(),
-    };
+    let numbering = read_xml(&mut archive, "word/numbering.xml").unwrap_or_default();
     let theme = match read_xml(&mut archive, "word/theme/theme1.xml") {
         Ok(xml) => theme::Theme::parse(&xml),
         Err(_) => theme::Theme::parse(""),
     };
     let xml = read_xml(&mut archive, "word/document.xml")?;
-    parse_document(&xml, &styles, &numbering, &theme)
+    let media = media::load_media(&mut archive)?;
+    let mut document = parse_document(&xml, &styles, &numbering, &theme, &media)?;
+    band::attach(
+        &mut archive,
+        &xml,
+        &styles,
+        &numbering,
+        &theme,
+        &mut document,
+    )?;
+    Ok(document)
 }
 
 fn read_xml(archive: &mut ZipArchive<File>, name: &str) -> Result<String, DocxError> {
@@ -54,6 +67,7 @@ fn parse_document(
     styles: &StyleSet,
     numbering: &str,
     theme: &theme::Theme,
+    media: &std::collections::HashMap<String, Vec<u8>>,
 ) -> Result<Document, DocxError> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
@@ -64,6 +78,7 @@ fn parse_document(
     let mut base_face = styles.look(None).face;
     let mut in_text = false;
     let mut skip = 0i32;
+    let mut draw = media::Draw::default();
     let mut marks = mark::Marks::parse(numbering);
 
     loop {
@@ -71,11 +86,13 @@ fn parse_document(
             Ok(Event::Start(event)) => {
                 if skip > 0 {
                     skip += 1;
+                    draw.note(&event);
                     continue;
                 }
                 let name = local(event.name());
                 if matches!(name.as_slice(), b"drawing" | b"pict" | b"object") {
                     skip = 1;
+                    draw.note(&event);
                     continue;
                 }
                 marks.start(&name, &event);
@@ -94,6 +111,7 @@ fn parse_document(
             }
             Ok(Event::Empty(event)) => {
                 if skip > 0 {
+                    draw.note(&event);
                     continue;
                 }
                 let name = local(event.name());
@@ -141,6 +159,11 @@ fn parse_document(
             Ok(Event::End(event)) => {
                 if skip > 0 {
                     skip -= 1;
+                    if skip == 0 {
+                        if let Some(picture) = draw.take(media) {
+                            push_picture(&mut blocks, picture);
+                        }
+                    }
                     continue;
                 }
                 let name = local(event.name());
@@ -177,9 +200,15 @@ fn parse_document(
     if blocks.is_empty() {
         blocks.push(Block::Paragraph(Paragraph::empty()));
     }
-    Ok(Document { page, blocks })
+    Ok(Document {
+        page,
+        blocks,
+        header: Vec::new(),
+        footer: Vec::new(),
+    })
 }
 
+#[allow(clippy::too_many_arguments)]
 fn on_start(
     name: &[u8],
     event: &BytesStart<'_>,
@@ -270,6 +299,14 @@ fn touch_paragraph(name: &[u8], event: &BytesStart<'_>, paragraph: &mut Option<P
     match name {
         b"spacing" => apply_spacing(&mut paragraph.format, event),
         b"ind" => apply_ind(&mut paragraph.format, event),
+        b"shd" if paragraph.flow.row == 0 => {
+            if let Some(fill) = attr(event, b"fill") {
+                if !fill.eq_ignore_ascii_case("auto") {
+                    paragraph.flow.shade =
+                        u32::from_str_radix(fill.trim(), 16).unwrap_or(0) & 0x00FF_FFFF;
+                }
+            }
+        }
         _ => return false,
     }
     true
@@ -295,6 +332,7 @@ fn apply_props(
         b"u" => props::set_underline(face, event),
         b"strike" => props::set_strike(face, event),
         b"color" => props::set_color(face, event),
+        b"highlight" => props::set_highlight(face, event),
         b"spacing" => props::set_spacing(face, event),
         b"w" => props::set_width(face, event),
         b"position" => props::set_rise(face, event),
@@ -325,6 +363,12 @@ fn break_paragraph(
     *paragraph = Some(next);
 }
 
+fn push_picture(blocks: &mut Vec<Block>, picture: Picture) {
+    let mut paragraph = Paragraph::empty();
+    paragraph.picture = Some(picture);
+    blocks.push(Block::Paragraph(paragraph));
+}
+
 fn push_run(paragraph: &mut Paragraph, run: RunBuild) {
     push_text(paragraph, &run.face, &run.text);
 }
@@ -350,28 +394,4 @@ fn align_of(value: &str) -> Align {
         "both" | "justify" => Align::Justify,
         _ => Align::Start,
     }
-}
-
-fn is_false(value: &str) -> bool {
-    matches!(
-        value.to_ascii_lowercase().as_str(),
-        "0" | "false" | "off" | "none"
-    )
-}
-
-fn local(name: QName<'_>) -> Vec<u8> {
-    name.local_name().as_ref().to_vec()
-}
-
-fn attr(event: &BytesStart<'_>, name: &[u8]) -> Option<String> {
-    event.attributes().flatten().find_map(|attribute| {
-        if attribute.key.local_name().as_ref() == name {
-            attribute
-                .unescape_value()
-                .ok()
-                .map(|value| value.to_string())
-        } else {
-            None
-        }
-    })
 }

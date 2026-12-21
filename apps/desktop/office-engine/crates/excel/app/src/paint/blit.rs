@@ -4,12 +4,14 @@ use excel_model::CellRef;
 
 use super::Grid;
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn span_frame(
     buffer: &mut [u32],
     stride: i32,
     height: i32,
     grid: &Grid,
     origin: CellRef,
+    rows: &[u32],
     from: CellRef,
     to: CellRef,
     color: u32,
@@ -18,24 +20,45 @@ pub(super) fn span_frame(
     let column1 = from.column.max(to.column);
     let row0 = from.row.min(to.row);
     let row1 = from.row.max(to.row);
-    let x = (grid.header_w + (column0 as i32 - origin.column as i32) as f32 * grid.cell_w) as i32;
-    let y = (grid.formula + grid.header_h + (row0 as i32 - origin.row as i32) as f32 * grid.cell_h)
-        as i32;
-    let w = ((column1 - column0 + 1) as f32 * grid.cell_w) as i32;
-    let h = ((row1 - row0 + 1) as f32 * grid.cell_h) as i32;
+    let slot0 = grid
+        .columns
+        .iter()
+        .position(|column| *column == column0)
+        .unwrap_or(column0.saturating_sub(origin.column) as usize) as u32;
+    let slot1 = grid
+        .columns
+        .iter()
+        .position(|column| *column == column1)
+        .unwrap_or(column1.saturating_sub(origin.column) as usize) as u32;
+    let x = grid.col_x(slot0) as i32;
+    let mut w = 0.0;
+    for slot in slot0..=slot1.min(grid.cols.saturating_sub(1)) {
+        w += grid.col_w(slot);
+    }
+    let start = rows.iter().position(|row| *row == row0).unwrap_or(0) as u32;
+    let end = rows
+        .iter()
+        .position(|row| *row == row1)
+        .unwrap_or(start as usize) as u32;
+    let y = grid.row_y(start) as i32;
+    let mut h = 0.0;
+    for slot in start..=end.min(grid.rows.saturating_sub(1)) {
+        h += grid.row_h(slot);
+    }
     stroke(
         buffer,
         stride,
         height,
         x,
         y,
-        w,
-        h,
+        w as i32,
+        h as i32,
         grid.scale.round().max(1.0) as i32,
         color,
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn frame(
     buffer: &mut [u32],
     stride: i32,
@@ -43,22 +66,40 @@ pub(super) fn frame(
     grid: &Grid,
     x: i32,
     y: i32,
+    w: i32,
+    h: i32,
     color: u32,
 ) {
     let thickness = (2.0 * grid.scale).round().max(1.0) as i32;
-    stroke(
-        buffer,
-        stride,
-        height,
-        x,
-        y,
-        grid.cell_w as i32,
-        grid.cell_h as i32,
-        thickness,
-        color,
-    );
+    stroke(buffer, stride, height, x, y, w, h, thickness, color);
 }
 
+#[allow(clippy::too_many_arguments)]
+pub(super) fn cell_edges(
+    buffer: &mut [u32],
+    stride: i32,
+    height: i32,
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    border: [Option<u32>; 4],
+) {
+    if let Some(color) = border[0] {
+        fill(buffer, stride, height, x, y, 1, h, color);
+    }
+    if let Some(color) = border[1] {
+        fill(buffer, stride, height, x + w - 1, y, 1, h, color);
+    }
+    if let Some(color) = border[2] {
+        fill(buffer, stride, height, x, y, w, 1, color);
+    }
+    if let Some(color) = border[3] {
+        fill(buffer, stride, height, x, y + h - 1, w, 1, color);
+    }
+}
+
+#[allow(clippy::too_many_arguments)]
 fn stroke(
     buffer: &mut [u32],
     stride: i32,
@@ -94,6 +135,7 @@ fn stroke(
     );
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn fill(
     buffer: &mut [u32],
     stride: i32,

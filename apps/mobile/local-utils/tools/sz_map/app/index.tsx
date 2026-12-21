@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import WebView from 'react-native-webview'
-import Modal from './components/modal'
-import metroData from '../src/metro_data.js'
-import parcels from '../src/parcels.js'
-import placeData from '../src/place_data.js'
-import roadData from '../src/road_data.js'
-import { expandRoads } from '../src/roads'
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import WebView from 'react-native-webview';
+import Modal from './components/modal';
+import metroData from '../src/metro_data.js';
+import parcels from '../src/parcels.js';
+import placeData from '../src/place_data.js';
+import roadData from '../src/road_data.js';
+import { expandRoads } from '../src/roads';
 import {
   cadastralLegend,
   cadastralScale,
@@ -23,13 +23,13 @@ import {
   zoomSensitivityDefault,
   zoomSensitivityMax,
   zoomSensitivityMin,
-} from '../src/index'
+} from '../src/index';
 
-const roadLines = expandRoads(roadData)
-const placeLabels = expandPlaces(placeData)
-const metro = expandMetro(metroData)
-const metroLines = metroLegend(metro.lines)
-const noticeText = [queryNotice.lead, ...queryNotice.items].join('\n')
+const roadLines = expandRoads(roadData);
+const placeLabels = expandPlaces(placeData);
+const metro = expandMetro(metroData);
+const metroLines = metroLegend(metro.lines);
+const noticeText = [queryNotice.lead, ...queryNotice.items].join('\n');
 
 const mapScript = `
 const scale = 50
@@ -503,10 +503,10 @@ canvas.onpointerup = function (event) {
 prepare()
 requestAnimationFrame(render)
 window.addEventListener('resize', render)
-`
+`;
 
 function buildOverlayHtml() {
-  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0}#map{background:#e7eef3}.panel{position:fixed;z-index:1000;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;width:132px;padding:8px;border-radius:8px;background:#fff;font:13px/1.4 sans-serif;color:#344054}.panel label{display:flex;align-items:center;gap:6px}#note{position:fixed;z-index:1000;left:8px;right:8px;bottom:8px;margin:0;color:#344054;font:12px sans-serif;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:6px}</style><div id="map"></div><div class="panel"><label><input data-gaode type="checkbox" checked>高德底图</label><label><input data-parcel type="checkbox" checked>地籍宗地</label><label>透明度<input data-alpha type="range" min="30" max="95" value="80"></label></div><p id="note">放大到 1:${cadastralScale} 及更细时才显示地籍宗地。</p><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const parcels = ${JSON.stringify(parcels).replaceAll('<', '\\u003c')};${overlayScript}</script>`
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0}#map{background:#e7eef3}.panel{position:fixed;z-index:1000;top:8px;left:8px;display:flex;flex-direction:column;gap:4px;width:132px;padding:8px;border-radius:8px;background:#fff;font:13px/1.4 sans-serif;color:#344054}.panel label{display:flex;align-items:center;gap:6px}#note{position:fixed;z-index:1000;left:8px;right:8px;bottom:8px;margin:0;color:#344054;font:12px sans-serif;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:6px}</style><div id="map"></div><div class="panel"><label><input data-gaode type="checkbox" checked>高德底图</label><label><input data-parcel type="checkbox" checked>地籍宗地</label><label>透明度<input data-alpha type="range" min="30" max="95" value="80"></label></div><p id="note">放大到 1:${cadastralScale} 及更细时才显示地籍宗地。</p><script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>const parcels = ${JSON.stringify(parcels).replaceAll('<', '\\u003c')};${overlayScript}</script>`;
 }
 
 const overlayScript = `
@@ -791,7 +791,7 @@ function inside(x, y, parcel) {
 }
 leafletMap.fitBounds([[22.4, 113.75], [22.87, 114.62]], { padding: [12, 12] })
 requestAnimationFrame(indexMore)
-`
+`;
 
 function buildHtml() {
   const model = {
@@ -801,23 +801,21 @@ function buildHtml() {
     metro: metro.lines,
     stations: metro.stations,
     places: placeLabels,
-  }
-  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:sans-serif}canvas{width:100%;display:block;background:#d7eef8;touch-action:none}p{margin:8px;color:#475467;font-size:13px}.zoom{position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:2}.zoom button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:#fff;color:#344054}.settings{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}.settings[hidden]{display:none}.settings-card{width:280px;background:#fff;border-radius:8px;padding:16px}.settings-title{font-size:16px;font-weight:600}.zoom-setting{display:flex;flex-direction:column;gap:10px;margin-top:12px;color:#333;font-size:14px}.zoom-setting input{width:100%;accent-color:#1677ff}.settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.settings-actions button{min-width:72px;height:32px;border:1px solid #d9d9d9;border-radius:6px;background:#fff}.settings-actions button[data-ok]{border-color:#1677ff;background:#1677ff;color:#fff}</style><div style="position:relative"><canvas></canvas><div class="zoom"><button data-settings type="button" aria-label="设置"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.4 8.8a.5.5 0 0 0 .1.6L4.5 11a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><button data-in type="button">+</button><button data-out type="button">−</button></div><div class="settings" hidden><div class="settings-card"><div class="settings-title">设置</div><label class="zoom-setting">缩放灵敏度<input type="range" min="${zoomSensitivityMin}" max="${zoomSensitivityMax}" value="${zoomSensitivityDefault}"></label><div class="settings-actions"><button data-cancel type="button">取消</button><button data-ok type="button">确定</button></div></div></div></div><p>正在画宗地。</p><script>const parcels = ${JSON.stringify(parcels).replaceAll('<', '\\u003c')};const model = ${JSON.stringify(model)};${mapScript}</script>`
+  };
+  return `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0;font-family:sans-serif}canvas{width:100%;display:block;background:#d7eef8;touch-action:none}p{margin:8px;color:#475467;font-size:13px}.zoom{position:absolute;top:8px;right:8px;display:flex;gap:4px;z-index:2}.zoom button{display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:6px;background:#fff;color:#344054}.settings{position:absolute;inset:0;z-index:3;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}.settings[hidden]{display:none}.settings-card{width:280px;background:#fff;border-radius:8px;padding:16px}.settings-title{font-size:16px;font-weight:600}.zoom-setting{display:flex;flex-direction:column;gap:10px;margin-top:12px;color:#333;font-size:14px}.zoom-setting input{width:100%;accent-color:#1677ff}.settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}.settings-actions button{min-width:72px;height:32px;border:1px solid #d9d9d9;border-radius:6px;background:#fff}.settings-actions button[data-ok]{border-color:#1677ff;background:#1677ff;color:#fff}</style><div style="position:relative"><canvas></canvas><div class="zoom"><button data-settings type="button" aria-label="设置"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.8 7.8 0 0 0 .1-1 7.8 7.8 0 0 0-.1-1l2-1.6a.5.5 0 0 0 .1-.6l-1.9-3.3a.5.5 0 0 0-.6-.2l-2.4 1a7.4 7.4 0 0 0-1.7-1l-.4-2.5a.5.5 0 0 0-.5-.4h-3.8a.5.5 0 0 0-.5.4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1a.5.5 0 0 0-.6.2L2.4 8.8a.5.5 0 0 0 .1.6L4.5 11a7.8 7.8 0 0 0-.1 1 7.8 7.8 0 0 0 .1 1l-2 1.6a.5.5 0 0 0-.1.6l1.9 3.3a.5.5 0 0 0 .6.2l2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5a.5.5 0 0 0 .5.4h3.8a.5.5 0 0 0 .5-.4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1a.5.5 0 0 0 .6-.2l1.9-3.3a.5.5 0 0 0-.1-.6L19.4 13zM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7z"/></svg></button><button data-in type="button">+</button><button data-out type="button">−</button></div><div class="settings" hidden><div class="settings-card"><div class="settings-title">设置</div><label class="zoom-setting">缩放灵敏度<input type="range" min="${zoomSensitivityMin}" max="${zoomSensitivityMax}" value="${zoomSensitivityDefault}"></label><div class="settings-actions"><button data-cancel type="button">取消</button><button data-ok type="button">确定</button></div></div></div></div><p>正在画宗地。</p><script>const parcels = ${JSON.stringify(parcels).replaceAll('<', '\\u003c')};const model = ${JSON.stringify(model)};${mapScript}</script>`;
 }
 
 export default function SzMapScreen() {
-  const [district, setDistrict] = useState<string | null>(null)
-  const [official, setOfficial] = useState(false)
-  const [layered, setLayered] = useState(true)
-  const [notice, setNotice] = useState(true)
-  const webRef = useRef<WebView<Record<string, unknown>>>(null)
-  const html = useMemo(() => (layered ? buildOverlayHtml() : buildHtml()), [layered])
+  const [district, setDistrict] = useState<string | null>(null);
+  const [official, setOfficial] = useState(false);
+  const [layered, setLayered] = useState(true);
+  const [notice, setNotice] = useState(true);
+  const webRef = useRef<WebView<Record<string, unknown>>>(null);
+  const html = useMemo(() => (layered ? buildOverlayHtml() : buildHtml()), [layered]);
 
   useEffect(() => {
-    webRef.current?.injectJavaScript(
-      `window.setMap && window.setMap(${JSON.stringify({ district })}); true;`,
-    )
-  }, [district])
+    webRef.current?.injectJavaScript(`window.setMap && window.setMap(${JSON.stringify({ district })}); true;`);
+  }, [district]);
 
   return (
     <ScrollView contentContainerStyle={styles.page}>
@@ -825,16 +823,14 @@ export default function SzMapScreen() {
         <Pressable
           style={styles.officialBtn}
           onPress={() => {
-            if (layered && !official) setLayered(false)
+            if (layered && !official) setLayered(false);
             else {
-              setOfficial(false)
-              setLayered(true)
+              setOfficial(false);
+              setLayered(true);
             }
           }}
         >
-          <Text style={styles.officialBtnText}>
-            {layered && !official ? '线划地图' : '高德对照'}
-          </Text>
+          <Text style={styles.officialBtnText}>{layered && !official ? '线划地图' : '高德对照'}</Text>
         </Pressable>
         <Pressable style={styles.officialBtn} onPress={() => setOfficial((current) => !current)}>
           <Text style={styles.officialBtnText}>{official ? '返回本地地图' : '官方地图'}</Text>
@@ -877,8 +873,8 @@ export default function SzMapScreen() {
             originWhitelist={['*']}
             source={{ html }}
             onMessage={(event) => {
-              const name = event.nativeEvent.data
-              setDistrict((current) => (current === name ? null : name))
+              const name = event.nativeEvent.data;
+              setDistrict((current) => (current === name ? null : name));
             }}
           />
         )}
@@ -893,7 +889,7 @@ export default function SzMapScreen() {
         />
       ) : null}
     </ScrollView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -919,4 +915,4 @@ const styles = StyleSheet.create({
   legendName: { color: '#1d2939', fontWeight: '600' },
   legendNote: { color: '#667085' },
   legend: { color: '#344054' },
-})
+});

@@ -1,45 +1,38 @@
-import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
-import {
-  compareCovers,
-  coverMessage,
-  netMessage,
-  netSideOf,
-  readCidr,
-  saveHistory,
-} from '../src/index'
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { compareCovers, coverMessage, netMessage, netSideOf, readCidr, saveHistory } from '../src/index';
 
 interface CidrFieldProps {
-  label: string
-  action: string
-  history: string[]
-  keep?: boolean
-  onCommit: (cidr: string) => void
+  label: string;
+  action: string;
+  history: string[];
+  keep?: boolean;
+  onCommit: (cidr: string) => void;
 }
 
 function CidrField({ label, action, history, keep = false, onCommit }: CidrFieldProps) {
-  const [text, setText] = useState('')
-  const [open, setOpen] = useState(false)
-  const [hint, setHint] = useState('')
-  const cidr = readCidr(text)
-  const side = cidr ? netSideOf(cidr) : null
+  const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
+  const [hint, setHint] = useState('');
+  const cidr = readCidr(text);
+  const side = cidr ? netSideOf(cidr) : null;
 
   function commit() {
     if (!cidr) {
-      setHint('请输入网段，例如 10.0.0.0/8')
-      return
+      setHint('请输入网段，例如 10.0.0.0/8');
+      return;
     }
-    setHint('')
-    onCommit(cidr)
-    setText(keep ? cidr : '')
+    setHint('');
+    onCommit(cidr);
+    setText(keep ? cidr : '');
   }
 
   function pick(value: string) {
-    const next = readCidr(value)
-    if (!next) return
-    setHint('')
-    setText(next)
-    setOpen(false)
+    const next = readCidr(value);
+    if (!next) return;
+    setHint('');
+    setText(next);
+    setOpen(false);
   }
 
   return (
@@ -54,8 +47,8 @@ function CidrField({ label, action, history, keep = false, onCommit }: CidrField
           autoCapitalize="none"
           autoCorrect={false}
           onChangeText={(value) => {
-            setText(value)
-            setHint('')
+            setText(value);
+            setHint('');
           }}
           onSubmitEditing={commit}
         />
@@ -86,32 +79,30 @@ function CidrField({ label, action, history, keep = false, onCommit }: CidrField
       ) : null}
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
     </View>
-  )
+  );
 }
 
 export default function CidrScreen() {
-  const [base, setBase] = useState('')
-  const [others, setOthers] = useState<string[]>([])
-  const [history, setHistory] = useState<string[]>([])
-  const rows = compareCovers(base, others)
+  const [base, setBase] = useState('');
+  const [others, setOthers] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>([]);
+  const rows = compareCovers(base, others);
 
   function remember(cidr: string) {
-    setHistory((list) => saveHistory(list, cidr))
+    setHistory((list) => saveHistory(list, cidr));
   }
 
   return (
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps="handled">
-      <Text style={styles.desc}>
-        先确定基准网段，再加入要对比的网段。只接受网段，例如 10.0.0.0/8。
-      </Text>
+      <Text style={styles.desc}>先确定基准网段，再加入要对比的网段。只接受网段，例如 10.0.0.0/8。</Text>
       <CidrField
         label="基准"
         action="确定"
         history={history}
         keep
         onCommit={(cidr) => {
-          setBase(cidr)
-          remember(cidr)
+          setBase(cidr);
+          remember(cidr);
         }}
       />
       {base ? (
@@ -120,28 +111,26 @@ export default function CidrScreen() {
           action="加入对比"
           history={history}
           onCommit={(cidr) => {
-            setOthers((list) => (list.includes(cidr) ? list : [...list, cidr]))
-            remember(cidr)
+            setOthers((list) => (list.includes(cidr) ? list : [...list, cidr]));
+            remember(cidr);
           }}
         />
       ) : null}
       {rows.map((row) => {
-        const side = netSideOf(row.cidr)
+        const side = netSideOf(row.cidr);
         return (
           <View key={row.cidr} style={styles.row}>
             <Text style={styles.cidr}>{row.cidr}</Text>
             {side ? <Text style={[styles.net, styles[side]]}>{netMessage[side]}</Text> : null}
             <Text style={styles[row.status]}>{coverMessage[row.status]}</Text>
-            <Pressable
-              onPress={() => setOthers((list) => list.filter((item) => item !== row.cidr))}
-            >
+            <Pressable onPress={() => setOthers((list) => list.filter((item) => item !== row.cidr))}>
               <Text>移除</Text>
             </Pressable>
           </View>
-        )
+        );
       })}
     </ScrollView>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -208,4 +197,4 @@ const styles = StyleSheet.create({
   covered: { color: '#0f766e' },
   overlap: { color: '#666' },
   apart: { color: '#666' },
-})
+});

@@ -1,9 +1,9 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native'
-import type { NativeStackScreenProps } from '@react-navigation/native-stack'
-import { tools, type ToolId, type RootStack } from '../tools'
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { tools, type ToolId, type RootStack } from '../tools';
 
 interface ToolIconProps {
-  id: ToolId
+  id: ToolId;
 }
 
 function ToolIcon({ id }: ToolIconProps) {
@@ -14,21 +14,21 @@ function ToolIcon({ id }: ToolIconProps) {
           <View style={styles.areaMark} />
         </View>
       </View>
-    )
+    );
   }
   if (id === 'sign') {
     return (
       <View style={[styles.icon, styles.sign]}>
         <View style={styles.pen} />
       </View>
-    )
+    );
   }
   if (id === 'sz-map') {
     return (
       <View style={[styles.icon, styles.mapIcon]}>
         <View style={styles.mapFold} />
       </View>
-    )
+    );
   }
   return (
     <View style={[styles.icon, styles.net]}>
@@ -39,7 +39,7 @@ function ToolIcon({ id }: ToolIconProps) {
         <View style={styles.dot} />
       </View>
     </View>
-  )
+  );
 }
 
 export default function Home({ navigation }: NativeStackScreenProps<RootStack, 'Home'>) {
@@ -55,7 +55,7 @@ export default function Home({ navigation }: NativeStackScreenProps<RootStack, '
         </Pressable>
       ))}
     </View>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -95,4 +95,4 @@ const styles = StyleSheet.create({
   link: { width: 8, height: 1.8, marginTop: 10, backgroundColor: '#c2410c' },
   name: { fontSize: 16, fontWeight: '600' },
   summary: { color: '#666' },
-})
+});

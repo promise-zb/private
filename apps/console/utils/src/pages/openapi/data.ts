@@ -104,7 +104,10 @@ export const OPENAPI_PATH_ROWS = [
 ] as const;
 
 export const OPENAPI_CONSUMERS = [
-  { path: 'apps/console/utils/src/api/stock_server.ts', desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）' },
+  {
+    path: 'apps/console/utils/src/api/stock_server.ts',
+    desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）',
+  },
   { path: 'apps/console/blog/', desc: '从 0 到 1 教程站，正文是本地 Markdown，不调用 Blog 接口' },
   { path: 'apps/console/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
 ] as const;

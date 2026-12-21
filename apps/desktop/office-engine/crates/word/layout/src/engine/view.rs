@@ -1,13 +1,14 @@
 //! 光标、命中、选区，以及把已经排好的行画成像素。
 
-use std::cell::RefCell;
-
-use cosmic_text::{
-    Attrs, Buffer, Color, Family, FontSystem, LayoutGlyph, Metrics, Shaping, SwashCache, Wrap,
-};
+use cosmic_text::{Attrs, Buffer, Family, LayoutGlyph, Metrics, Shaping, Wrap};
 use word_model::Position;
 
 use super::{Frame, LayoutEngine, PlacedLine};
+
+#[path = "view/bake.rs"]
+mod bake_ink;
+
+pub(super) use bake_ink::bake;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Motion {
@@ -96,7 +97,7 @@ impl LayoutEngine {
     pub fn paint_ui(&mut self, text: &UiText, x: f32, y: f32, mut put: impl FnMut(i32, i32, u32)) {
         let baseline = y + text.baseline;
         for glyph in &text.glyphs {
-            blit_glyph(&mut self.fonts, &self.swash, glyph, x, baseline, &mut put);
+            bake_ink::blit_glyph(&mut self.fonts, &self.swash, glyph, x, baseline, &mut put);
         }
     }
 }
@@ -230,65 +231,6 @@ pub fn selection_bands(frame: &Frame, anchor: Position, caret: Position) -> Vec<
     bands
 }
 
-pub(super) fn bake(
-    fonts: &mut FontSystem,
-    swash: &RefCell<SwashCache>,
-    glyphs: &[LayoutGlyph],
-    rules: &[super::Rule],
-) -> Vec<(i32, i32, u32)> {
-    let mut pixels = Vec::new();
-    for glyph in glyphs {
-        blit_glyph(fonts, swash, glyph, 0.0, 0.0, &mut |x, y, color| {
-            pixels.push((x, y, color));
-        });
-    }
-    for rule in rules {
-        let x0 = rule.x.floor() as i32;
-        let y0 = rule.y.floor() as i32;
-        let x1 = (rule.x + rule.w).ceil() as i32;
-        let y1 = (rule.y + rule.h).ceil() as i32;
-        for y in y0..y1 {
-            for x in x0..x1 {
-                pixels.push((x, y, rule.color));
-            }
-        }
-    }
-    pixels
-}
-
-fn blit_glyph(
-    fonts: &mut FontSystem,
-    swash: &RefCell<SwashCache>,
-    glyph: &LayoutGlyph,
-    origin_x: f32,
-    baseline: f32,
-    put: &mut impl FnMut(i32, i32, u32),
-) {
-    let (red, green, blue) = glyph
-        .color_opt
-        .map(|color| (color.r(), color.g(), color.b()))
-        .unwrap_or((0, 0, 0));
-    let base = Color::rgb(red, green, blue);
-    let physical = glyph.physical((origin_x, baseline), 1.0);
-    swash
-        .borrow_mut()
-        .with_pixels(fonts, physical.cache_key, base, |dx, dy, color| {
-            let alpha = color.a();
-            if alpha == 0 {
-                return;
-            }
-            put(
-                physical.x + dx,
-                physical.y + dy,
-                pack(color.r(), color.g(), color.b(), alpha),
-            );
-        });
-}
-
-fn pack(red: u8, green: u8, blue: u8, alpha: u8) -> u32 {
-    ((alpha as u32) << 24) | ((red as u32) << 16) | ((green as u32) << 8) | blue as u32
-}
-
 fn placed(frame: &Frame) -> Vec<(usize, &PlacedLine)> {
     let mut lines = Vec::new();
     for (page, page_lines) in frame.pages.iter().enumerate() {
@@ -396,5 +338,32 @@ mod tests {
             (top - caret_top).abs() < (caret.height.round() as i32).max(1),
             "ink top {top} caret top {caret_top}"
         );
+    }
+
+    #[test]
+    fn picture_paragraph_paints_pixels() {
+        const PNG: &[u8] = &[
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 248, 207,
+            192, 0, 0, 3, 1, 1, 0, 201, 254, 146, 239, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96,
+            130,
+        ];
+        let mut session = word_model::Session::new();
+        session.document.blocks[0] = word_model::Block::Paragraph({
+            let mut paragraph = word_model::Paragraph::empty();
+            paragraph.picture = Some(word_model::Picture {
+                bytes: PNG.to_vec(),
+                width_twip: 1440,
+                height_twip: 1440,
+            });
+            paragraph
+        });
+        let mut engine = LayoutEngine::new();
+        engine.sync(&session.document, 1.0);
+        let mut painted = 0;
+        engine.blit_line(0, 0, 0.0, 0.0, |_x, _y, _color| {
+            painted += 1;
+        });
+        assert!(painted > 0);
     }
 }

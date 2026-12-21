@@ -64,8 +64,6 @@ jobs:
 
       - name: Build frontend
         if: env.TARGET == 'all' || env.TARGET == 'front'
-        env:
-          VITE_ARK_API_KEY: ${{ secrets.VITE_ARK_API_KEY }}
         run: TZ='Asia/Shanghai' pnpm run build
 
       - name: Deploy frontend

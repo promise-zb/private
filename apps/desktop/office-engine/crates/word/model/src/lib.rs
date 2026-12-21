@@ -5,7 +5,8 @@ mod flow;
 mod session;
 
 pub use document::{
-    Align, Block, Document, Face, LineRule, PageSetup, Paragraph, ParagraphFormat, Position, Span,
+    Align, Block, Document, Face, LineRule, PageSetup, Paragraph, ParagraphFormat, Picture,
+    Position, Span,
 };
 pub use flow::Flow;
 pub use session::{Look, ParaStyle, Session};

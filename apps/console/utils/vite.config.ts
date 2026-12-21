@@ -8,14 +8,7 @@ import qiankun from 'vite-plugin-qiankun';
 const monorepoRoot = path.resolve(__dirname, '../../..');
 loadDeployEnv(monorepoRoot);
 
-const toolOnlyPackages = [
-  '/tesseract.js/',
-  '/pdfjs-dist/',
-  '/pdf-lib/',
-  '/leaflet/',
-  '/cidr-tools/',
-  '/ip-bigint/',
-];
+const toolOnlyPackages = ['/tesseract.js/', '/pdfjs-dist/', '/pdf-lib/', '/leaflet/', '/cidr-tools/', '/ip-bigint/'];
 
 function utilsManualChunks(id: string) {
   const normalized = id.replace(/\\/g, '/');

@@ -1,4 +1,4 @@
-import type { PackedParcel } from './cadastral'
+import type { PackedParcel } from './cadastral';
 
-declare const parcels: PackedParcel[]
-export default parcels
+declare const parcels: PackedParcel[];
+export default parcels;

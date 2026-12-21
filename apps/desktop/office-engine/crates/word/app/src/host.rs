@@ -76,7 +76,7 @@ impl App {
         self.embedded = true;
         self.surface = None;
         window.set_title(title);
-        window.set_ime_allowed(true);
+        window.set_ime_allowed(false);
         let context = softbuffer::Context::new(window.clone()).expect("绘图上下文");
         let surface = softbuffer::Surface::new(&context, window.clone()).expect("绘图表面");
         self.window = Some(window);

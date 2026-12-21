@@ -15,28 +15,12 @@ export const GUIDE_GROUPS = [
   {
     key: 'lang',
     label: '语言与框架',
-    series: [
-      'typescript',
-      'reactjs',
-      'react-source',
-      'vue2',
-      'vue3',
-    ],
+    series: ['typescript', 'reactjs', 'react-source', 'vue2', 'vue3'],
   },
   {
     key: 'build',
     label: '构建与规范',
-    series: [
-      'vite',
-      'webpack',
-      'rolldown',
-      'rollup',
-      'tsup',
-      'eslint',
-      'prettier',
-      'oxlint',
-      'oxfmt',
-    ],
+    series: ['vite', 'webpack', 'rolldown', 'rollup', 'tsup', 'eslint', 'prettier', 'oxlint', 'oxfmt'],
   },
   {
     key: 'ops',

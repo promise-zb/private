@@ -36,7 +36,10 @@ export async function runReview(
     base: diff.base,
     head: diff.head,
     engine: engine.id,
-    findings: await attachSnippets(root, [...ruleFindings, ...engineResult.findings]),
+    findings: await attachSnippets(root, [
+      ...ruleFindings,
+      ...(await currentEngineFindings(root, engineResult.findings)),
+    ]),
     skippedEngineReason: engineResult.skippedReason,
     links: await reviewLinks(root),
   };
@@ -103,7 +106,27 @@ function maskSnippet(text: string): string {
     .trim()
     .slice(0, 200)
     .replace(/AKIA[0-9A-Z]{16}/g, 'AKIA****************')
-    .replace(/((?:api[_-]?key|secret|token|password)\s*[:=]\s*['"])[^'"]+/gi, '$1***');
+    .replace(/((?:api[_-]?key|secret|token|password)\s*[:=]\s*['"])[^'"]+/gi, '$1***')
+    .replace(/(qyapi\.weixin\.qq\.com\/cgi-bin\/webhook\/send\?key=)[0-9a-fA-F-]+/g, '$1***');
+}
+
+async function currentEngineFindings(root: string, findings: readonly Finding[]): Promise<Finding[]> {
+  const out: Finding[] = [];
+  for (const item of findings) {
+    if (!item.file) {
+      out.push(item);
+      continue;
+    }
+    const ignored = await runCmd('git', ['check-ignore', '-q', item.file], root);
+    if (ignored.code === 0) continue;
+    try {
+      await readFile(join(root, item.file), 'utf8');
+      out.push(item);
+    } catch {
+      // 当前树里已经没有这个文件，不再把它当成未修复问题。
+    }
+  }
+  return out;
 }
 
 async function attachSnippets(root: string, findings: readonly Finding[]): Promise<Finding[]> {

@@ -77,6 +77,7 @@ pub(super) fn pages(
     pages
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn lay(
     shaped: &[Option<Shaped>],
     document: &Document,
@@ -167,6 +168,7 @@ fn place_paragraph(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn place_columns(
     shaped: &[Option<Shaped>],
     document: &Document,
@@ -218,6 +220,7 @@ fn place_columns(
     *y += band;
 }
 
+#[allow(clippy::too_many_arguments)]
 fn place_row(
     shaped: &[Option<Shaped>],
     document: &Document,
@@ -291,7 +294,7 @@ fn stack_into(
     local + super::shape::twip_to_px(paragraph.format.space_after, scale)
 }
 
-fn placed(line: &ShapedLine, paragraph: usize, y: f32, shift: f32) -> PlacedLine {
+pub(super) fn placed(line: &ShapedLine, paragraph: usize, y: f32, shift: f32) -> PlacedLine {
     let mut glyphs = line.glyphs.clone();
     for glyph in &mut glyphs {
         glyph.x += shift;

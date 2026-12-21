@@ -58,9 +58,9 @@ export function ProjectOverview() {
       >
         <Typography.Paragraph type="secondary" className="openapi-demo__para">
           生成 CLI <Typography.Text code>openapi-gen</Typography.Text> 读取的配置文件，位于{' '}
-          <Typography.Text strong>packages/openapi</Typography.Text> 包根目录（非仓库根、非各子应用内）。
-          修改 <Typography.Text code>apiDir</Typography.Text> / <Typography.Text code>outDir</Typography.Text>{' '}
-          后需重新执行 generate。
+          <Typography.Text strong>packages/openapi</Typography.Text> 包根目录（非仓库根、非各子应用内）。 修改{' '}
+          <Typography.Text code>apiDir</Typography.Text> / <Typography.Text code>outDir</Typography.Text> 后需重新执行
+          generate。
         </Typography.Paragraph>
         <CodeBlock code={OPENAPI_CONFIG_SNIPPET} title={OPENAPI_CONFIG_PATH} />
       </Card>
@@ -72,8 +72,8 @@ export function ProjectOverview() {
       >
         <Typography.Paragraph type="secondary" className="openapi-demo__para">
           包内 scripts 通过 <Typography.Text code>-c ./openapi.config.ts</Typography.Text> 指定配置；仓库根{' '}
-          <Typography.Text code>package.json</Typography.Text> 的 <Typography.Text code>generate</Typography.Text>{' '}
-          经 Turbo 转调本包。
+          <Typography.Text code>package.json</Typography.Text> 的 <Typography.Text code>generate</Typography.Text> 经
+          Turbo 转调本包。
         </Typography.Paragraph>
         <Table<PackageScriptRow>
           rowKey={(r) => `${r.where}-${r.command}`}

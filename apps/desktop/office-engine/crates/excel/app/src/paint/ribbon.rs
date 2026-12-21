@@ -7,18 +7,10 @@ use super::Grid;
 #[derive(Clone, Copy)]
 enum Tool {
     Home,
-    New,
     Open,
-    Save,
-    Paste,
-    Cut,
     Copy,
-    Sum,
-    Date,
     Filter,
     Find,
-    Undo,
-    Redo,
 }
 
 pub(super) struct Button {
@@ -33,18 +25,10 @@ pub(super) struct Button {
 
 const LABELS: &[(Tool, &str, f32)] = &[
     (Tool::Home, "主页", 52.0),
-    (Tool::New, "新建", 52.0),
     (Tool::Open, "打开", 52.0),
-    (Tool::Save, "保存", 52.0),
-    (Tool::Paste, "粘贴", 52.0),
-    (Tool::Cut, "剪切", 52.0),
     (Tool::Copy, "复制", 52.0),
-    (Tool::Sum, "求和", 52.0),
-    (Tool::Date, "日期", 52.0),
     (Tool::Filter, "筛选", 52.0),
     (Tool::Find, "查找", 52.0),
-    (Tool::Undo, "撤销", 52.0),
-    (Tool::Redo, "重做", 52.0),
 ];
 
 pub(super) fn paint_bar(
@@ -136,18 +120,10 @@ impl App {
         };
         match tool {
             Tool::Home => self.home_request = true,
-            Tool::New => self.shortcut("n"),
             Tool::Open => self.shortcut("o"),
-            Tool::Save => self.shortcut("s"),
-            Tool::Paste => self.paste_cell(),
-            Tool::Cut => self.cut_cell(),
             Tool::Copy => self.copy_cell(),
-            Tool::Sum => self.insert_sum(),
-            Tool::Date => self.insert_now(false),
             Tool::Filter => self.toggle_filter(),
             Tool::Find => self.begin_find(),
-            Tool::Undo => self.undo(),
-            Tool::Redo => self.redo(),
         }
         self.refresh_title();
         self.wake_caret();
@@ -170,6 +146,9 @@ impl App {
             (10.0 * grid.scale) as i32,
             (10.0 * grid.scale) as i32,
             [0, 0, width, grid.ribbon as i32],
+            0,
+            false,
+            false,
             glyphs,
         );
         for button in buttons(grid.scale, grid.ribbon, self.filter_on, self.embedded) {
@@ -184,6 +163,9 @@ impl App {
                     (button.x + button.w) as i32,
                     (button.y + button.h) as i32,
                 ],
+                0,
+                false,
+                false,
                 glyphs,
             );
         }

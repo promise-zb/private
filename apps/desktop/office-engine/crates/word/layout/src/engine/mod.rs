@@ -1,7 +1,9 @@
 //! 段落整形和分页。命中测试和光栅在 view.rs。
 
 mod band;
+mod folio;
 mod font;
+mod pic;
 mod place;
 #[cfg(test)]
 mod sample;
@@ -127,9 +129,15 @@ impl LayoutEngine {
             if fresh {
                 continue;
             }
-            let mut lines = shape::shape_paragraph(&mut self.fonts, paragraph, measure, scale);
+            let mut lines = if paragraph.picture.is_some() {
+                pic::shape_picture(paragraph.picture.as_ref().unwrap(), scale)
+            } else {
+                shape::shape_paragraph(&mut self.fonts, paragraph, measure, scale)
+            };
             for line in &mut lines {
-                line.ink = view::bake(&mut self.fonts, &self.swash, &line.glyphs, &line.rules);
+                if line.ink.is_empty() {
+                    line.ink = view::bake(&mut self.fonts, &self.swash, &line.glyphs, &line.rules);
+                }
                 line.rules.clear();
             }
             self.shaped[index] = Some(Shaped {
@@ -139,7 +147,29 @@ impl LayoutEngine {
             });
         }
 
-        let pages = place::pages(&self.shaped, document, scale, content_width, content_height);
+        let mut pages = place::pages(&self.shaped, document, scale, content_width, content_height);
+        let header = shape_blocks(
+            &mut self.fonts,
+            &self.swash,
+            &document.header,
+            content_width,
+            scale,
+        );
+        let footer = shape_blocks(
+            &mut self.fonts,
+            &self.swash,
+            &document.footer,
+            content_width,
+            scale,
+        );
+        folio::attach(
+            &mut pages,
+            &header,
+            &footer,
+            margin_top,
+            content_height,
+            margin_bottom,
+        );
 
         self.frame = Frame {
             scale,
@@ -157,6 +187,33 @@ impl LayoutEngine {
     pub fn frame(&self) -> &Frame {
         &self.frame
     }
+}
+
+fn shape_blocks(
+    fonts: &mut FontSystem,
+    swash: &RefCell<SwashCache>,
+    blocks: &[Block],
+    content_width: f32,
+    scale: f32,
+) -> Vec<PlacedLine> {
+    let mut lines = Vec::new();
+    for (index, block) in blocks.iter().enumerate() {
+        let Block::Paragraph(paragraph) = block;
+        let measure = place::measure(paragraph, content_width, scale);
+        let mut shaped = if paragraph.picture.is_some() {
+            pic::shape_picture(paragraph.picture.as_ref().unwrap(), scale)
+        } else {
+            shape::shape_paragraph(fonts, paragraph, measure, scale)
+        };
+        for line in &mut shaped {
+            if line.ink.is_empty() {
+                line.ink = view::bake(fonts, swash, &line.glyphs, &line.rules);
+            }
+            line.rules.clear();
+            lines.push(place::placed(line, index, 0.0, 0.0));
+        }
+    }
+    lines
 }
 
 impl Default for LayoutEngine {

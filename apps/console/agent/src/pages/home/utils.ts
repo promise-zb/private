@@ -81,7 +81,7 @@ export const PROMPT_ITEMS: PromptsItemType[] = [
 
 export function formatError(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
-  return `请求未能完成。\n\n**错误**：${text}\n\n请检查网络与模型权限，并确认已在 \`apps/console/agent/.env.local\` 配置 \`VITE_ARK_API_KEY\`。`;
+  return `请求未能完成。\n\n**错误**：${text}\n\n请检查网络，并确认 api-server 已配置 \`ARK_API_KEY\`。`;
 }
 
 export function readFileAsDataURL(file: File): Promise<string> {

@@ -7,4 +7,5 @@ publish.workspace = true
 
 [dependencies]
 cosmic-text = "0.19"
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp"] }
 ppt-model = { path = "../model" }

@@ -1,6 +1,7 @@
 //! xlsx 子集：工作表、共享字符串、数字、文本、布尔、错误和公式。
 
 mod read;
+mod styles;
 mod write;
 
 pub use read::load;

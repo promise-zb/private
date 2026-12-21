@@ -16,7 +16,20 @@ export const GENERATED = {
   seoPresets: path.join(REPO_ROOT, 'packages/seo/src/micro-app-seo.generated.ts'),
 };
 
-export const RESERVED_APP_NAMES = new Set(['main', 'web', 'mobile', 'desktop', 'console', 'wechat', 'office', 'packages', 'backend', 'api', 'dist', 'node_modules']);
+export const RESERVED_APP_NAMES = new Set([
+  'main',
+  'web',
+  'mobile',
+  'desktop',
+  'console',
+  'wechat',
+  'office',
+  'packages',
+  'backend',
+  'api',
+  'dist',
+  'node_modules',
+]);
 
 export function readRegistry() {
   const raw = fs.readFileSync(REGISTRY_PATH, 'utf8');

@@ -95,8 +95,8 @@ pnpm review -- --cwd /path/to/other-repo
 
 因此：
 
-- 新建 PR 时会自动打上 `code-review` 标签，然后开始审查。fork PR 也走同一条打标流程。
-- 审查只在勾选 `code-review` 时启动。
+- 新建 PR 时会自动打上 `code-review` 标签，并直接开始审查。fork PR 也走同一条打标流程。
+- 之后的复检只在仍勾选 `code-review` 时启动。
 - 有 P1 / P2 时，`code-review` 检查失败，不得合并。
 - 处理完并往这个 PR 推了新提交后，会自动复检。复检通过才可合并。
 - 审查进行中如果去掉 `code-review`，会中止本次审查。

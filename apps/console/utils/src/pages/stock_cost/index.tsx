@@ -354,7 +354,12 @@ function StockCost() {
                 </Form.Item>
               </div>
               <Form.Item label="佣金 commission" name="commission" rules={[{ required: true, message: '请输入佣金' }]}>
-                <InputNumber min={0} precision={STOCK_COMMISSION_DECIMALS} style={{ width: '100%' }} placeholder="例如 5 或 5.25" />
+                <InputNumber
+                  min={0}
+                  precision={STOCK_COMMISSION_DECIMALS}
+                  style={{ width: '100%' }}
+                  placeholder="例如 5 或 5.25"
+                />
               </Form.Item>
               <Form.Item className="utils-stock__actions">
                 <Button type="primary" htmlType="submit" loading={submitting}>

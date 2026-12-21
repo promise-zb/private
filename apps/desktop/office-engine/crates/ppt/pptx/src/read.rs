@@ -1,10 +1,17 @@
-//! 读 presentation.xml 和每页里的文本框。
+//! 读 presentation.xml 和每页里的文本框、图片。
+
+#[path = "read/pic.rs"]
+mod pic;
+#[path = "read/slide.rs"]
+mod slide;
+
+use slide::read_slide;
 
 use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use ppt_model::{Align, Deck, EmuBox, Slide, TextStyle};
+use ppt_model::{Deck, Slide};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::QName;
 use quick_xml::Reader;
@@ -29,10 +36,64 @@ pub fn load(path: &Path) -> Result<Deck, PptxError> {
             continue;
         };
         let xml = read_xml(&mut archive, target)?;
+        let rels = read_xml(&mut archive, &crate::layout::rels_path(target)).unwrap_or_default();
+        let layout_path = crate::layout::layout_target(&rels);
+        let layout_xml = layout_path
+            .as_ref()
+            .and_then(|path| read_xml(&mut archive, path).ok())
+            .unwrap_or_default();
+        let layout_rels = layout_path
+            .as_ref()
+            .and_then(|path| read_xml(&mut archive, &crate::layout::rels_path(path)).ok())
+            .unwrap_or_default();
+        let master_path = crate::layout::master_target(&layout_rels);
+        let master_xml = master_path
+            .as_ref()
+            .and_then(|path| read_xml(&mut archive, path).ok())
+            .unwrap_or_default();
+        let master_rels = master_path
+            .as_ref()
+            .and_then(|path| read_xml(&mut archive, &crate::layout::rels_path(path)).ok())
+            .unwrap_or_default();
+        let (layout_bg, holders) = crate::layout::parse(&layout_xml);
+        let (master_bg, _) = crate::layout::parse(&master_xml);
+        let media = pic::media_of(&mut archive, &rels, target);
+        let layout_media = layout_path
+            .as_ref()
+            .map(|path| pic::media_of(&mut archive, &layout_rels, path))
+            .unwrap_or_default();
+        let master_media = master_path
+            .as_ref()
+            .map(|path| pic::media_of(&mut archive, &master_rels, path))
+            .unwrap_or_default();
         let mut slide = Slide::empty();
-        for (place, text, style) in read_slide(&xml) {
+        let (background, shapes) = read_slide(&xml, &holders, false);
+        slide.background = if background != 0 {
+            background
+        } else if layout_bg != 0 {
+            layout_bg
+        } else {
+            master_bg
+        };
+        for xml_part in [master_xml.as_str(), layout_xml.as_str()] {
+            let (_, decor) = read_slide(xml_part, &[], true);
+            for (place, text, style) in decor {
+                slide.add_text_box(place, text);
+                slide.set_style(slide.shapes().len() - 1, style);
+            }
+        }
+        for (place, bytes) in pic::pictures(&master_xml, &master_media) {
+            slide.add_picture(place, bytes);
+        }
+        for (place, bytes) in pic::pictures(&layout_xml, &layout_media) {
+            slide.add_picture(place, bytes);
+        }
+        for (place, text, style) in shapes {
             slide.add_text_box(place, text);
             slide.set_style(slide.shapes().len() - 1, style);
+        }
+        for (place, bytes) in pic::pictures(&xml, &media) {
+            slide.add_picture(place, bytes);
         }
         slides.push(slide);
     }
@@ -97,151 +158,6 @@ fn relationships(xml: &str) -> Vec<(String, String)> {
         }
     }
     pairs
-}
-
-fn read_slide(xml: &str) -> Vec<(EmuBox, String, TextStyle)> {
-    let mut reader = Reader::from_str(xml);
-    reader.config_mut().trim_text(false);
-    let mut shapes = Vec::new();
-    let mut depth = 0i32;
-    let mut place = EmuBox {
-        x: 0,
-        y: 0,
-        width: 0,
-        height: 0,
-    };
-    let mut saw = false;
-    let mut paragraphs = Vec::new();
-    let mut current = String::new();
-    let mut in_text = false;
-    let mut style = TextStyle::body();
-    let mut sized = false;
-    loop {
-        match reader.read_event() {
-            Ok(Event::Start(event)) => on_slide_tag(
-                &event,
-                false,
-                &mut depth,
-                &mut place,
-                &mut saw,
-                &mut paragraphs,
-                &mut current,
-                &mut in_text,
-                &mut style,
-                &mut sized,
-            ),
-            Ok(Event::Empty(event)) => on_slide_tag(
-                &event,
-                true,
-                &mut depth,
-                &mut place,
-                &mut saw,
-                &mut paragraphs,
-                &mut current,
-                &mut in_text,
-                &mut style,
-                &mut sized,
-            ),
-            Ok(Event::Text(text)) if in_text => {
-                current.push_str(&text.unescape().unwrap_or_default());
-            }
-            Ok(Event::End(event)) => {
-                let name = local(event.name());
-                match name.as_slice() {
-                    b"t" => in_text = false,
-                    b"p" if depth > 0 => paragraphs.push(std::mem::take(&mut current)),
-                    b"sp" => {
-                        depth -= 1;
-                        if depth == 0 && saw {
-                            if !current.is_empty() {
-                                paragraphs.push(std::mem::take(&mut current));
-                            }
-                            shapes.push((place, paragraphs.join("\n"), style));
-                        }
-                    }
-                    _ => {}
-                }
-            }
-            Ok(Event::Eof) | Err(_) => break,
-            _ => {}
-        }
-    }
-    shapes
-}
-
-fn on_slide_tag(
-    event: &BytesStart<'_>,
-    empty: bool,
-    depth: &mut i32,
-    place: &mut EmuBox,
-    saw: &mut bool,
-    paragraphs: &mut Vec<String>,
-    current: &mut String,
-    in_text: &mut bool,
-    style: &mut TextStyle,
-    sized: &mut bool,
-) {
-    let name = local(event.name());
-    match name.as_slice() {
-        b"sp" if !empty => {
-            if *depth == 0 {
-                *place = EmuBox {
-                    x: 0,
-                    y: 0,
-                    width: 0,
-                    height: 0,
-                };
-                *saw = false;
-                paragraphs.clear();
-                current.clear();
-                *style = TextStyle::body();
-                *sized = false;
-            }
-            *depth += 1;
-        }
-        b"off" if *depth == 1 => {
-            place.x = attr_i64(event, b"x").unwrap_or(0);
-            place.y = attr_i64(event, b"y").unwrap_or(0);
-            *saw = true;
-        }
-        b"ext" if *depth == 1 => {
-            place.width = attr_i64(event, b"cx").unwrap_or(0);
-            place.height = attr_i64(event, b"cy").unwrap_or(0);
-        }
-        b"defRPr" | b"rPr" | b"endParaRPr" if *depth > 0 => {
-            read_run_style(event, style, sized, name.as_slice() == b"rPr");
-        }
-        b"p" | b"pPr" if *depth > 0 => {
-            if let Some(align) = attr(event, b"algn") {
-                style.align = match align.as_str() {
-                    "ctr" => Align::Center,
-                    "r" => Align::End,
-                    "just" => Align::Justify,
-                    _ => Align::Start,
-                };
-            }
-            if name.as_slice() == b"p" && empty {
-                paragraphs.push(String::new());
-            }
-        }
-        b"t" if !empty => *in_text = true,
-        b"br" if *depth > 0 => current.push('\n'),
-        _ => {}
-    }
-}
-
-fn read_run_style(event: &BytesStart<'_>, style: &mut TextStyle, sized: &mut bool, run: bool) {
-    if let Some(sz) = attr_i64(event, b"sz") {
-        if sz > 0 && (run || !*sized) {
-            style.half_points = (sz / 50).clamp(1, 400) as u16;
-            if run {
-                *sized = true;
-            }
-        }
-    }
-    if let Some(flag) = attr(event, b"b") {
-        style.bold = !matches!(flag.as_str(), "0" | "false" | "off");
-    }
 }
 
 fn rel_id(event: &BytesStart<'_>) -> Option<String> {

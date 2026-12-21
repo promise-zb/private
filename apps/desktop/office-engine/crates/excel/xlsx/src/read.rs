@@ -4,12 +4,13 @@ use std::fs::File;
 use std::io::Read;
 use std::path::Path;
 
-use excel_model::{CellRef, Sheet, Value, Workbook};
+use excel_model::{CellRef, Merge, Sheet, Value, Workbook};
 use quick_xml::events::{BytesStart, Event};
 use quick_xml::name::QName;
 use quick_xml::Reader;
 use zip::ZipArchive;
 
+use crate::styles::StyleBook;
 use crate::XlsxError;
 
 pub fn load(path: &Path) -> Result<Workbook, XlsxError> {
@@ -21,6 +22,10 @@ pub fn load(path: &Path) -> Result<Workbook, XlsxError> {
         Ok(xml) => shared_strings(&xml),
         Err(_) => Vec::new(),
     };
+    let styles = match read_xml(&mut archive, "xl/styles.xml") {
+        Ok(xml) => StyleBook::parse(&xml),
+        Err(_) => StyleBook::parse(""),
+    };
     let mut book = Workbook::new();
     let listed = sheets_of(&workbook_xml, &rels);
     if listed.is_empty() {
@@ -29,13 +34,12 @@ pub fn load(path: &Path) -> Result<Workbook, XlsxError> {
     let mut sheets = Vec::new();
     for (name, target) in listed {
         let xml = read_xml(&mut archive, &target)?;
-        sheets.push(sheet_from_xml(&name, &xml, &strings)?);
+        sheets.push(sheet_from_xml(&name, &xml, &strings, &styles)?);
     }
-    book.sheet_mut(0).name = sheets[0].name.clone();
-    book.sheet_mut(0).copy_cells_from(sheets[0].cells());
+    book.sheet_mut(0).copy_sheet_from(&sheets[0]);
     for sheet in sheets.into_iter().skip(1) {
         let index = book.add_sheet(&sheet.name);
-        book.sheet_mut(index).copy_cells_from(sheet.cells());
+        book.sheet_mut(index).copy_sheet_from(&sheet);
     }
     Ok(book)
 }
@@ -118,16 +122,23 @@ fn shared_strings(xml: &str) -> Vec<String> {
 struct RawCell {
     at: CellRef,
     kind: String,
+    style: usize,
     formula: Option<String>,
     text: String,
 }
 
-fn sheet_from_xml(name: &str, xml: &str, strings: &[String]) -> Result<Sheet, XlsxError> {
+fn sheet_from_xml(
+    name: &str,
+    xml: &str,
+    strings: &[String],
+    styles: &StyleBook,
+) -> Result<Sheet, XlsxError> {
     let mut reader = Reader::from_str(xml);
     reader.config_mut().trim_text(false);
     let mut sheet = Sheet::new(name);
     let mut raw: Option<RawCell> = None;
     let mut slot = String::new();
+    let mut merges = Vec::new();
     loop {
         match reader.read_event() {
             Ok(Event::Start(event)) if local(event.name()).as_slice() == b"c" => {
@@ -136,7 +147,74 @@ fn sheet_from_xml(name: &str, xml: &str, strings: &[String]) -> Result<Sheet, Xl
             }
             Ok(Event::Empty(event)) if local(event.name()).as_slice() == b"c" => {
                 let cell = begin_cell(&event);
-                store_cell(&mut sheet, cell, strings);
+                store_cell(&mut sheet, cell, strings, styles);
+            }
+            Ok(Event::Empty(event)) | Ok(Event::Start(event))
+                if local(event.name()).as_slice() == b"mergeCell" =>
+            {
+                if let Some(range) = attr(&event, b"ref").and_then(|text| Merge::parse(&text)) {
+                    merges.push(range);
+                }
+            }
+            Ok(Event::Empty(event)) | Ok(Event::Start(event))
+                if local(event.name()).as_slice() == b"pane" =>
+            {
+                let frozen = matches!(
+                    attr(&event, b"state").as_deref(),
+                    Some("frozen" | "frozenSplit")
+                ) || attr(&event, b"state").is_none();
+                if frozen {
+                    let cols = attr(&event, b"xSplit")
+                        .and_then(|value| value.parse::<f32>().ok())
+                        .unwrap_or(0.0)
+                        .max(0.0) as u32;
+                    let rows = attr(&event, b"ySplit")
+                        .and_then(|value| value.parse::<f32>().ok())
+                        .unwrap_or(0.0)
+                        .max(0.0) as u32;
+                    sheet.set_freeze(cols, rows);
+                }
+            }
+            Ok(Event::Empty(event)) | Ok(Event::Start(event))
+                if local(event.name()).as_slice() == b"sheetFormatPr" =>
+            {
+                sheet.set_default_size(
+                    attr(&event, b"defaultColWidth").and_then(|value| value.parse().ok()),
+                    attr(&event, b"defaultRowHeight").and_then(|value| value.parse().ok()),
+                );
+            }
+            Ok(Event::Empty(event)) | Ok(Event::Start(event))
+                if local(event.name()).as_slice() == b"col" =>
+            {
+                let min = attr(&event, b"min")
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(0);
+                let max = attr(&event, b"max")
+                    .and_then(|value| value.parse().ok())
+                    .unwrap_or(min);
+                let hidden = matches!(attr(&event, b"hidden").as_deref(), Some("1" | "true"));
+                let width = if hidden {
+                    0.0
+                } else {
+                    attr(&event, b"width")
+                        .and_then(|value| value.parse().ok())
+                        .unwrap_or(8.43)
+                };
+                sheet.set_col_width(min, max, width);
+            }
+            Ok(Event::Empty(event)) | Ok(Event::Start(event))
+                if local(event.name()).as_slice() == b"row" =>
+            {
+                if let Some(row) = attr(&event, b"r").and_then(|value| value.parse::<u32>().ok()) {
+                    let hidden = matches!(attr(&event, b"hidden").as_deref(), Some("1" | "true"));
+                    if hidden {
+                        sheet.set_row_height(row.saturating_sub(1), 0.0);
+                    } else if let Some(height) =
+                        attr(&event, b"ht").and_then(|value| value.parse().ok())
+                    {
+                        sheet.set_row_height(row.saturating_sub(1), height);
+                    }
+                }
             }
             Ok(Event::Start(event)) | Ok(Event::Empty(event)) => {
                 let name = local(event.name()).to_vec();
@@ -167,7 +245,7 @@ fn sheet_from_xml(name: &str, xml: &str, strings: &[String]) -> Result<Sheet, Xl
                     }
                     b"c" => {
                         if let Some(cell) = raw.take() {
-                            store_cell(&mut sheet, cell, strings);
+                            store_cell(&mut sheet, cell, strings, styles);
                         }
                     }
                     _ => {}
@@ -178,6 +256,7 @@ fn sheet_from_xml(name: &str, xml: &str, strings: &[String]) -> Result<Sheet, Xl
             _ => {}
         }
     }
+    sheet.set_merges(merges);
     Ok(sheet)
 }
 
@@ -188,12 +267,15 @@ fn begin_cell(event: &BytesStart<'_>) -> RawCell {
             .and_then(CellRef::from_a1)
             .unwrap_or(CellRef { column: 0, row: 0 }),
         kind: attr(event, b"t").unwrap_or_default(),
+        style: attr(event, b"s")
+            .and_then(|value| value.parse().ok())
+            .unwrap_or(0),
         formula: None,
         text: String::new(),
     }
 }
 
-fn store_cell(sheet: &mut Sheet, cell: RawCell, strings: &[String]) {
+fn store_cell(sheet: &mut Sheet, cell: RawCell, strings: &[String], styles: &StyleBook) {
     let value = match cell.kind.as_str() {
         "s" => {
             let index = cell.text.parse::<usize>().unwrap_or(usize::MAX);
@@ -213,10 +295,12 @@ fn store_cell(sheet: &mut Sheet, cell: RawCell, strings: &[String]) {
             .map(Value::Number)
             .unwrap_or(Value::Text(cell.text)),
     };
-    if value == Value::Empty && cell.formula.is_none() {
+    let look = styles.look(cell.style);
+    if value == Value::Empty && cell.formula.is_none() && !look.styled() {
         return;
     }
     sheet.set_cell(cell.at, value, cell.formula);
+    sheet.set_look(cell.at, look);
 }
 
 fn join_xl(target: &str) -> String {

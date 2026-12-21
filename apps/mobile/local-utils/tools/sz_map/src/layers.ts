@@ -1,10 +1,10 @@
 export interface LegendItem {
-  name: string
-  kind: 'line' | 'fill'
-  color: string
-  stroke: string
-  thick: number
-  note?: string
+  name: string;
+  kind: 'line' | 'fill';
+  color: string;
+  stroke: string;
+  thick: number;
+  note?: string;
 }
 
 export const cadastralLegend: LegendItem[] = [
@@ -48,7 +48,7 @@ export const cadastralLegend: LegendItem[] = [
     thick: 1,
     note: '仍是国有、还没有供应的土地。图例保留这项，这张图没有单独涂出。',
   },
-]
+];
 
 export const queryNotice = {
   title: '查询须知',
@@ -61,8 +61,8 @@ export const queryNotice = {
     '五、收费：不收取任何费用。',
     '六、开放时间：全天24小时。',
   ],
-}
+};
 
 export const sources = {
   cadastral: 'https://pnr.sz.gov.cn/d-djtcx/djtcx/index.html',
-}
+};

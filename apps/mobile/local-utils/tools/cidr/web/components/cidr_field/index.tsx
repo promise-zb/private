@@ -1,48 +1,42 @@
-import { useState } from 'react'
-import { Button, Input, Select, Space, Tag, Typography } from 'antd'
-import { netMessage, netSideOf, readCidr } from '../../../src/index'
+import { useState } from 'react';
+import { Button, Input, Select, Space, Tag, Typography } from 'antd';
+import { netMessage, netSideOf, readCidr } from '../../../src/index';
 
 const netColor = {
   internal: 'green',
   external: 'blue',
   mixed: 'default',
-} as const
+} as const;
 
 interface CidrFieldProps {
-  label: string
-  action: string
-  history: string[]
-  keep?: boolean
-  onCommit: (cidr: string) => void
+  label: string;
+  action: string;
+  history: string[];
+  keep?: boolean;
+  onCommit: (cidr: string) => void;
 }
 
-export default function CidrField({
-  label,
-  action,
-  history,
-  keep = false,
-  onCommit,
-}: CidrFieldProps) {
-  const [text, setText] = useState('')
-  const [hint, setHint] = useState('')
-  const cidr = readCidr(text)
-  const side = cidr ? netSideOf(cidr) : null
+export default function CidrField({ label, action, history, keep = false, onCommit }: CidrFieldProps) {
+  const [text, setText] = useState('');
+  const [hint, setHint] = useState('');
+  const cidr = readCidr(text);
+  const side = cidr ? netSideOf(cidr) : null;
 
   function commit() {
     if (!cidr) {
-      setHint('请输入网段，例如 10.0.0.0/8')
-      return
+      setHint('请输入网段，例如 10.0.0.0/8');
+      return;
     }
-    setHint('')
-    onCommit(cidr)
-    setText(keep ? cidr : '')
+    setHint('');
+    onCommit(cidr);
+    setText(keep ? cidr : '');
   }
 
   function pickCidr(value: string) {
-    const next = readCidr(value)
-    if (!next) return
-    setHint('')
-    setText(next)
+    const next = readCidr(value);
+    if (!next) return;
+    setHint('');
+    setText(next);
   }
 
   return (
@@ -55,8 +49,8 @@ export default function CidrField({
         status={hint ? 'error' : undefined}
         style={{ width: 320 }}
         onChange={(event) => {
-          setText(event.target.value)
-          setHint('')
+          setText(event.target.value);
+          setHint('');
         }}
         onPressEnter={commit}
       />
@@ -74,5 +68,5 @@ export default function CidrField({
       />
       {hint ? <Typography.Text type="danger">{hint}</Typography.Text> : null}
     </Space>
-  )
+  );
 }

@@ -102,7 +102,7 @@ describe('本机接口', () => {
       port: 0,
       env: {
         WECHAT_APP_ID: 'wxid',
-        WECHAT_APP_SECRET: 'super-secret',
+        WECHAT_APP_SECRET: 'dummy',
         WECHAT_AUTHOR: '笺边',
       },
     });
@@ -120,7 +120,7 @@ describe('本机接口', () => {
       };
       assert.equal(statusBody.configured, true);
       assert.equal(statusBody.author, '笺边');
-      assert.equal(JSON.stringify(statusBody).includes('super-secret'), false);
+      assert.equal(JSON.stringify(statusBody).includes('dummy'), false);
       assert.equal(JSON.stringify(statusBody).includes('wxid'), false);
 
       const articles = await fetch(`${server.url}/api/local/articles`);

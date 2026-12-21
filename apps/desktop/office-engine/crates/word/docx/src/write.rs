@@ -261,4 +261,76 @@ mod tests {
         assert_eq!(loaded.paragraph(0).format.space_after, 400);
         assert_eq!(loaded.paragraph(0).format.indent_first, 480);
     }
+
+    #[test]
+    fn sample_keeps_table_shade_and_border_color() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../../web/office/demo/public/sample.docx");
+        let document = load(&path).unwrap();
+        let shaded = document.blocks.iter().find_map(|block| {
+            let word_model::Block::Paragraph(paragraph) = block;
+            (paragraph.text == "项目").then_some(paragraph)
+        });
+        let paragraph = shaded.expect("样例表格标题");
+        assert_eq!(paragraph.flow.shade, 0x00D6_E3F0);
+        assert_eq!(paragraph.flow.rule_color, 0x001F_4E79);
+        assert!(paragraph.flow.rules != 0);
+    }
+
+    #[test]
+    fn drawing_keeps_embedded_picture() {
+        let path =
+            std::env::temp_dir().join(format!("office-engine-pic-{}.docx", std::process::id()));
+        write_picture_docx(&path);
+        let document = load(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        let picture = document
+            .blocks
+            .iter()
+            .find_map(|block| {
+                let word_model::Block::Paragraph(paragraph) = block;
+                paragraph.picture.as_ref()
+            })
+            .expect("图片段落");
+        assert!(!picture.bytes.is_empty());
+        assert!(picture.width_twip > 0);
+        assert!(picture.height_twip > 0);
+    }
+
+    fn write_picture_docx(path: &std::path::Path) {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::{CompressionMethod, ZipWriter};
+
+        const PNG: &[u8] = &[
+            137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13, 73, 72, 68, 82, 0, 0, 0, 1, 0, 0, 0, 1,
+            8, 2, 0, 0, 0, 144, 119, 83, 222, 0, 0, 0, 12, 73, 68, 65, 84, 120, 156, 99, 248, 207,
+            192, 0, 0, 3, 1, 1, 0, 201, 254, 146, 239, 0, 0, 0, 0, 73, 69, 78, 68, 174, 66, 96,
+            130,
+        ];
+        let file = std::fs::File::create(path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        let parts = [
+            (
+                "[Content_Types].xml",
+                r#"<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="png" ContentType="image/png"/><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>"#,
+            ),
+            (
+                "word/_rels/document.xml.rels",
+                r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image1.png"/></Relationships>"#,
+            ),
+            (
+                "word/document.xml",
+                r#"<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><w:body><w:p><w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><a:blip r:embed="rId4"/></wp:inline></w:drawing></w:r></w:p></w:body></w:document>"#,
+            ),
+        ];
+        for (name, xml) in parts {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(xml.as_bytes()).unwrap();
+        }
+        zip.start_file("word/media/image1.png", options).unwrap();
+        zip.write_all(PNG).unwrap();
+        zip.finish().unwrap();
+    }
 }

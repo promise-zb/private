@@ -26,7 +26,15 @@ pub enum Align {
 pub struct TextStyle {
     pub half_points: u16,
     pub bold: bool,
+    pub italic: bool,
     pub align: Align,
+    /// 0xRRGGBB。0 表示黑色。
+    pub color: u32,
+    /// 形状填充。0 表示不填。
+    pub fill: u32,
+    /// 描边颜色。`lined` 为假时不画。
+    pub line: u32,
+    pub lined: bool,
 }
 
 impl TextStyle {
@@ -34,7 +42,12 @@ impl TextStyle {
         Self {
             half_points: 36,
             bold: false,
+            italic: false,
             align: Align::Start,
+            color: 0,
+            fill: 0,
+            line: 0,
+            lined: false,
         }
     }
 }
@@ -47,16 +60,25 @@ pub enum Shape {
         text: String,
         style: TextStyle,
     },
+    Picture {
+        place: EmuBox,
+        bytes: Vec<u8>,
+    },
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Slide {
     shapes: Vec<Shape>,
+    /// 幻灯片背景。0 表示白色。
+    pub background: u32,
 }
 
 impl Slide {
     pub fn empty() -> Self {
-        Self { shapes: Vec::new() }
+        Self {
+            shapes: Vec::new(),
+            background: 0,
+        }
     }
 
     pub fn shapes(&self) -> &[Shape] {
@@ -69,6 +91,10 @@ impl Slide {
             text: text.into(),
             style: TextStyle::body(),
         });
+    }
+
+    pub fn add_picture(&mut self, place: EmuBox, bytes: Vec<u8>) {
+        self.shapes.push(Shape::Picture { place, bytes });
     }
 
     pub fn set_text(&mut self, index: usize, text: impl Into<String>) {
@@ -172,6 +198,7 @@ mod tests {
                 assert_eq!(text, "标题");
                 assert_eq!(style.half_points, 36);
             }
+            Shape::Picture { .. } => panic!("文本框"),
         }
     }
 }

@@ -1,18 +1,19 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
-import { strToU8, zipSync } from 'fflate'
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { strToU8, zipSync } from 'fflate';
 
-const dir = join(dirname(fileURLToPath(import.meta.url)), 'public')
-mkdirSync(dir, { recursive: true })
+const dir = join(dirname(fileURLToPath(import.meta.url)), 'public');
+mkdirSync(dir, { recursive: true });
 
 function zip(name, files) {
-  const out = zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])))
-  writeFileSync(join(dir, name), out)
+  const out = zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, strToU8(text)])));
+  writeFileSync(join(dir, name), out);
 }
 
 zip('sample.docx', {
-  '[Content_Types].xml': '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>',
+  '[Content_Types].xml':
+    '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"></Types>',
   'word/document.xml': `<?xml version="1.0"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
   <w:body>
@@ -50,7 +51,7 @@ zip('sample.docx', {
     <w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440"/></w:sectPr>
   </w:body>
 </w:document>`,
-})
+});
 
 zip('sample.xlsx', {
   'xl/workbook.xml': `<?xml version="1.0"?>
@@ -99,7 +100,7 @@ zip('sample.xlsx', {
     <xf numFmtId="10" fontId="0" fillId="0" borderId="0"/>
   </cellXfs>
 </styleSheet>`,
-})
+});
 
 zip('sample.pptx', {
   'ppt/presentation.xml': `<?xml version="1.0"?>
@@ -133,7 +134,7 @@ zip('sample.pptx', {
     </p:spTree>
   </p:cSld>
 </p:sld>`,
-})
+});
 
 const pdf = `%PDF-1.1
 1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
@@ -156,5 +157,5 @@ trailer<</Size 6/Root 1 0 R>>
 startxref
 421
 %%EOF
-`
-writeFileSync(join(dir, 'sample.pdf'), pdf)
+`;
+writeFileSync(join(dir, 'sample.pdf'), pdf);

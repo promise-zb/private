@@ -34,6 +34,10 @@ struct Table {
     outer: u32,
     outer_height: i32,
     outer_rules: u8,
+    shade: u32,
+    rule_color: u32,
+    table_rules: u8,
+    table_color: u32,
 }
 
 impl Marks {
@@ -56,7 +60,10 @@ impl Marks {
     }
 
     pub(super) fn start(&mut self, name: &[u8], event: &BytesStart<'_>) {
-        if matches!(name, b"top" | b"bottom" | b"left" | b"right") {
+        if matches!(
+            name,
+            b"top" | b"bottom" | b"left" | b"right" | b"insideH" | b"insideV"
+        ) {
             self.note_edge(name, event);
             return;
         }
@@ -72,8 +79,20 @@ impl Marks {
             b"trHeight" => self.note_row_height(event),
             b"tc" => {
                 if let Some(table) = self.tables.last_mut() {
-                    table.rules = 0;
+                    table.rules = table.table_rules;
+                    table.rule_color = table.table_color;
+                    table.shade = 0;
                     table.width = 0;
+                }
+            }
+            b"shd" => {
+                if let Some(table) = self.tables.last_mut() {
+                    if let Some(fill) = attr(event, b"fill") {
+                        if !fill.eq_ignore_ascii_case("auto") {
+                            table.shade =
+                                u32::from_str_radix(fill.trim(), 16).unwrap_or(0) & 0x00FF_FFFF;
+                        }
+                    }
                 }
             }
             b"tcW" => {
@@ -111,6 +130,7 @@ impl Marks {
             }
             b"tblCellMar" => self.edge = 1,
             b"tcBorders" => self.edge = 2,
+            b"tblBorders" => self.edge = 3,
             _ => {}
         }
     }
@@ -129,6 +149,8 @@ impl Marks {
         paragraph.flow.outer = table.outer;
         paragraph.flow.outer_height = table.outer_height;
         paragraph.flow.outer_rules = table.outer_rules;
+        paragraph.flow.shade = table.shade;
+        paragraph.flow.rule_color = table.rule_color;
     }
 
     pub(super) fn finish(&mut self, paragraph: &mut Paragraph) {
@@ -148,7 +170,7 @@ impl Marks {
         }
     }
 
-    pub(super) fn end(&mut self, name: &[u8], blocks: &mut Vec<Block>) {
+    pub(super) fn end(&mut self, name: &[u8], blocks: &mut [Block]) {
         match name {
             b"tc" => {
                 if let Some(table) = self.tables.last_mut() {
@@ -212,6 +234,10 @@ impl Marks {
             outer: parent.map(|table| table.outer).unwrap_or(0),
             outer_height: parent.map(|table| table.outer_height).unwrap_or(0),
             outer_rules: parent.map(|table| table.outer_rules).unwrap_or(0),
+            shade: 0,
+            rule_color: 0,
+            table_rules: 0,
+            table_color: 0,
         }
     }
 
@@ -226,11 +252,12 @@ impl Marks {
         table.cell = 0;
         table.width = 0;
         table.row_height = 0;
-        table.rules = 0;
+        table.rules = table.table_rules;
+        table.shade = 0;
         if outermost {
             table.outer = row;
             table.outer_height = 0;
-            table.outer_rules = 0;
+            table.outer_rules = table.table_rules;
         }
     }
 
@@ -258,8 +285,28 @@ impl Marks {
             (1, b"right") => table.pad_right = amount,
             (2, _) if rule_on(event) => {
                 table.rules |= rule_bit(name);
+                if let Some(color) = attr(event, b"color") {
+                    if !color.eq_ignore_ascii_case("auto") {
+                        table.rule_color =
+                            u32::from_str_radix(color.trim(), 16).unwrap_or(0) & 0x00FF_FFFF;
+                    }
+                }
                 if outermost {
                     table.outer_rules = table.rules;
+                }
+            }
+            (3, _) if rule_on(event) => {
+                table.table_rules |= rule_bit(name);
+                table.rules |= rule_bit(name);
+                if let Some(color) = attr(event, b"color") {
+                    if !color.eq_ignore_ascii_case("auto") {
+                        table.table_color =
+                            u32::from_str_radix(color.trim(), 16).unwrap_or(0) & 0x00FF_FFFF;
+                        table.rule_color = table.table_color;
+                    }
+                }
+                if outermost {
+                    table.outer_rules = table.table_rules;
                 }
             }
             _ => {}
@@ -308,8 +355,10 @@ fn rule_bit(name: &[u8]) -> u8 {
     match name {
         b"top" => 1,
         b"bottom" => 2,
+        b"insideH" => 3,
         b"left" => 4,
         b"right" => 8,
+        b"insideV" => 12,
         _ => 0,
     }
 }
