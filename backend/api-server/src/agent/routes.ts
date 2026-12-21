@@ -20,6 +20,7 @@ agentRoutes.get('/agent/gate', async (c) => {
   const origin = c.req.header('Origin') ?? '';
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
   const ip = agentClientIp(c);
+  if (!ip) return c.json({ error: 'bad_request', message: 'Client IP unavailable' }, 400);
   const limited = await rejectIfLimited(c, ip);
   if (limited) return limited;
   const gate = await issueAgentGate(ip);
@@ -32,6 +33,7 @@ agentRoutes.post('/agent/chat', async (c) => {
   if (!agentAllowedOrigin(origin)) return c.json({ error: 'forbidden', message: 'Origin is not allowed' }, 403);
 
   const ip = agentClientIp(c);
+  if (!ip) return c.json({ error: 'bad_request', message: 'Client IP unavailable' }, 400);
   const limited = await rejectIfLimited(c, ip);
   if (limited) return limited;
 
@@ -96,10 +98,10 @@ agentRoutes.post('/agent/chat', async (c) => {
   });
 });
 
-function agentClientIp(c: Context): string {
+function agentClientIp(c: Context): string | null {
   const cf = c.req.header('cf-connecting-ip')?.trim();
   if (cf) return cf;
-  if (getRuntimeName() === 'cloudflare-workers') return 'unknown';
+  if (getRuntimeName() === 'cloudflare-workers') return null;
   const local = proxyClientIp(c);
   return local === 'unknown' ? 'local' : local;
 }

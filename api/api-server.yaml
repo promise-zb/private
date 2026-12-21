@@ -499,6 +499,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AgentGateResponse'
+        '400':
+          description: 无法识别客户端 IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '403':
           description: Origin 不是本站页面
           content:
@@ -544,7 +550,7 @@ paths:
               schema:
                 type: string
         '400':
-          description: 请求体非法
+          description: 请求体非法，或无法识别客户端 IP
           content:
             application/json:
               schema:

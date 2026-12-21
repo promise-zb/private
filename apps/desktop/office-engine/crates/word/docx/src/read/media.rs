@@ -35,7 +35,9 @@ pub(super) fn load_media(
                 if !target.contains("media/") && !is_image(&target) {
                     continue;
                 }
-                let path = join_word(&target);
+                let Some(path) = media_zip_path(&target) else {
+                    continue;
+                };
                 if let Ok(bytes) = read_bytes(archive, &path) {
                     media.insert(id, bytes);
                 }
@@ -99,13 +101,17 @@ fn is_image(target: &str) -> bool {
         || lower.ends_with(".bmp")
 }
 
-fn join_word(target: &str) -> String {
-    let target = target.trim_start_matches('/');
-    if target.starts_with("word/") {
+fn media_zip_path(target: &str) -> Option<String> {
+    let target = target.trim().trim_start_matches('/');
+    if target.is_empty() || target.contains("..") || target.contains('\\') {
+        return None;
+    }
+    let path = if target.starts_with("word/") {
         target.to_string()
     } else {
         format!("word/{target}")
-    }
+    };
+    path.starts_with("word/media/").then_some(path)
 }
 
 fn read_xml(archive: &mut ZipArchive<File>, name: &str) -> Result<String, DocxError> {
