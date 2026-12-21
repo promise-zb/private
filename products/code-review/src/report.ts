@@ -74,69 +74,139 @@ export function renderMarkdown(report: ReviewReport): string {
   return lines.join('\n').trim() + '\n';
 }
 
+function wecomFont(tone: 'ok' | 'warn' | 'muted', text: string): string {
+  const color = tone === 'ok' ? 'info' : tone === 'warn' ? 'warning' : 'comment';
+  return `<font color="${color}">${text.replace(/[<>]/g, '')}</font>`;
+}
+
+function shortLocation(item: Finding): string {
+  if (!item.file) return '仓库级';
+  const name = item.file.split('/').slice(-2).join('/');
+  return item.line ? `${name}:${item.line}` : name;
+}
+
+function clip(text: string, max: number): string {
+  const value = text.replace(/\s+/g, ' ').trim();
+  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+}
+
+function clipBlock(text: string, max: number): string {
+  const value = text.replace(/[ \t]+/g, ' ').replace(/\n{2,}/g, '\n').trim();
+  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+}
+
 export function renderWecom(report: ReviewReport): string {
   const findings = sortFindings(report.findings);
   const high = findings.filter((item) => item.severity === 'high').length;
+  const passed = findings.length === 0;
   const links = report.links;
   const jumps = [
-    links?.pipelineUrl ? `[查看 Pipeline](${links.pipelineUrl})` : '',
-    links?.logUrl && links.logUrl !== links.pipelineUrl ? `[查看 JOB 日志](${links.logUrl})` : '',
     links?.pageUrl ? `[查看变更](${links.pageUrl})` : '',
+    links?.pipelineUrl ? `[Pipeline](${links.pipelineUrl})` : '',
+    links?.logUrl && links.logUrl !== links.pipelineUrl ? `[日志](${links.logUrl})` : '',
   ].filter(Boolean);
   const lines = [
-    findings.length === 0 ? `**Code Review 通过** ${report.repo}` : `**Code Review 请处理** ${report.repo}`,
-    links?.title ? links.title : '',
-    `范围 ${report.base} → ${report.head}`,
-    `问题 ${findings.length} 个，其中 high ${high} 个`,
-    jumps.join('  '),
+    passed ? wecomFont('ok', '**已通过 · Code Review**') : wecomFont('warn', '**请处理 · Code Review**'),
+    `**${clip(report.repo, 40)}**`,
+    links?.title ? clip(links.title, 80) : '',
+    wecomFont('muted', `${report.base} → ${report.head}`),
+    passed
+      ? wecomFont('ok', '未发现问题')
+      : `${wecomFont('warn', `${findings.length} 个问题`)}${high > 0 ? wecomFont('muted', `，high ${high}`) : ''}`,
+    jumps.join('　'),
   ].filter(Boolean);
-  for (const item of findings.slice(0, 5)) {
-    lines.push('', `> **[${item.severity}]** ${item.title}`);
-    lines.push(`> \`${location(item)}\``);
-    if (item.detail && item.detail !== item.snippet) lines.push(`> ${inline(item.detail).slice(0, 160)}`);
+  for (const item of findings.slice(0, 3)) {
+    const tone = item.severity === 'low' || item.severity === 'info' ? 'muted' : 'warn';
+    lines.push('', `> ${wecomFont(tone, item.severity)}　${clip(item.title, 48)}`);
+    lines.push(`> ${wecomFont('muted', shortLocation(item))}`);
     const change = findingChange(item);
-    if (change) lines.push(`> 当前改动：\`${change}\``);
+    if (change) lines.push(`> 当前改动　${wecomFont('muted', clip(change, 80))}`);
     const fix = findingFix(item);
-    if (fix) lines.push(`> 建议改为：${inline(fix).slice(0, 200)}`);
+    if (fix) lines.push(`> 建议改为　${clip(inline(fix), 80)}`);
   }
-  if (findings.length > 5) lines.push('', `其余 ${findings.length - 5} 条见 CI 日志或 PR 评论`);
-  if (report.skippedEngineReason) lines.push('', `引擎：${report.skippedEngineReason}`);
+  if (findings.length > 3) lines.push('', wecomFont('muted', `其余 ${findings.length - 3} 条见 PR 评论`));
   return lines.join('\n').slice(0, 4000);
 }
 
-export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
-  const url = report.links?.pipelineUrl || report.links?.pageUrl || report.links?.logUrl;
-  if (!url) return undefined;
-  const findings = sortFindings(report.findings);
+export interface MergedPullRequest {
+  readonly repo: string;
+  readonly number: number;
+  readonly title: string;
+  readonly url: string;
+  readonly base: string;
+  readonly head: string;
+  readonly mergedBy?: string;
+}
+
+export function renderMergedWecom(pr: MergedPullRequest): string {
+  return [
+    wecomFont('ok', '**PR 已合并**'),
+    `**${clip(pr.repo, 40)}**`,
+    `#${pr.number} ${clip(pr.title, 80)}`,
+    wecomFont('muted', `${pr.head} → ${pr.base}${pr.mergedBy ? `　${pr.mergedBy}` : ''}`),
+    `[查看 PR](${pr.url})`,
+  ].join('\n');
+}
+
+function reviewTone(findings: readonly Finding[]): { title: string; color: number } {
   const high = findings.filter((item) => item.severity === 'high').length;
+  if (findings.length === 0) return { title: '已通过 · Code Review', color: 3 };
+  if (high > 0) return { title: '请处理 · Code Review', color: 2 };
+  return { title: '请处理 · Code Review', color: 0 };
+}
+
+function cardJumps(links: ReviewLinks | undefined): { type: number; url: string; title: string }[] {
   const jumps = [
-    report.links?.pipelineUrl ? { type: 1, url: report.links.pipelineUrl, title: '查看 Pipeline' } : undefined,
-    report.links?.logUrl ? { type: 1, url: report.links.logUrl, title: '查看 JOB 日志' } : undefined,
-    report.links?.pageUrl ? { type: 1, url: report.links.pageUrl, title: '查看变更' } : undefined,
+    links?.pageUrl ? { type: 1, url: links.pageUrl, title: '查看变更' } : undefined,
+    links?.pipelineUrl ? { type: 1, url: links.pipelineUrl, title: 'Pipeline' } : undefined,
+    links?.logUrl && links.logUrl !== links.pipelineUrl ? { type: 1, url: links.logUrl, title: '日志' } : undefined,
   ].filter((item) => item !== undefined);
-  const unique = jumps
-    .filter((item, index) => jumps.findIndex((other) => other.url === item.url) === index)
-    .slice(0, 3);
+  return jumps.filter((item, index) => jumps.findIndex((other) => other.url === item.url) === index).slice(0, 3);
+}
+
+export function renderMergedWecomCard(pr: MergedPullRequest): Record<string, unknown> {
   return {
     card_type: 'text_notice',
-    source: {
-      desc: 'code-bot',
-      desc_color: findings.length === 0 ? 3 : high > 0 ? 2 : 0,
+    source: { desc: 'code-bot', desc_color: 3 },
+    main_title: { title: 'PR 已合并', desc: clip(pr.repo, 30) },
+    quote_area: {
+      type: 1,
+      url: pr.url,
+      title: `#${pr.number} ${clip(pr.title, 40)}`,
+      quote_text: clipBlock(`${pr.head} → ${pr.base}${pr.mergedBy ? `\n${pr.mergedBy} 合并` : ''}`, 120),
     },
-    main_title: {
-      title: findings.length === 0 ? 'Code Review · 未发现问题' : 'Code Review · 请处理',
-      desc: report.repo,
+    jump_list: [{ type: 1, url: pr.url, title: '查看 PR' }],
+    card_action: { type: 1, url: pr.url },
+  };
+}
+
+export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
+  const url = report.links?.pageUrl || report.links?.pipelineUrl || report.links?.logUrl;
+  if (!url) return undefined;
+  const findings = sortFindings(report.findings);
+  const tone = reviewTone(findings);
+  const high = findings.filter((item) => item.severity === 'high').length;
+  const preview = findings
+    .slice(0, 3)
+    .map((item) => `${item.severity}  ${clip(item.title, 36)}`)
+    .join('\n');
+  const quote = findings.length === 0 ? '未发现问题' : preview;
+  const more = findings.length > 3 ? `\n其余 ${findings.length - 3} 条见变更` : '';
+  return {
+    card_type: 'text_notice',
+    source: { desc: 'code-bot', desc_color: tone.color },
+    main_title: { title: tone.title, desc: clip(report.repo, 30) },
+    quote_area: {
+      type: 1,
+      url,
+      title: clip(report.links?.title || `${report.base} → ${report.head}`, 40),
+      quote_text: clipBlock(`${quote}${more}`, 140),
     },
-    emphasis_content: {
-      title: String(findings.length),
-      desc: high > 0 ? `个问题，high ${high}` : '个问题',
-    },
-    sub_title_text: (report.links?.title || `${report.base} → ${report.head}`).slice(0, 112),
     horizontal_content_list: [
-      { keyname: '范围', value: `${report.base} → ${report.head}`.slice(0, 30) },
-      { keyname: '引擎', value: report.engine },
+      { keyname: '问题', value: findings.length === 0 ? '未发现' : clip(`${findings.length} 个${high ? `，high ${high}` : ''}`, 26) },
+      { keyname: '范围', value: clip(`${report.base} → ${report.head}`, 26) },
     ],
-    jump_list: unique,
+    jump_list: cardJumps(report.links),
     card_action: { type: 1, url },
   };
 }

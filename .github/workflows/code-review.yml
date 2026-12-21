@@ -1,24 +1,65 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
+# 勾选 code-review 标签才审查；新建 PR 时会自动打上该标签。
+# 审查进行中如果去掉标签或推了新提交，会中止本次审查。
+# 之后需要先去掉再重新勾选 code-review，才会再审。
+# PR 合并后，向企业微信群发送合并提醒。
 name: Code Review
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, closed]
   workflow_dispatch:
 
 permissions:
   contents: read
   pull-requests: write
-
-concurrency:
-  group: code-review-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  issues: write
 
 jobs:
+  label:
+    if: github.event_name == 'pull_request' && github.event.action == 'opened'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: code-review-label-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Add default code-review label
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create code-review --repo "$GITHUB_REPOSITORY" --color 1D76DB --description "带此标签时运行 Code Review" || true
+          gh pr edit "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --add-label code-review
+
+  cancel_review:
+    if: |
+      github.event_name == 'pull_request' &&
+      (
+        github.event.action == 'synchronize' ||
+        (github.event.action == 'unlabeled' && github.event.label.name == 'code-review')
+      )
+    runs-on: ubuntu-latest
+    concurrency:
+      group: code-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      - name: Stop in-progress review
+        run: echo "已中止该 PR 正在运行的 Code Review"
+
   review:
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'pull_request' &&
+        github.event.action == 'labeled' &&
+        github.event.label.name == 'code-review'
+      )
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    concurrency:
+      group: code-review-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
     steps:
       - uses: actions/checkout@v4
         with:
@@ -48,3 +89,30 @@ jobs:
             BASE="HEAD~1"
           fi
           pnpm --filter @local/code-review review -- --base "$BASE"
+
+  notify_merged:
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'closed' &&
+      github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Notify merged PR
+        env:
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+        run: pnpm --filter @local/code-review review -- --notify-merged

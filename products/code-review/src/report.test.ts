@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { renderFindingComment, renderMarkdown, renderWecom } from './report.js';
+import { renderFindingComment, renderMarkdown, renderMergedWecom, renderWecom, renderWecomCard } from './report.js';
 
 test('renderMarkdown 在无问题时给出明确结论', () => {
   const text = renderMarkdown({
@@ -40,11 +40,31 @@ test('报告带出改动行和修改建议', () => {
   assert.match(markdown, /const key = "\*\*\*"/);
   assert.match(markdown, /建议改为：改成 process.env.API_KEY/);
   const wecom = renderWecom(report);
-  assert.match(wecom, /src\/a.ts:8/);
-  assert.match(wecom, /查看 Pipeline/);
-  assert.match(wecom, /当前改动：/);
-  assert.match(wecom, /建议改为：改成 process.env.API_KEY/);
+  assert.match(wecom, /请处理/);
+  assert.match(wecom, /color="warning"/);
+  assert.match(wecom, /a.ts:8/);
+  assert.match(wecom, /查看变更/);
+  assert.match(wecom, /当前改动/);
+  assert.match(wecom, /建议改为/);
+  const card = renderWecomCard(report);
+  assert.equal(card?.card_type, 'text_notice');
+  assert.match(JSON.stringify(card), /请处理 · Code Review/);
   const comment = renderFindingComment(finding);
   assert.match(comment, /当前改动：/);
   assert.match(comment, /建议改为：/);
+});
+
+test('合并通知带上 PR 标题和链接', () => {
+  const text = renderMergedWecom({
+    repo: 'private',
+    number: 1,
+    title: 'fix: 代码优化',
+    url: 'https://github.com/promise-zb/private/pull/1',
+    base: 'main',
+    head: 'dev',
+    mergedBy: 'promise-zb',
+  });
+  assert.match(text, /PR 已合并/);
+  assert.match(text, /#1 fix: 代码优化/);
+  assert.match(text, /https:\/\/github.com\/promise-zb\/private\/pull\/1/);
 });
