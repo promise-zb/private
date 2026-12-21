@@ -36,12 +36,16 @@ pnpm review -- --no-notify --no-publish
 
 | 动作 | 会不会跑 | 结果发到哪 |
 | --- | --- | --- |
-| 开 Pull Request，或往已有 PR 推提交 | 会 | PR 评论 + 企业微信 |
+| 开 Pull Request，自动勾选 `code-review` | 会 | PR 评论 + 企业微信 |
+| 重新勾选 `code-review` 标签 | 会 | PR 评论 + 企业微信 |
+| 审查中去掉 `code-review`，或往 PR 推新提交 | 中止本次审查 | — |
+| 推了新提交后，标签仍保持勾选 | 不会自动再审 | 需先去掉再勾选 `code-review` |
+| PR 合并 | 不审查 | 企业微信群合并提醒 |
 | 只 push，不开 PR | 不会 | — |
 | 推到 `main` | 不会 | — |
 | 本机执行 `pnpm review` | 会 | 终端；配了 webhook 也可发企业微信 |
 
-CI 只在提 MR 时审查。直接 push 不会跑。
+CI 只在勾选 `code-review` 时审查。新建 PR 会默认带上这个标签。审查过程中去掉标签，或往 PR 推了新提交，会中止本次审查；之后要先去掉再重新勾选 `code-review` 才会再审。PR 合并后，会往企业微信群发一条合并提醒。直接 push 不会跑。
 
 ## 环境变量
 

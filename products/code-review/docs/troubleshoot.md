@@ -5,9 +5,19 @@
 按这个顺序查：
 
 1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
-2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。
+2. 这次有没有开 Pull Request，以及有没有勾选 `code-review` 标签。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交也不会自动再审，需要先去掉再重新勾选 `code-review`。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
+
+## 推了新代码，Code Review 没有再跑
+
+这是预期行为。新提交会中止正在跑的审查，并且不会自动再审。先去掉 `code-review` 标签，再重新勾选，才会开始新的审查。
+
+## PR 合并了，群里没有消息
+
+1. 仓库 Secret 是否配置了 `WECOM_WEBHOOK_URL`。
+2. Actions 里有没有 `notify_merged` 这次运行。
+3. 这次是合并，不是直接关闭 PR。关闭但未合并时不会发。
 
 ## CI 跑了，但没有 AI 审查
 

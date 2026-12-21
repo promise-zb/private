@@ -25,18 +25,22 @@ pnpm --filter @local/code-review review -- --base <base>
 
 | 事件 | 是否运行 |
 | --- | --- |
-| `pull_request` | 是 |
+| 新建 `pull_request` | 先自动打上 `code-review` 标签，再审查 |
+| 勾选 `code-review` | 是 |
+| 审查中去掉 `code-review`，或 synchronize 推了新提交 | 中止本次审查，不自动再审 |
+| 推了新提交后标签仍在 | 否，需先去掉再勾选 `code-review` |
+| PR 合并 | 不审查，向企业微信群发合并提醒 |
 | `workflow_dispatch` | 是 |
 | push 到任意分支，包括 `main` | 否 |
 
-CI 只在提 MR 时审查。直接 push 不会跑。
+CI 只在勾选 `code-review` 时审查。审查中去掉标签或推新提交会中止本次审查。PR 合并后会通知企业微信群。直接 push 不会跑。
 
 ### 需要的 Secret
 
 - `CURSOR_API_KEY`
 - `WECOM_WEBHOOK_URL`
 
-`GITHUB_TOKEN` 由 Actions 自动提供。workflow 需要 `contents: read` 和 `pull-requests: write`。
+`GITHUB_TOKEN` 由 Actions 自动提供。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论并给 PR 打 `code-review` 标签。
 
 ### 回写行为
 

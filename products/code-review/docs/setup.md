@@ -50,7 +50,7 @@ CURSOR_API_KEY=这里填完整密钥
 2. 右上角 `···` → **群机器人** → **添加机器人**。
 3. 复制 Webhook，形如 `https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...`。
 
-建议单独建一个「Code Review」机器人。不要复用 `backend/bot-server` 里上班、下班提醒的 webhook，否则审查结果会和考勤消息混在一起。
+建议单独建一个「Code Review」机器人。不要复用 `backend/bot-server` 里上班、下班提醒的 webhook，否则审查结果会和考勤消息混在一起。头像用 `products/code-review/assets/code_bot_avatar.jpg`。
 
 Webhook 相当于密码。泄露后删掉机器人，再重新添加。
 
@@ -88,6 +88,7 @@ cp products/code-review/.env.example products/code-review/.env
 permissions:
   contents: read
   pull-requests: write
+  issues: write
 ```
 
 Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流。
@@ -106,9 +107,10 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 工作流推到远程之后：
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
-2. 开一个 Pull Request，或往已有 PR 推提交，才会触发审查。
+2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。
 3. 企业微信群应收到摘要，PR 上应出现评论。
-4. 只 push、不开 PR，不会跑。
+4. 审查中去掉 `code-review`，或往 PR 推新提交，会中止本次审查。之后要先去掉再重新勾选 `code-review` 才会再审。只 push、不开 PR，也不会跑。
+5. PR 合并后，企业微信群应再收到一条「PR 已合并」消息。
 
 也可以在 Actions 里手动运行 **Code Review**。手动运行时如果没有可用的 base，会比较 `HEAD~1`。
 
