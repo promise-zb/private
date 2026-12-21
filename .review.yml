@@ -1,0 +1,12 @@
+engine: cursor
+rules:
+  - generic
+  - javascript
+  - go
+  - rust
+ignore:
+  - products/wechat-account-article/collections/**
+  - products/office-engine/target/**
+  - apps/blog/src/guides/**
+notify: true
+publish: true

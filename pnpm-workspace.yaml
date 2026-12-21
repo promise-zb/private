@@ -6,3 +6,4 @@ packages:
   - products/local-utils/tools/*
   - products/wechat-account-article/cli
   - products/wechat-account-article/web
+  - products/code-review

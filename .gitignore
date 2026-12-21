@@ -12,5 +12,7 @@ products/local-utils/version/
 products/wechat-account-article/data/
 products/office-engine/target/
 products/wechat-account-article/**/.env
+products/code-review/.env
+products/code-review/.env.local
 **/__pycache__/
 *.pyc

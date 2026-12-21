@@ -98,6 +98,7 @@ pnpm micro-app:remove
 ├── api/                       # OpenAPI YAML（*.yaml）
 ├── dist/                      # 构建输出（根脚本 build + postbuild）
 ├── scripts/                   # 部署辅助脚本等
+├── products/code-review/      # 自用代码审查 CLI
 ├── docs/                      # 文档
 ├── .github/workflows/         # CI：Cloudflare 部署，以及把 dist 发到 GitHub Pages
 ├── .husky/                    # Git hooks
@@ -119,6 +120,7 @@ pnpm micro-app:remove
 | `pnpm deploy:cf`  | 本机部署前端、接口、机器人。只发一个时加 `front`、`api` 或 `bot`                 |
 | 推送到 `main`     | 「Cloudflare 部署」发前端、接口、机器人（Secret `CLOUDFLARE_API_TOKEN`）；「GitHub 部署」只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`（Secret `GH_PAGES_TOKEN`） |
 | `pnpm lint`       | 所有子应用并行执行各自的 `lint`（当前为 `oxlint --fix`）                                  |
+| `pnpm review`     | 对当前仓库 diff 做代码审查；有密钥时跑 AI 审查，并可通知企业微信。说明见 `products/code-review/README.md` |
 | `pnpm lint:style` | 对仓库内 `css`/`scss` 执行 Stylelint 并尝试修复                                           |
 | `pnpm format`     | 根目录执行 `oxfmt`（对齐仓库统一格式）                                                    |
 | `pnpm reinit`     | 清理各包与根的 `node_modules` 与锁文件后重新 `pnpm install`（慎用）                       |

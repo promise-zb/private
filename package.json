@@ -11,6 +11,7 @@
     "dev:wechat": "pnpm --parallel --filter @wechat-oa/cli --filter @wechat-oa/web dev",
     "start:office": "pnpm --dir products/office-engine start",
     "wechat": "pnpm --filter @wechat-oa/cli wechat",
+    "review": "pnpm --filter @local/code-review review",
     "lint": "turbo run lint --filter=./apps/*",
     "typecheck": "turbo run typecheck --filter=./apps/* --filter=@packages/openapi",
     "generate": "turbo run generate --filter=@packages/openapi",

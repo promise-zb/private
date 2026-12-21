@@ -1,0 +1,74 @@
+# 常见问题
+
+## 推了代码，Actions 里没有 Code Review
+
+按这个顺序查：
+
+1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，push 不会触发。
+2. 这次是不是推到了 `main`，或者开了 PR。只推其他分支不会跑。
+3. 仓库 Actions 是否被关闭。
+4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
+
+## CI 跑了，但没有 AI 审查
+
+看报告里的「引擎说明」：
+
+- `未设置 CURSOR_API_KEY`：GitHub Secret 没配，或名字不是这个。
+- `Invalid User API Key`：填成了 `xai-` 开头的 Grok API key，或复制了不完整的密钥。
+- 其他启动失败：看完整错误。常见原因是 Secret 有空格、key 过期、账户没有 SDK 权限。
+
+Secret 必须放在 Repository secrets。Environment secrets 不会自动注入当前 workflow。
+
+## CI 跑了，群里没消息
+
+1. Secret `WECOM_WEBHOOK_URL` 是否存在。
+2. `.review.yml` 是否把 `notify` 设成了 `false`。
+3. 标准错误是否打印「已发送企业微信通知」。如果是「企业微信通知失败」，看返回的 `errmsg`。
+4. 机器人是否还在目标群里。Webhook 被重置后，旧地址会失效。
+
+## 本地提示跳过企业微信
+
+CLI 只自动读取 `products/code-review/.env`。确认文件里有：
+
+```bash
+WECOM_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=...
+```
+
+如果当前 shell 里已经有一个空的 `WECOM_WEBHOOK_URL`，`.env` 不会覆盖它。先 `unset WECOM_WEBHOOK_URL` 再跑。
+
+## 本地审查是 0 个文件
+
+可能原因：
+
+- `--base HEAD` 且工作区干净，也没有未跟踪文件。
+- 改动全被 `ignore` 掉了。
+- 当前目录不是 git 仓库。
+- 本机设置了 `GITEE_TOKEN` 或 `GITHUB_ACTIONS=true`，CLI 以为自己在 CI 里，于是不看未提交改动。
+
+先看 `git status`，再决定是换 `--base`，还是清掉这些环境变量。
+
+## 报告里引擎是 none，但我配了 cursor
+
+检查 `.review.yml` 或 `--engine` 是否写错。未知引擎 id 会回退成 `none`，不会直接报错。
+
+## Oxfmt / ESLint 报了仓库级问题
+
+JavaScript 规则把工具输出整段放进一条 finding，所以位置会显示「仓库级」。按详情里的文件列表修即可。
+
+本仓库如果 `products/code-review/src/env.ts` 被 Oxfmt 报格式不一致，在仓库根执行格式化后再审。
+
+## Go / Rust 报了这次没改的文件
+
+这是当前实现：`go vet ./...`、`golangci-lint run`、`cargo fmt --all`、`cargo clippy --all-targets` 都按模块或工作区跑。小改动也可能带出旧问题。
+
+## 审查成功了，但 GitHub 显示绿色
+
+这是预期行为。发现问题时 CLI 仍返回退出码 0，不阻断合并。只有工具自己崩溃，例如当前目录不是 git 仓库，才会失败。
+
+## Gitee 上 AI 审查被跳过
+
+国内云构建访问 Grok Build API 可能失败。静态规则仍会执行。需要稳定 AI 审查时，把引擎换成国内可用实现，见 [engines.md](./engines.md)。
+
+## 手动运行 workflow，审查范围不对
+
+`workflow_dispatch` 没有 PR base。workflow 会退回 `HEAD~1`，只看最近一次提交。要审更大范围，用 PR，或等下一次 push `main`。

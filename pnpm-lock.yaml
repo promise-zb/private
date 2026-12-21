@@ -586,6 +586,25 @@ importers:
 
   packages/vite-build-utils: {}
 
+  products/code-review:
+    dependencies:
+      '@cursor/sdk':
+        specifier: ^1.6.1
+        version: 1.6.1(zod@4.6.6)
+      yaml:
+        specifier: ^2.8.1
+        version: 2.8.3
+    devDependencies:
+      '@types/node':
+        specifier: ^24.10.11
+        version: 24.12.0
+      tsx:
+        specifier: ^4.20.6
+        version: 4.23.16
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+
   products/local-utils:
     dependencies:
       '@local/cidr':
@@ -1512,6 +1531,42 @@ packages:
     engines: {node: '>=18'}
     peerDependencies:
       postcss-selector-parser: ^7.0.0
+
+  '@cursor/sdk-darwin-arm64@1.6.1':
+    resolution: {integrity: sha512-4l0AqMjGQ6Fi6VOpdC9OzF0gJcMO/7jtGwVI4HgMolQkEmmyEXBVljc8nikYdp4LMCo6sW9EOdgjPn89C8IXmA==}
+    cpu: [arm64]
+    os: [darwin]
+    hasBin: true
+
+  '@cursor/sdk-darwin-x64@1.6.1':
+    resolution: {integrity: sha512-9QEZ9eGkFT+9UI6JKZ7LZ1XHkTTwFKkJhtuCf7JIY41weTNTtrJcqm2P6/jRoHv5cwjTvDlPtLB3+Jb0pr5xvg==}
+    cpu: [x64]
+    os: [darwin]
+    hasBin: true
+
+  '@cursor/sdk-linux-arm64@1.6.1':
+    resolution: {integrity: sha512-PM4ncl9gndM5Sp5HGJ04i0H6Sas1PRHU5MBtyKRWhxtuzuH5xHqWdNlghxpjY/8cV9dbUqimul7F71/yVAYKbw==}
+    cpu: [arm64]
+    os: [linux]
+    hasBin: true
+
+  '@cursor/sdk-linux-x64@1.6.1':
+    resolution: {integrity: sha512-NoWHr6tfBpay3IxZ8NCD12Mr5I0uGZhBCSHUxXKOWegpZwbmCma1rei8KrvFPsUySQMqFB1UfXWow9pJ9OWvLQ==}
+    cpu: [x64]
+    os: [linux]
+    hasBin: true
+
+  '@cursor/sdk-win32-x64@1.6.1':
+    resolution: {integrity: sha512-Cbg6ertHocwP13KCamxYGxAcMzHEQRvvzw/R0+Id4SEkJP1BFUO5yQkXf5L2pZkAy1Zle3p0raIa+GPTtSDZhA==}
+    cpu: [x64]
+    os: [win32]
+    hasBin: true
+
+  '@cursor/sdk@1.6.1':
+    resolution: {integrity: sha512-O89phXQoxJYW1r+l/r9lvw00HrrUL0GQ3o4v2C29CchZxZ+zgyK7XC3iYGp0Y1+sd0xy3syqOxWK/7mOLnuEVA==}
+    engines: {node: '>=22.13'}
+    peerDependencies:
+      zod: ^3.25.0 || ^4.0.0
 
   '@dual-bundle/import-meta-resolve@4.2.1':
     resolution: {integrity: sha512-id+7YRUgoUX6CgV0DtuhirQWodeeA7Lf4i2x71JS/vtA5pRb/hIGWlw+G6MeXvsM+MXrz0VAydTGElX1rAfgPg==}
@@ -3292,6 +3347,12 @@ packages:
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
+
+  '@statsig/client-core@3.31.0':
+    resolution: {integrity: sha512-SuxQD6TmVszPG7FoMKwTk/uyBuVFk7XnxI3T/E0uyb7PL7GNjONtfsoh+NqBBVUJVse0CUeSFfgJPoZy1ZOslQ==}
+
+  '@statsig/js-client@3.31.0':
+    resolution: {integrity: sha512-LFa5E0LjT6sTfZv3sNGoyRLSZ1078+agdgOA+Vm1ecjG+KbSOfBLTW7hMwimrJ29slRwbYDzbtKaPJo/R37N2g==}
 
   '@turbo/darwin-64@2.9.1':
     resolution: {integrity: sha512-d1zTcIf6VWT7cdfjhi0X36C2PRsUi2HdEwYzVgkLHmuuYtL+1Y1Zu3JdlouoB/NjG2vX3q4NnKLMNhDOEweoIg==}
@@ -8093,6 +8154,32 @@ snapshots:
     dependencies:
       postcss-selector-parser: 7.1.1
 
+  '@cursor/sdk-darwin-arm64@1.6.1':
+    optional: true
+
+  '@cursor/sdk-darwin-x64@1.6.1':
+    optional: true
+
+  '@cursor/sdk-linux-arm64@1.6.1':
+    optional: true
+
+  '@cursor/sdk-linux-x64@1.6.1':
+    optional: true
+
+  '@cursor/sdk-win32-x64@1.6.1':
+    optional: true
+
+  '@cursor/sdk@1.6.1(zod@4.6.6)':
+    dependencies:
+      '@statsig/js-client': 3.31.0
+      zod: 4.6.6
+    optionalDependencies:
+      '@cursor/sdk-darwin-arm64': 1.6.1
+      '@cursor/sdk-darwin-x64': 1.6.1
+      '@cursor/sdk-linux-arm64': 1.6.1
+      '@cursor/sdk-linux-x64': 1.6.1
+      '@cursor/sdk-win32-x64': 1.6.1
+
   '@dual-bundle/import-meta-resolve@4.2.1': {}
 
   '@emnapi/core@1.9.1':
@@ -10089,6 +10176,12 @@ snapshots:
   '@sindresorhus/is@7.2.0': {}
 
   '@speed-highlight/core@1.2.24': {}
+
+  '@statsig/client-core@3.31.0': {}
+
+  '@statsig/js-client@3.31.0':
+    dependencies:
+      '@statsig/client-core': 3.31.0
 
   '@turbo/darwin-64@2.9.1':
     optional: true

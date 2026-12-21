@@ -35,14 +35,17 @@
     │   └── tools/                 # cidr、floor-area、sign、sz-map（各含 web/ 与 app/ 页面）
     ├── other/                     # 本机杂项，不进站点构建
     │   └── self_check/            # macOS 电脑自检
-    └── office-engine/             # Rust 桌面引擎，Cargo workspace
-        ├── crates/
-        │   ├── word/
-        │   ├── excel/
-        │   ├── ppt/
-        │   └── office/
-        ├── Cargo.toml
-        └── Cargo.lock
+    ├── office-engine/             # Rust 桌面引擎，Cargo workspace
+    │   ├── crates/
+    │   │   ├── word/
+    │   │   ├── excel/
+    │   │   ├── ppt/
+    │   │   └── office/
+    │   ├── Cargo.toml
+    │   └── Cargo.lock
+    └── code-review/               # 自用代码审查 CLI，不进站点构建
+        ├── src/
+        └── docs/
 ```
 
 `products/wechat-account-article/cli` 的 `workspaceRoot()` 指到产品目录，再去读 `collections/`。阅读页是站点子应用 `apps/poetry`，开发时从产品目录读同一份文稿。`products/local-utils/metro.config.js` 的监听目录指到仓库根，因为依赖装在根上的 `node_modules`。
@@ -54,6 +57,7 @@
 | wechat-account-article | `cli` + `web` 一起跑，页面只访问本机接口，由接口去调公众号。密钥留在 `cli/.env` | 阅读页是 `apps/poetry`，菜单「诗词赏析」，跟站点一起构建并部署到 Workers。文稿在产品目录 `collections/` | 不把 AppSecret 放到页面或站点后端。本机工作台不进站点 `dist/` |
 | local-utils | 网页是 `apps/utils` 里的四个路由，跟站点一起构建。手机端就在 `products/local-utils`，用 Expo 打安卓包，产物在 `products/local-utils/version/`（已 gitignore） | 网页随站点部署。安卓包自己安装 | 不单独做一套网页壳 |
 | office-engine | 在产品目录 `cargo build --release -p office-app`，或沿用现在的 `pnpm start` | 无。二进制自己留着用。Cargo 已设 `publish = false` | 不进 pnpm workspace，不参与 `pnpm build` |
+| code-review | 仓库根执行 `pnpm review` | 无。给自己的 GitHub / Gitee 仓库用 | 不进站点 `dist/`，不参与 Cloudflare 部署 |
 
 ## 包管理
 
@@ -68,6 +72,7 @@ packages:
   - products/wechat-account-article/web
   - products/local-utils
   - products/local-utils/tools/*
+  - products/code-review
 ```
 
 全仓只保留这一份 workspace 和一份 `pnpm-lock.yaml`。两个产品自己的 `pnpm-workspace.yaml` 和 lockfile 在合并时删掉，依赖重新安装。

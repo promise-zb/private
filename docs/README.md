@@ -7,6 +7,7 @@
 | 文档 | 说明 |
 | --- | --- |
 | [monorepo-products.md](./monorepo-products.md) | 独立产品放在 `products/`。local-utils 已迁入，网页在 `apps/utils` |
+| [../products/code-review/README.md](../products/code-review/README.md) | 自用代码审查 CLI。完整说明见该目录 `docs/`：上手、密钥、CI、规则、通知与排错 |
 
 ## 前端与微前端
 
