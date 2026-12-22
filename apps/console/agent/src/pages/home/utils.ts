@@ -66,7 +66,7 @@ export const STICK_BOTTOM_THRESHOLD = 72;
 
 export const HOME_WELCOME = {
   title: '智能对话',
-  description: '支持文字对话,以及粘贴/上传图片与文件;模型[doubao-seed-2-0-code-preview-260215]',
+  description: '支持文字对话,以及粘贴/上传图片与文件;模型[grok-4.7]',
 } as const;
 
 export const PROMPT_ITEMS: PromptsItemType[] = [
@@ -81,7 +81,7 @@ export const PROMPT_ITEMS: PromptsItemType[] = [
 
 export function formatError(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
-  return `请求未能完成。\n\n**错误**：${text}\n\n请检查网络，并确认 api-server 已配置 \`ARK_API_KEY\`。`;
+  return `请求未能完成。\n\n**错误**：${text}\n\n请检查网络，并确认 api-server 已配置 \`XAI_API_KEY\`。`;
 }
 
 export function readFileAsDataURL(file: File): Promise<string> {

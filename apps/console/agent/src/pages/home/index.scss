@@ -16,7 +16,9 @@
   flex-direction: column;
   flex: 1 1 0;
   width: 100%;
-  max-width: $sub-app-content-max-width;
+
+  /* 对话区比通用子应用版心略宽，方便看长回复 */
+  max-width: clamp(320px, 84vw, 1440px);
   margin: 0 auto;
   padding: 0 $sub-app-shell-padding;
   box-sizing: border-box;

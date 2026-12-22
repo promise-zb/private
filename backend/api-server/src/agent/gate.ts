@@ -4,7 +4,7 @@ import { readServerEnv } from '../core/env.ts';
 const GATE_TTL_MS = 5 * 60 * 1000;
 
 function gateSecret(): string {
-  return readServerEnv('ARK_API_KEY');
+  return readServerEnv('XAI_API_KEY');
 }
 
 function bytesToB64url(bytes: Uint8Array): string {

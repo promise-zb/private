@@ -7,8 +7,9 @@ import { currentRequestScope } from '../core/runtime-env.ts';
 import { clientIp as proxyClientIp } from '../visit/ip.ts';
 import { agentGateValid, issueAgentGate } from './gate.ts';
 
-const ARK_URL = 'https://ark.cn-beijing.volces.com/api/v3/chat/completions';
-const ARK_MODEL = 'doubao-seed-2-0-pro-260215';
+const GROK_URL = 'https://api.grok.com/v1/chat/completions';
+const GROK_MODEL = 'grok-4.7';
+const GROK_SYSTEM = '你是 AI 工作台里的助手。用用户使用的语言回答，内容准确、直接。';
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_HITS = 30;
 const MAX_BODY_BYTES = 2_000_000;
@@ -24,7 +25,7 @@ agentRoutes.get('/agent/gate', async (c) => {
   const limited = await rejectIfLimited(c, ip);
   if (limited) return limited;
   const gate = await issueAgentGate(ip);
-  if (!gate) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
+  if (!gate) return c.json({ error: 'not_configured', message: 'XAI_API_KEY is not set' }, 503);
   return c.json(gate);
 });
 
@@ -40,8 +41,8 @@ agentRoutes.post('/agent/chat', async (c) => {
   const gate = c.req.header('X-Agent-Gate') ?? '';
   if (!(await agentGateValid(gate, ip))) return c.json({ error: 'forbidden', message: 'Invalid agent gate' }, 403);
 
-  const apiKey = readServerEnv('ARK_API_KEY');
-  if (!apiKey) return c.json({ error: 'not_configured', message: 'ARK_API_KEY is not set' }, 503);
+  const apiKey = readServerEnv('XAI_API_KEY');
+  if (!apiKey) return c.json({ error: 'not_configured', message: 'XAI_API_KEY is not set' }, 503);
 
   const declared = Number(c.req.header('content-length') ?? '');
   if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
@@ -65,28 +66,31 @@ agentRoutes.post('/agent/chat', async (c) => {
 
   let upstream: Response;
   try {
-    upstream = await fetch(ARK_URL, {
+    upstream = await fetch(GROK_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: ARK_MODEL,
-        messages: [{ role: 'user', content: body.content }],
+        model: GROK_MODEL,
+        messages: [
+          { role: 'system', content: GROK_SYSTEM },
+          { role: 'user', content: body.content },
+        ],
         stream: true,
       }),
     });
   } catch (error) {
     return c.json(
-      { error: 'upstream_error', message: error instanceof Error ? error.message : 'ark request failed' },
+      { error: 'upstream_error', message: error instanceof Error ? error.message : 'grok request failed' },
       503,
     );
   }
 
   if (!upstream.ok || !upstream.body) {
     const detail = (await upstream.text()).slice(0, 300);
-    return c.json({ error: 'upstream_error', message: detail || `ark status ${upstream.status}` }, 503);
+    return c.json({ error: 'upstream_error', message: detail || `grok status ${upstream.status}` }, 503);
   }
 
   return new Response(upstream.body, {

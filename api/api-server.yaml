@@ -518,7 +518,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
-          description: 未配置 ARK_API_KEY 或限流绑定
+          description: 未配置 XAI_API_KEY 或限流绑定
           content:
             application/json:
               schema:
@@ -527,7 +527,7 @@ paths:
     post:
       tags:
         - Agent
-      summary: 代理方舟模型的流式对话
+      summary: 代理 Grok 模型的流式对话
       description: 浏览器只把用户内容发给本服务。API Key 只留在服务端，响应为 text/event-stream。请求须带来源 Origin、绑定当前 IP 的 X-Agent-Gate，并按 IP 限流。
       operationId: agentChat
       parameters:
@@ -574,7 +574,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
         '503':
-          description: 未配置 ARK_API_KEY、限流绑定，或上游调用失败
+          description: 未配置 XAI_API_KEY、限流绑定，或上游调用失败
           content:
             application/json:
               schema:

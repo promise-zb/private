@@ -24,7 +24,7 @@ interface WorkerBindings {
   ADMIN_USERNAME?: string;
   ADMIN_PASSWORD?: string;
   ADMIN_TOKEN_SECRET?: string;
-  ARK_API_KEY?: string;
+  XAI_API_KEY?: string;
 }
 
 interface WorkerContext {
@@ -43,7 +43,7 @@ function bindingsToEnv(env: WorkerBindings): Record<string, string | undefined> 
     ADMIN_USERNAME: env.ADMIN_USERNAME,
     ADMIN_PASSWORD: env.ADMIN_PASSWORD,
     ADMIN_TOKEN_SECRET: env.ADMIN_TOKEN_SECRET,
-    ARK_API_KEY: env.ARK_API_KEY,
+    XAI_API_KEY: env.XAI_API_KEY,
   };
 }
 
