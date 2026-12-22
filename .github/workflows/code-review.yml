@@ -162,6 +162,12 @@ jobs:
         if: steps.pr.outputs.fork != 'true'
         run: pnpm install --frozen-lockfile
 
+      - name: Reject fork pull request
+        if: steps.pr.outputs.fork == 'true'
+        run: |
+          echo "fork PR 不在此任务里检出并审查，避免执行不可信代码。请在源仓库处理后再开同仓库 PR。"
+          exit 1
+
       - name: Review
         if: steps.pr.outputs.fork != 'true'
         env:

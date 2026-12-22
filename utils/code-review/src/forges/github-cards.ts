@@ -1,4 +1,4 @@
-import { findingKey } from '../report.js';
+import { findingKey, needsAction } from '../report.js';
 import type { Finding } from '../types.js';
 
 export interface ReviewCommentPayload {
@@ -24,8 +24,8 @@ export function commentTarget(item: Finding, fallbackPath: string): ReviewCommen
 }
 
 export function pendingCards(findings: readonly Finding[], threads: readonly ReviewThread[]): Finding[] {
-  const open = new Set(threads.filter((thread) => !thread.isResolved).map((thread) => thread.key));
-  return findings.filter((item) => !open.has(findingKey(item)));
+  const known = new Set(threads.map((thread) => thread.key));
+  return findings.filter((item) => !known.has(findingKey(item)));
 }
 
 export function staleThreads(findings: readonly Finding[], threads: readonly ReviewThread[]): ReviewThread[] {
@@ -38,5 +38,7 @@ export function unresolvedCount(threads: readonly ReviewThread[]): number {
 }
 
 export function canApprove(findings: readonly Finding[], threads: readonly ReviewThread[]): boolean {
-  return findings.length === 0 && unresolvedCount(threads) === 0;
+  if (needsAction(findings) || unresolvedCount(threads) > 0) return false;
+  const known = new Set(threads.map((thread) => thread.key));
+  return findings.every((item) => known.has(findingKey(item)));
 }

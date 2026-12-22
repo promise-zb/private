@@ -7,7 +7,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/skill',
     devPort: '9004',
     role: '子应用',
-    desc: "技能图谱展示：技术栈熟练度等可视化（含动效）。",
+    desc: '技能图谱展示：技术栈熟练度等可视化（含动效）。',
   },
   {
     key: 'resume',
@@ -15,7 +15,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/resume',
     devPort: '9005',
     role: '子应用',
-    desc: "在线简历：技能、工作经历、项目、教育与自我评价等结构化展示；样式与主题与主应用对齐。导出为下载静态文件 apps/console/resume/public/xx.pdf（构建后同源路径 /resume/xx.pdf）。",
+    desc: '在线简历：技能、工作经历、项目、教育与自我评价等结构化展示；样式与主题与主应用对齐。导出为下载静态文件 apps/console/resume/public/xx.pdf（构建后同源路径 /resume/xx.pdf）。',
   },
   {
     key: 'agent',
@@ -23,7 +23,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/agent',
     devPort: '9001',
     role: '子应用',
-    desc: "对话式 AI 工作台：流式 LLM 经 api-server 代理（服务端配置 XAI_API_KEY，模型 grok-4.7），Markdown 渲染(@ant-design/x-markdown)。",
+    desc: '对话式 AI 工作台：流式 LLM 经 api-server 代理（服务端配置 XAI_API_KEY，模型 grok-4.7），Markdown 渲染(@ant-design/x-markdown)。',
   },
   {
     key: 'blog',
@@ -31,7 +31,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/blog',
     devPort: '9002',
     role: '子应用',
-    desc: "从 0 到 1 的技术教程：语言、构建工具和容器，按卡片进入分章阅读。",
+    desc: '从 0 到 1 的技术教程：语言、构建工具和容器，按卡片进入分章阅读。',
   },
   {
     key: 'utils',
@@ -39,7 +39,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/utils',
     devPort: '9006',
     role: '子应用',
-    desc: "工具箱：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本、OpenAPI SDK 使用说明。",
+    desc: '工具箱：图纸面积、PDF 签名、CIDR 对比、深圳规划地图、股票持仓成本、OpenAPI SDK 使用说明。',
   },
   {
     key: 'poetry',
@@ -47,7 +47,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/poetry',
     devPort: '9009',
     role: '子应用',
-    desc: "诗文集阅读：宋词、宋诗、元词、元诗、元曲，按篇预览成稿。",
+    desc: '诗文集阅读：宋词、宋诗、元词、元诗、元曲，按篇预览成稿。',
   },
   {
     key: 'admin',
@@ -55,7 +55,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/admin',
     devPort: '9003',
     role: '子应用',
-    desc: "管理后台：登录后查看访客 IP、城市与访问次数。",
+    desc: '管理后台：登录后查看访客 IP、城市与访问次数。',
   },
   {
     key: 'login',
@@ -63,6 +63,6 @@ export const MICRO_APP_SUB_APPS = [
     path: '/login',
     devPort: '9007',
     role: '子应用',
-    desc: "登录页。成功后进入管理后台，未登录不能打开管理后台和教程。",
+    desc: '登录页。成功后进入管理后台，未登录不能打开管理后台和教程。',
   },
 ] as const;

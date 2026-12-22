@@ -48,7 +48,7 @@ pnpm --filter @local/code-review review -- --base <base>
 
 ### 回写行为
 
-- PR：发一条总结评论。每条 P1 / P2 / P3 单独成一张可 resolve 的审查卡片。有 P1 / P2 时提交 Request changes。复检后问题消失的卡片会自动 resolve。全部卡片 resolve 且没有剩余问题后，提交核准。
+- PR：发一条总结评论。每条 P1 / P2 / P3 单独成一张可 resolve 的审查卡片。有 P1 / P2 时提交 Request changes。复检后问题消失的卡片会自动 resolve。全部卡片 resolve 且没有 P1 / P2 后，提交核准。已 resolve 的卡片不会因为问题仍在而重复发送。
 - 手动运行且当前不是 PR：跳过评论，结果写在 Actions 日志里，并通知企业微信。
 
 ### 其他 GitHub 仓库

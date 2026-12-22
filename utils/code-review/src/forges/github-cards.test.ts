@@ -28,11 +28,16 @@ test('commentTarget 给有行号的问题发行内卡片，给仓库级问题发
   });
 });
 
-test('已打开的卡片不重复发，消失的问题对应卡片视为过期', () => {
+test('已有卡片不重复发，消失的问题对应卡片视为过期', () => {
   const key = findingKey(finding);
-  const threads = [{ id: 't1', isResolved: false, key }];
-  assert.equal(pendingCards([finding], threads).length, 0);
-  assert.equal(staleThreads([], threads).length, 1);
-  assert.equal(canApprove([], threads), false);
-  assert.equal(canApprove([], [{ ...threads[0]!, isResolved: true }]), true);
+  const open = [{ id: 't1', isResolved: false, key }];
+  const resolved = [{ id: 't1', isResolved: true, key }];
+  assert.equal(pendingCards([finding], open).length, 0);
+  assert.equal(pendingCards([finding], resolved).length, 0);
+  assert.equal(staleThreads([], open).length, 1);
+  assert.equal(canApprove([], open), false);
+  assert.equal(canApprove([], resolved), true);
+  assert.equal(canApprove([finding], resolved), true);
+  assert.equal(canApprove([finding], []), false);
+  assert.equal(canApprove([{ ...finding, severity: 'P2' }], resolved), false);
 });
