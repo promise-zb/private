@@ -39,7 +39,10 @@ export function generateMainShell(registry) {
     .map((a) => `  { key: '${a.name}', label: '${a.menuLabel}', sub: true },`)
     .join('\n');
   const pathEntries = apps.map((a) => `  ${a.name}: '${menuPathForApp(a)}',`).join('\n');
-  const blogKeys = apps.filter((a) => a.blogSurface).map((a) => `'${a.name}'`).join(', ');
+  const blogKeys = apps
+    .filter((a) => a.blogSurface)
+    .map((a) => `'${a.name}'`)
+    .join(', ');
 
   return `${GENERATED_BANNER}
 export const microAppMenuEntries = [
@@ -54,6 +57,12 @@ export const microAppBlogSurfaceKeys = [${blogKeys}] as const;
 `;
 }
 
+function tsString(value) {
+  const text = String(value ?? '');
+  if (!text.includes("'") && !text.includes('\\') && !text.includes('\n')) return `'${text}'`;
+  return JSON.stringify(text);
+}
+
 export function generateHomeMicroApps(registry) {
   const apps = sortedApps(registry);
   const blocks = apps.map(
@@ -63,7 +72,7 @@ export function generateHomeMicroApps(registry) {
     path: '/${a.name}',
     devPort: '${a.port}',
     role: '子应用',
-    desc: ${JSON.stringify(a.description)},
+    desc: ${tsString(a.description)},
   },`,
   );
   return `${GENERATED_BANNER}

@@ -1,31 +1,38 @@
 @use '@style-config/variables' as *;
 @use '@style-config/mixins' as m;
+@use '@style-config/semantic_palette';
 
-/* Agent：浅蓝 / 浅紫清新底 + 轻网格；抵消主应用 #app-root height:auto，保证底部输入固定 */
+/* Agent：独立打开时跟主壳同一套渐变；嵌进主应用时透出顶栏下的底，避免再铺一层断开的背景 */
 #app-root {
   @include m.sub-app-min-viewport;
   position: relative;
   isolation: isolate;
-  color: #334155;
+  color: var(--sc-agent-page-text, #334155);
   background:
-    radial-gradient(ellipse 110% 85% at 8% -5%, rgb(191 219 254 / 0.55), transparent 52%),
-    radial-gradient(ellipse 100% 75% at 96% 8%, rgb(233 213 255 / 0.42), transparent 48%),
-    radial-gradient(ellipse 70% 50% at 50% 100%, rgb(224 231 255 / 0.35), transparent 55%),
-    linear-gradient(165deg, #f8fafc 0%, #eff6ff 42%, #f5f3ff 100%);
-  background-attachment: scroll;
+    radial-gradient(ellipse 100% 80% at 50% -30%, var(--sc-app-radial, rgb(8 145 178 / 0.18)), transparent),
+    linear-gradient(
+      180deg,
+      var(--sc-app-gradient-start, #f0fdfa) 0%,
+      var(--sc-app-gradient-mid, #ecfeff) 40%,
+      var(--sc-app-gradient-end, #f5f3ff) 100%
+    );
 
   &::before {
     content: '';
-    position: fixed;
+    position: absolute;
     inset: 0;
     background-image:
-      linear-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(148 163 184 / 0.07) 1px, transparent 1px);
+      linear-gradient(var(--sc-agent-grid-line, rgb(148 163 184 / 0.08)) 1px, transparent 1px),
+      linear-gradient(90deg, var(--sc-agent-grid-line, rgb(148 163 184 / 0.08)) 1px, transparent 1px);
     background-size: 44px 44px;
-    mask-image: radial-gradient(ellipse 92% 72% at 50% 38%, black, transparent);
-    -webkit-mask-image: radial-gradient(ellipse 92% 72% at 50% 38%, black, transparent);
+    mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 0.55) 48px, black 120px, black 72%, transparent);
+    -webkit-mask-image: linear-gradient(180deg, transparent 0, rgb(0 0 0 / 0.55) 48px, black 120px, black 72%, transparent);
     pointer-events: none;
     z-index: $z-bg-grid;
+  }
+
+  &[data-agent-embedded='true'] {
+    background: transparent;
   }
 }
 

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "review": "tsx src/cli.ts",
-    "test": "tsx --test src/git.test.ts src/rules/generic.test.ts src/report.test.ts src/config.test.ts src/engines/parse.test.ts",
+    "test": "tsx --test src/git.test.ts src/rules/generic.test.ts src/rules/locate.test.ts src/report.test.ts src/config.test.ts src/engines/parse.test.ts src/forges/github-cards.test.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

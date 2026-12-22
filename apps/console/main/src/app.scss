@@ -141,3 +141,9 @@ body {
     }
   }
 }
+
+/* AI 工作台：顶栏和内容共用主壳渐变，去掉硬分割线 */
+html[data-route='agent'] .main-header.ant-layout-header {
+  border-bottom-color: transparent;
+  box-shadow: none;
+}

@@ -23,7 +23,7 @@ async function main(): Promise<void> {
 环境变量：
   CURSOR_API_KEY         Grok Build SDK 用户 API key
   WECOM_WEBHOOK_URL      企业微信群机器人
-  GITHUB_TOKEN           GitHub PR 评论
+  GITHUB_TOKEN           GitHub PR 评论和核准
   GITEE_TOKEN            Gitee PR 评论
 
 详细说明见 utils/code-review/README.md
@@ -48,6 +48,10 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
+  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
+    console.error('审查卡片没有写回成功，复检通过前不得合并');
+    process.exit(1);
+  }
   if (needsAction(report.findings)) {
     console.error('存在未处理的 P1/P2，复检通过前不得合并');
     process.exit(1);

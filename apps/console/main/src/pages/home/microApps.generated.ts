@@ -23,7 +23,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/agent',
     devPort: '9001',
     role: '子应用',
-    desc: '对话式 AI 工作台：流式 LLM 经 api-server 代理（服务端配置 ARK_API_KEY），Markdown 渲染(@ant-design/x-markdown)。',
+    desc: '对话式 AI 工作台：流式 LLM 经 api-server 代理（服务端配置 XAI_API_KEY，模型 grok-4.7），Markdown 渲染(@ant-design/x-markdown)。',
   },
   {
     key: 'blog',

@@ -29,7 +29,7 @@ function render(props: { container?: HTMLElement }) {
     : { height: '100vh', minHeight: '100vh', ...shell };
   root.render(
     <React.StrictMode>
-      <div id="app-root" style={appRootStyle}>
+      <div id="app-root" style={appRootStyle} data-agent-embedded={embedded ? 'true' : undefined}>
         <div className="agent-shell">
           <App />
         </div>

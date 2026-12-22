@@ -69,7 +69,7 @@ export async function getLLMOutput(
   }
 }
 
-/** 流式正文（不含思考；豆包等模型的思考在 {@link deltaToReasoning}） */
+/** 流式正文（不含思考；Grok 等模型的思考在 {@link deltaToReasoning}） */
 export function deltaToContent(delta: LLMStreamDelta): string {
   if (delta.refusal) {
     return typeof delta.refusal === 'string' ? delta.refusal : '';
@@ -91,7 +91,7 @@ export function deltaToContent(delta: LLMStreamDelta): string {
   return '';
 }
 
-/** 流式思考片段（如豆包 `reasoning_content`） */
+/** 流式思考片段（如 Grok `reasoning_content`） */
 export function deltaToReasoning(delta: LLMStreamDelta): string {
   return typeof delta.reasoning_content === 'string' ? delta.reasoning_content : '';
 }

@@ -5,13 +5,15 @@
 按这个顺序查：
 
 1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
-2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交会自动复检。fork PR 也会自动打标；如果没打上，到 Actions 里看 `label` 任务是否失败。
+2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交会自动复检。fork PR 也会自动打标，但不会检出代码，`code-review` 检查会失败。如果没打上，到 Actions 里看 `label` 任务是否失败。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
 
 ## 推了新代码，Code Review 没有再跑
 
-往 PR 推新提交会中止上一轮审查并自动复检。去掉 `code-review` 只会中止当前进行中的那次审查。
+先看 Actions 里有没有一条名字是 `.github/workflows/code-review.yml`、结论是失败、而且没有任务的运行。有的话，workflow 文件本身无效，推送和改标签都不会真正审查。常见原因是 `if` 里写了 `secrets`。
+
+workflow 有效时，往 PR 推新提交会中止上一轮审查并自动复检。去掉 `code-review` 只会中止当前进行中的那次审查。重新勾选这个标签，或在 PR 评论 `刷新审查`，会强制再跑。评论触发要等 workflow 已经在默认分支上。
 
 ## PR 合并了，群里没有消息
 
@@ -75,7 +77,17 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 `code-review` 检查失败后，如果仓库没有把这项检查设为 `main` 的必过检查，GitHub 仍允许点合并。到 **Settings → Branches** 打开保护，并勾选 `code-review`。
 
-只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。
+只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。复检确认已修复的卡片会由机器人回复并 resolve。仍存在的 P3 需要手动 resolve，并且没有 P1 / P2，才会出现核准。
+
+## 机器人回复了已修复，卡片仍未 resolve
+
+审查任务的 `GITHUB_TOKEN` 需要 `contents: write`。只有 `pull-requests: write` 时可以回复「复检确认已修复。」，`resolveReviewThread` 会被拒绝，卡片保持展开。
+
+## 复审通过了，但 PR 上没有核准
+
+1. 是否还有未 resolve 的审查卡片。
+2. 仓库是否打开 **Allow GitHub Actions to create and approve pull requests**。
+3. 当前是不是 Pull Request。手动运行且没有 PR 时不会核准。
 
 ## Gitee 上 AI 审查被跳过
 

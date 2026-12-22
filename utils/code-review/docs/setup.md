@@ -10,7 +10,7 @@
 | --- | --- | --- | --- |
 | AI 审查 | Grok Build 用户 API key | `utils/code-review/.env` 的 `CURSOR_API_KEY` | Secret `CURSOR_API_KEY` |
 | 群通知 | 企业微信群机器人 Webhook | 同上，`WECOM_WEBHOOK_URL` | Secret `WECOM_WEBHOOK_URL` |
-| GitHub PR 评论 | 不用另建 | 本地不回写 | Actions 自动提供 `GITHUB_TOKEN` |
+| GitHub PR 评论和核准 | 不用另建 | 本地不回写 | Actions 自动提供 `GITHUB_TOKEN`，身份是 `github-actions[bot]` |
 
 没有 AI key 时，静态规则照常跑。没有 webhook 时，审查照常跑，只是不发群消息。
 
@@ -22,7 +22,7 @@ Cursor 已改名为 Grok Build。审查引擎仍使用 `@cursor/sdk`，环境变
 
 不要用下面这些：
 
-- `xai-` 开头的 Grok API key。它能调 `api.x.ai`，SDK 会返回 `Invalid User API Key`。
+- `xai-` 开头的 Grok API key。它能调 `api.grok.com`，SDK 会返回 `Invalid User API Key`。
 - 团队 Admin key。SDK 目前不接受。
 
 创建步骤：
@@ -77,10 +77,10 @@ cp utils/code-review/.env.example utils/code-review/.env
 
 需要新建：
 
-| Name | Value |
-| --- | --- |
-| `CURSOR_API_KEY` | Grok Build 用户 API key |
-| `WECOM_WEBHOOK_URL` | 企业微信机器人 Webhook |
+| Name                   | Value                             |
+| ---------------------- | --------------------------------- |
+| `CURSOR_API_KEY`    | Grok Build 用户 API key |
+| `WECOM_WEBHOOK_URL` | 企业微信机器人 Webhook  |
 
 `GITHUB_TOKEN` 不用建。workflow 已声明：
 
@@ -107,12 +107,14 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 工作流推到远程之后：
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
-2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 也会自动打标。
-3. 企业微信群应收到摘要，PR 上应出现评论。
+2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 只打标，不检出代码，`code-review` 检查失败。
+3. 企业微信群应收到审查卡片，PR 上应出现评论。
 4. 有 P1 / P2 时，Actions 里的 `code-review` 检查失败。处理完并推送后会自动复检。
 5. 在仓库 **Settings → Branches** 把 `code-review` 设为 `main` 的必过检查，否则检查失败时仍能点合并。
-6. 审查中去掉 `code-review` 会中止本次审查。只 push、不开 PR，也不会跑。
-7. PR 合并后，企业微信群应再收到一条「PR 已合并」消息。
+6. 在仓库 **Settings → Actions → General → Workflow permissions** 打开 **Allow GitHub Actions to create and approve pull requests**，否则复审通过后无法提交核准。
+7. 审查中去掉 `code-review` 会中止本次审查。只 push、不开 PR，也不会跑。
+8. PR 合并后，企业微信群应再收到一条「PR 已合并」消息。
+9. 评论和核准显示为 `github-actions[bot]`。
 
 也可以在 Actions 里手动运行 **Code Review**。手动运行时如果没有可用的 base，会比较 `HEAD~1`。
 

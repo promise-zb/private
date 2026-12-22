@@ -5,10 +5,10 @@ import { loadConfig } from './config.js';
 import { getEngine } from './engines/index.js';
 import { detectForge, getForge } from './forges/index.js';
 import { collectDiff, resolveBase } from './git.js';
-import { sendWecomMarkdown } from './notify/wecom.js';
-import { renderMarkdown, renderWecom } from './report.js';
+import { sendWecomCard } from './notify/wecom.js';
+import { renderMarkdown, renderWecomCard } from './report.js';
 import { runRulePacks } from './rules/index.js';
-import type { Finding, ReviewLinks, ReviewReport } from './types.js';
+import type { Finding, ReviewLinks, ReviewReport, ReviewTrigger } from './types.js';
 
 export interface ReviewOptions {
   readonly cwd: string;
@@ -52,9 +52,11 @@ export async function runReview(
     const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
     if (!webhook) notes.push('未设置 WECOM_WEBHOOK_URL，跳过企业微信通知');
     else {
-      const text = renderWecom(report);
-      if (!text) notes.push('当前不是 Pull Request，跳过企业微信通知');
-      else notes.push(await sendWecomMarkdown(webhook, text));
+      const card = renderWecomCard(report);
+      if (!card) notes.push('当前不是 Pull Request，跳过企业微信通知');
+      else {
+        notes.push(await sendWecomCard(webhook, card));
+      }
     }
   }
   return { report, markdown, notes };
@@ -68,16 +70,31 @@ async function reviewLinks(root: string): Promise<ReviewLinks> {
   const pipelineUrl = server && repo && runId ? `${server}/${repo}/actions/runs/${runId}` : undefined;
   let pageUrl: string | undefined;
   let number = process.env.GITHUB_PR_NUMBER ? Number(process.env.GITHUB_PR_NUMBER) : undefined;
+  let title = subject.code === 0 ? subject.stdout.trim() : undefined;
+  let author: string | undefined;
+  let trigger: ReviewTrigger | undefined;
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (eventPath) {
     try {
       const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
-        pull_request?: { html_url?: string; number?: number };
+        action?: string;
+        pull_request?: { html_url?: string; number?: number; title?: string; user?: { login?: string } };
+        issue?: { number?: number; html_url?: string; pull_request?: unknown };
         number?: number;
         head_commit?: { url?: string };
       };
-      pageUrl = event.pull_request?.html_url || event.head_commit?.url;
-      number = event.pull_request?.number || event.number || number;
+      trigger = reviewTrigger(event.action);
+      pageUrl =
+        event.pull_request?.html_url ||
+        (event.issue?.pull_request ? event.issue.html_url : undefined) ||
+        event.head_commit?.url;
+      number =
+        event.pull_request?.number ||
+        (event.issue?.pull_request ? event.issue.number : undefined) ||
+        event.number ||
+        number;
+      title = event.pull_request?.title?.trim() || title;
+      author = event.pull_request?.user?.login;
     } catch {
       pageUrl = undefined;
     }
@@ -92,13 +109,46 @@ async function reviewLinks(root: string): Promise<ReviewLinks> {
     const matched = /\/pull\/(\d+)/.exec(pageUrl || '');
     if (matched) number = Number(matched[1]);
   }
+  if (number && !author) {
+    const pull = await readPullRequest(number);
+    title = pull?.title?.trim() || title;
+    author = pull?.author || author;
+    pageUrl = pull?.pageUrl || pageUrl;
+  }
   return {
-    title: subject.code === 0 ? subject.stdout.trim() : undefined,
+    title,
     pageUrl,
     pipelineUrl,
     logUrl: pipelineUrl,
     number: number && number > 0 ? number : undefined,
+    author,
+    trigger,
   };
+}
+
+function reviewTrigger(action: string | undefined): ReviewTrigger | undefined {
+  const name = process.env.GITHUB_EVENT_NAME;
+  if (name === 'issue_comment' || name === 'workflow_dispatch') return 'refresh';
+  if (action === 'opened') return 'opened';
+  if (action === 'synchronize' || action === 'reopened' || action === 'labeled') return 'updated';
+  return undefined;
+}
+
+async function readPullRequest(
+  number: number,
+): Promise<{ title?: string; author?: string; pageUrl?: string } | undefined> {
+  const token = process.env.GITHUB_TOKEN?.trim();
+  const repo = process.env.GITHUB_REPOSITORY?.trim();
+  if (!token || !repo) return undefined;
+  const res = await fetch(`https://api.github.com/repos/${repo}/pulls/${number}`, {
+    headers: {
+      accept: 'application/vnd.github+json',
+      authorization: `Bearer ${token}`,
+    },
+  });
+  if (!res.ok) return undefined;
+  const pull = (await res.json()) as { title?: string; html_url?: string; user?: { login?: string } };
+  return { title: pull.title, author: pull.user?.login, pageUrl: pull.html_url };
 }
 
 function maskSnippet(text: string): string {

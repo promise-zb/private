@@ -14,12 +14,16 @@ export interface Finding {
   readonly ruleId: string;
 }
 
+export type ReviewTrigger = 'opened' | 'updated' | 'refresh';
+
 export interface ReviewLinks {
   readonly title?: string;
   readonly pageUrl?: string;
   readonly pipelineUrl?: string;
   readonly logUrl?: string;
   readonly number?: number;
+  readonly author?: string;
+  readonly trigger?: ReviewTrigger;
 }
 
 export interface ChangedFile {
