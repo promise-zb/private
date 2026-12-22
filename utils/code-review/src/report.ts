@@ -55,7 +55,7 @@ function escapeWecomMarkdownInline(text: string): string {
 }
 
 function countsLine(findings: readonly Finding[]): string {
-  return `P1 ${countSeverity(findings, 'P1')}，P2 ${countSeverity(findings, 'P2')}，P3 ${countSeverity(findings, 'P3')}`;
+  return `P1:${countSeverity(findings, 'P1')}，P2:${countSeverity(findings, 'P2')}，P3:${countSeverity(findings, 'P3')}`;
 }
 
 function verdict(findings: readonly Finding[]): string {
@@ -220,12 +220,14 @@ function wecomNotice(input: {
   const color = input.tone === 'ok' ? 'info' : 'warning';
   const user = wecomUser(input.author);
   const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
-  const quoted = [input.title.trim() || `PR #${input.number}`, input.extra]
+  const quoted = [input.counts, input.title.trim() || `PR #${input.number}`, input.extra]
     .filter((line): line is string => Boolean(line))
     .flatMap((text) => text.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));
-  const lines = [`## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`];
-  if (input.counts) lines.push(input.counts);
-  lines.push('', ...quoted);
+  const lines = [
+    `## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
+    '',
+    ...quoted,
+  ];
   if (mention) lines.push('', mention);
   return lines.join('\n');
 }

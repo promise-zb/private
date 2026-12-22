@@ -62,8 +62,8 @@ test('报告带出改动行和修改建议', () => {
     wecom,
     [
       '## **PR** [!1](https://github.com/demo/pull/1) <font color="warning">PR 已评论，请处理</font>',
-      'P1 1，P2 0，P3 0',
       '',
+      '> P1:1，P2:0，P3:0',
       '> PR #1',
     ].join('\n'),
   );
@@ -179,8 +179,8 @@ test('还有审查卡片时群消息不提示可以合并', () => {
     text,
     [
       '## **PR** [!1](https://github.com/demo/pull/1) <font color="warning">完成一轮评审，请先处理审查卡片</font>',
-      'P1 0，P2 0，P3 1',
       '',
+      '> P1:0，P2:0，P3:1',
       '> PR #1',
     ].join('\n'),
   );
@@ -200,8 +200,8 @@ test('复检通过时群消息提示可以合并', () => {
     text,
     [
       '## **PR** [!2344](https://github.com/demo/pull/2344) <font color="info">PR 复检通过，可以合并</font>',
-      'P1 0，P2 0，P3 0',
       '',
+      '> P1:0，P2:0，P3:0',
       '> PR #2344',
     ].join('\n'),
   );
@@ -237,8 +237,8 @@ test('审查通知带上标题、作者和跳转', () => {
     text,
     [
       '## **PR** [!4](https://github.com/promise-zb/private/pull/4) <font color="warning">PR 已评论，请处理</font>',
-      'P1 0，P2 1，P3 0',
       '',
+      '> P1:0，P2:1，P3:0',
       '> feat: AI工作台改用 grok 4.7',
       '',
       '<@Promise>',
