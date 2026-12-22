@@ -26,7 +26,8 @@ pnpm --filter @local/code-review review -- --base <base>
 | 事件 | 是否运行 |
 | --- | --- |
 | 新建 `pull_request` | 直接审查，并自动打上 `code-review` 标签。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
-| 勾选 `code-review` | 是 |
+| 勾选 `code-review` | 是，强制复检 |
+| 在 PR 评论 `刷新审查` 或 `/code-review` | 是，强制复检。这条触发读默认分支上的 workflow |
 | 往 PR 推新提交 | 是，作为复检 |
 | 重新打开 PR | 是 |
 | 审查中去掉 `code-review` | 中止本次审查 |
@@ -43,7 +44,7 @@ pnpm --filter @local/code-review review -- --base <base>
 - `CURSOR_API_KEY`
 - `WECOM_WEBHOOK_URL`
 
-`GITHUB_TOKEN` 由 Actions 自动提供。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论、resolve 卡片、提交核准，并给 PR 打 `code-review` 标签。仓库还要允许 GitHub Actions 批准 Pull Request。若配置了审查用 GitHub App，回写会改用该 App 的身份。
+`GITHUB_TOKEN` 由 Actions 自动提供，评论和核准显示为 `github-actions[bot]`。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论、resolve 卡片、提交核准，并给 PR 打 `code-review` 标签。仓库还要允许 GitHub Actions 批准 Pull Request。`if` 条件里不要写 `secrets`，否则整份 workflow 会被判为无效。
 
 ### 回写行为
 

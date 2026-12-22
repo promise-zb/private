@@ -1,9 +1,11 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
-# 新建 PR（opened）即运行审查；synchronize/reopened 也直接审查，避免自动打标尚未完成时漏检；labeled 忽略 github-actions[bot] 以免打标重复触发。
+# 新建 PR（opened）即运行审查；synchronize/reopened 也直接审查。
+# 重新勾选 code-review 标签，或在 PR 评论「刷新审查」，都会强制复检。
+# if 条件里不能写 secrets，否则整份 workflow 会被判为无效，推送和改标签都不会跑。
 # P1/P2 未处理完时本检查失败，不得合并。
-# 处理完并推送后会自动复检；复检通过后才可合并。P3 不阻塞。
+# 处理完并推送后会自动复检；复检通过且卡片都 resolve 后才会核准。P3 不阻塞检查。
 # 去掉标签仅中止当前进行中的审查；后续 synchronize/reopened 仍会触发新审查。
 # PR 合并后，向企业微信群发送合并提醒。
 name: Code Review
@@ -15,7 +17,14 @@ on:
   # 这个事件里不要 checkout，也不要执行 PR 里的代码。
   pull_request_target:
     types: [opened]
+  issue_comment:
+    types: [created]
   workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 要强制审查的 Pull Request 编号
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -70,46 +79,98 @@ jobs:
             github.event.sender.login != 'github-actions[bot]'
           )
         )
+      ) ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        github.event.comment.user.login != 'github-actions[bot]' &&
+        contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+        (
+          startsWith(github.event.comment.body, '刷新审查') ||
+          startsWith(github.event.comment.body, '/code-review')
+        )
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
-      group: code-review-${{ github.event.pull_request.number || github.ref }}
+      group: code-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number || github.ref }}
       cancel-in-progress: true
     steps:
+      - name: Resolve pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_PR: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_IS_PR: ${{ github.event.issue.pull_request && '1' || '' }}
+          INPUT_PR: ${{ inputs.pr_number }}
+        run: |
+          set -euo pipefail
+          NUMBER="${EVENT_PR}"
+          if [ -z "$NUMBER" ] && [ "$ISSUE_IS_PR" = "1" ]; then
+            NUMBER="$ISSUE_NUMBER"
+          fi
+          if [ -z "$NUMBER" ]; then
+            NUMBER="$INPUT_PR"
+          fi
+          if [ -z "$NUMBER" ]; then
+            echo "number=" >> "$GITHUB_OUTPUT"
+            echo "head_sha=" >> "$GITHUB_OUTPUT"
+            echo "base_ref=" >> "$GITHUB_OUTPUT"
+            echo "fork=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          gh api "repos/${GITHUB_REPOSITORY}/pulls/${NUMBER}" > /tmp/pr.json
+          python3 - <<'PY'
+          import json, os
+          pr = json.load(open("/tmp/pr.json"))
+          head = pr["head"]["repo"]["full_name"] if pr["head"].get("repo") else ""
+          base = pr["base"]["repo"]["full_name"]
+          values = {
+              "number": str(pr["number"]),
+              "head_sha": pr["head"]["sha"],
+              "base_ref": pr["base"]["ref"],
+              "fork": "true" if head != base else "false",
+          }
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              for key, value in values.items():
+                  print(f"{key}={value}", file=out)
+          PY
+
       - uses: actions/checkout@v4
+        if: steps.pr.outputs.fork != 'true'
         with:
           fetch-depth: 0
+          ref: ${{ steps.pr.outputs.head_sha || github.sha }}
+
+      - name: Fetch base
+        if: steps.pr.outputs.fork != 'true' && steps.pr.outputs.base_ref != ''
+        run: git fetch origin "${{ steps.pr.outputs.base_ref }}"
 
       - uses: pnpm/action-setup@v4
+        if: steps.pr.outputs.fork != 'true'
         with:
           version: 10.13.1
 
       - uses: actions/setup-node@v4
+        if: steps.pr.outputs.fork != 'true'
         with:
           node-version: '22'
           cache: pnpm
 
       - name: Install
+        if: steps.pr.outputs.fork != 'true'
         run: pnpm install --frozen-lockfile
 
-      - name: Create review bot token
-        id: review-bot
-        if: ${{ secrets.CODE_BOT_APP_ID != '' && secrets.CODE_BOT_PRIVATE_KEY != '' }}
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.CODE_BOT_APP_ID }}
-          private-key: ${{ secrets.CODE_BOT_PRIVATE_KEY }}
-
       - name: Review
+        if: steps.pr.outputs.fork != 'true'
         env:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ steps.review-bot.outputs.token || secrets.GITHUB_TOKEN }}
-          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
-          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          CODE_BOT_LOGIN: ${{ vars.CODE_BOT_LOGIN }}
-          REVIEW_BASE: ${{ format('origin/{0}', github.base_ref) }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_PR_NUMBER: ${{ steps.pr.outputs.number }}
+          GITHUB_PR_HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+          REVIEW_BASE: ${{ steps.pr.outputs.base_ref && format('origin/{0}', steps.pr.outputs.base_ref) || 'HEAD~1' }}
         run: |
           BASE="$REVIEW_BASE"
           if [ "$BASE" = "0000000000000000000000000000000000000000" ] || [ -z "$BASE" ] || [ "$BASE" = "origin/" ]; then

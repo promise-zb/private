@@ -120,7 +120,11 @@ export function renderSummary(report: ReviewReport): string {
     lines.push('未发现需要报告的问题。全部审查卡片 resolve 且复审通过后，将由核准人核准。');
     return lines.join('\n');
   }
-  lines.push('每条问题单独成卡。P1、P2、P3 都可以 resolve。全部 resolve 且复审通过后才会核准。');
+  lines.push(
+    '每条问题单独成卡。P1、P2、P3 都可以 resolve。全部 resolve 且复审通过后才会核准。',
+    '',
+    '需要强制复检时，在这条 PR 评论 `刷新审查`。',
+  );
   return lines.join('\n');
 }
 

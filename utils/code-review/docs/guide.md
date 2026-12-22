@@ -91,12 +91,14 @@ pnpm review -- --cwd /path/to/other-repo
 `.github/workflows/code-review.yml` 目前监听：
 
 - `pull_request`
-- 在 Actions 页面手动 `workflow_dispatch`
+- PR 评论 `刷新审查` 或 `/code-review`
+- 在 Actions 页面手动 `workflow_dispatch`，可填写 PR 编号
 
 因此：
 
 - 新建 PR 时会自动打上 `code-review` 标签，并直接开始审查。fork PR 也走同一条打标流程。
 - 推送新提交（synchronize）或重新打开 PR（reopened）会触发复检，与是否仍带 `code-review` 标签无关；去掉标签仅中止当前进行中的那次审查。
+- 重新勾选 `code-review`，或在 PR 评论 `刷新审查`，会强制再跑一遍。评论触发使用默认分支上的 workflow。
 - 有 P1 / P2 时，`code-review` 检查失败，不得合并。
 - 处理完并往这个 PR 推了新提交后，会自动复检。复检通过才可合并。
 - 审查进行中如果去掉 `code-review`，会中止本次审查。

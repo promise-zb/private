@@ -24,8 +24,13 @@ async function pullNumber(): Promise<number | undefined> {
   if (process.env.GITHUB_PR_NUMBER) return Number(process.env.GITHUB_PR_NUMBER);
   const eventPath = process.env.GITHUB_EVENT_PATH;
   if (!eventPath) return undefined;
-  const event = JSON.parse(await readFile(eventPath, 'utf8')) as { pull_request?: { number?: number } };
-  return event.pull_request?.number;
+  const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
+    pull_request?: { number?: number };
+    issue?: { number?: number; pull_request?: unknown };
+  };
+  if (event.pull_request?.number) return event.pull_request.number;
+  if (event.issue?.pull_request && event.issue.number) return event.issue.number;
+  return undefined;
 }
 
 async function githubJson(url: string, token: string, method: string, body?: unknown): Promise<Response> {

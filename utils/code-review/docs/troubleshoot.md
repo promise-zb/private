@@ -11,7 +11,9 @@
 
 ## 推了新代码，Code Review 没有再跑
 
-往 PR 推新提交会中止上一轮审查并自动复检。去掉 `code-review` 只会中止当前进行中的那次审查。
+先看 Actions 里有没有一条名字是 `.github/workflows/code-review.yml`、结论是失败、而且没有任务的运行。有的话，workflow 文件本身无效，推送和改标签都不会真正审查。常见原因是 `if` 里写了 `secrets`。
+
+workflow 有效时，往 PR 推新提交会中止上一轮审查并自动复检。去掉 `code-review` 只会中止当前进行中的那次审查。重新勾选这个标签，或在 PR 评论 `刷新审查`，会强制再跑。评论触发要等 workflow 已经在默认分支上。
 
 ## PR 合并了，群里没有消息
 

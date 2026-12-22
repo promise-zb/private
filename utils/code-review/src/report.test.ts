@@ -65,6 +65,7 @@ test('报告带出改动行和修改建议', () => {
   assert.equal(parseCardKey(comment), findingKey(finding));
   const summary = renderSummary(report);
   assert.match(summary, /每条问题单独成卡/);
+  assert.match(summary, /刷新审查/);
   assert.doesNotMatch(summary, /密钥写在源码里/);
 });
 

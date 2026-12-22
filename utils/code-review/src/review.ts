@@ -73,11 +73,19 @@ async function reviewLinks(root: string): Promise<ReviewLinks> {
     try {
       const event = JSON.parse(await readFile(eventPath, 'utf8')) as {
         pull_request?: { html_url?: string; number?: number };
+        issue?: { number?: number; html_url?: string; pull_request?: unknown };
         number?: number;
         head_commit?: { url?: string };
       };
-      pageUrl = event.pull_request?.html_url || event.head_commit?.url;
-      number = event.pull_request?.number || event.number || number;
+      pageUrl =
+        event.pull_request?.html_url ||
+        (event.issue?.pull_request ? event.issue.html_url : undefined) ||
+        event.head_commit?.url;
+      number =
+        event.pull_request?.number ||
+        (event.issue?.pull_request ? event.issue.number : undefined) ||
+        event.number ||
+        number;
     } catch {
       pageUrl = undefined;
     }
