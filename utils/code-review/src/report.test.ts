@@ -9,6 +9,7 @@ import {
   renderOpenedWecom,
   renderSummary,
   renderWecom,
+  reviewBlockingMessages,
   findingKey,
   wrapDisplay,
 } from './report.js';
@@ -357,6 +358,31 @@ test('群消息会转义标题里的 markdown 特殊字符', () => {
   assert.match(text, /> feat: \\\[click\\\]\(https:\/\/evil\.example\) \\\*\\\*bold\\\*\\\* ＜@Promise>/);
   assert.doesNotMatch(text, /> feat: \[click\]/);
   assert.match(text, /<@Promise>$/);
+});
+
+test('审查失败原因会全部报出，企业微信失败放在最后', () => {
+  const finding = {
+    severity: 'P2' as const,
+    file: 'src/a.ts',
+    line: 2,
+    title: '缺少错误处理',
+    detail: '失败后没有提示',
+    source: 'engine' as const,
+    ruleId: 'engine.cursor',
+  };
+  assert.deepEqual(
+    reviewBlockingMessages(
+      ['PUBLISH_FAILED: GitHub 评论失败：HTTP 403', '企业微信通知失败：invalid webhook'],
+      [finding],
+    ),
+    [
+      '审查卡片没有写回成功，复检通过前不得合并',
+      '存在未处理的 P1/P2，复检通过前不得合并',
+      '审查结果未能发到企业微信',
+    ],
+  );
+  assert.deepEqual(reviewBlockingMessages(['已发送企业微信通知'], []), []);
+  assert.deepEqual(reviewBlockingMessages(['企业微信通知失败：timeout'], []), ['审查结果未能发到企业微信']);
 });
 
 test('合并通知带上 PR 标题和链接', () => {

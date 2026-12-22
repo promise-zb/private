@@ -96,7 +96,7 @@ pnpm review -- --cwd /path/to/other-repo
 
 因此：
 
-- 新建 PR 时会自动打上 `code-review` 标签，并直接开始审查。同仓库新建时会立刻向企业微信群发「新 PR」卡片。fork PR 只打标，不检出代码，`code-review` 检查失败。
+- 新建 PR 时会自动打上 `code-review` 标签，并直接开始审查。同仓库新建时会立刻向企业微信群发「新 PR」卡片，发出后打上 `wecom-opened`。如果新建后立刻又推送，取消了尚未发出的通知，下一次复检会在还没有这个标签、也还没有审查总结时补发。fork PR 只打标，不检出代码，`code-review` 检查失败。
 - 推送新提交（synchronize）或重新打开 PR（reopened）会触发复检，与是否仍带 `code-review` 标签无关；去掉标签仅中止当前进行中的那次审查。
 - 重新勾选 `code-review`，或在 PR 评论 `刷新审查`，会强制再跑一遍。评论触发使用默认分支上的 workflow。
 - 有 P1 / P2 时，`code-review` 检查失败，不得合并。

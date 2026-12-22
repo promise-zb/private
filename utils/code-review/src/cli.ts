@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { loadLocalEnv } from './env.js';
 import { notifyMergedPullRequest } from './notify/merged.js';
 import { notifyOpenedPullRequest } from './notify/opened.js';
-import { needsAction } from './report.js';
+import { reviewBlockingMessages } from './report.js';
 import { runReview } from './review.js';
 
 function readFlag(args: string[], name: string): string | undefined {
@@ -57,18 +57,9 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
-  if (notes.some((note) => note.startsWith('企业微信通知失败'))) {
-    console.error('审查结果未能发到企业微信');
-    process.exit(1);
-  }
-  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
-    console.error('审查卡片没有写回成功，复检通过前不得合并');
-    process.exit(1);
-  }
-  if (needsAction(report.findings)) {
-    console.error('存在未处理的 P1/P2，复检通过前不得合并');
-    process.exit(1);
-  }
+  const failures = reviewBlockingMessages(notes, report.findings);
+  for (const message of failures) console.error(message);
+  if (failures.length > 0) process.exit(1);
 }
 
 main().catch((err: unknown) => {

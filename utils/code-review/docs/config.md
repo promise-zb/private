@@ -38,7 +38,7 @@ publish: true
 | `--engine <id>` | 覆盖 `engine` |
 | `--no-notify` | 这次不发企业微信 |
 | `--no-publish` | 这次不回写 PR / MR |
-| `--notify-opened` | 读取 GitHub 的 PR 打开事件；若是同仓库新建 PR，则立刻向企业微信群发提醒 |
+| `--notify-opened` | 读取 GitHub 的 PR 打开或推送事件；同仓库且还没发过「新 PR」时向企业微信群发提醒，发出后打上 `wecom-opened` |
 | `--notify-merged` | 读取 GitHub 的 PR 关闭事件；若已合并，则向企业微信群发合并提醒。不能和 `--notify-opened` 同时使用 |
 | `--base <ref>` | 指定比较起点 |
 | `--cwd <dir>` | 指定从哪个目录向上找 git 根 |

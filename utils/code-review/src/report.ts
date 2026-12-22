@@ -19,6 +19,20 @@ export function needsAction(findings: readonly Finding[]): boolean {
   return findings.some((item) => item.severity === 'P1' || item.severity === 'P2');
 }
 
+export function reviewBlockingMessages(notes: readonly string[], findings: readonly Finding[]): string[] {
+  const messages: string[] = [];
+  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
+    messages.push('审查卡片没有写回成功，复检通过前不得合并');
+  }
+  if (needsAction(findings)) {
+    messages.push('存在未处理的 P1/P2，复检通过前不得合并');
+  }
+  if (notes.some((note) => note.startsWith('企业微信通知失败'))) {
+    messages.push('审查结果未能发到企业微信');
+  }
+  return messages;
+}
+
 export const CARD_MARKER = 'code-review-card';
 
 export function cardFindings(findings: readonly Finding[]): Finding[] {
