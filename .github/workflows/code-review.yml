@@ -1,7 +1,7 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
-# 新建 PR（opened）即运行审查；synchronize/reopened 也直接审查。
+# 新建 PR（opened）即运行审查，并立刻向企业微信群发「新 PR」消息；synchronize/reopened 也直接审查。
 # 重新勾选 code-review 标签，或在 PR 评论「刷新审查」，都会强制复检。
 # if 条件里不能写 secrets，否则整份 workflow 会被判为无效，推送和改标签都不会跑。
 # P1/P2 未处理完时本检查失败，不得合并。
@@ -62,6 +62,33 @@ jobs:
     steps:
       - name: Stop in-progress review
         run: echo "已中止该 PR 正在运行的 Code Review"
+
+  notify_opened:
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.action == 'opened' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Notify opened PR
+        env:
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+        run: pnpm --filter @local/code-review review -- --notify-opened
 
   review:
     name: code-review

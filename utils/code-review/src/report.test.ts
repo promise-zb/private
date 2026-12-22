@@ -6,9 +6,9 @@ import {
   renderFindingComment,
   renderMarkdown,
   renderMergedWecom,
+  renderOpenedWecom,
   renderSummary,
   renderWecom,
-  renderWecomCard,
   findingKey,
   wrapDisplay,
 } from './report.js';
@@ -58,7 +58,14 @@ test('报告带出改动行和修改建议', () => {
   assert.match(markdown, /const key = "\*\*\*"/);
   assert.match(markdown, /建议改为：\n改成 process.env.API_KEY/);
   const wecom = renderWecom(report);
-  assert.equal(wecom, '[!1](https://github.com/demo/pull/1) PR 已评论，请处理!');
+  assert.equal(
+    wecom,
+    [
+      '<font color="warning">**code-bot**</font> <font color="warning">**PR**</font> [!1](https://github.com/demo/pull/1) PR 已评论，请处理',
+      '',
+      'PR #1',
+    ].join('\n'),
+  );
   const comment = renderFindingComment(finding);
   assert.match(comment, /\[P1\]/);
   assert.match(comment, /当前改动：/);
@@ -167,7 +174,14 @@ test('还有审查卡片时群消息不提示可以合并', () => {
     skippedEngineReason: undefined,
     links: { pageUrl: 'https://github.com/demo/pull/1', number: 1 },
   });
-  assert.equal(text, '[!1](https://github.com/demo/pull/1) PR 已评论，请先处理审查卡片');
+  assert.equal(
+    text,
+    [
+      '<font color="warning">**code-bot**</font> <font color="warning">**PR**</font> [!1](https://github.com/demo/pull/1) 完成一轮评审，请先处理审查卡片',
+      '',
+      'PR #1',
+    ].join('\n'),
+  );
 });
 
 test('复检通过时群消息提示可以合并', () => {
@@ -180,11 +194,18 @@ test('复检通过时群消息提示可以合并', () => {
     skippedEngineReason: undefined,
     links: { pageUrl: 'https://github.com/demo/pull/2344', number: 2344 },
   });
-  assert.equal(text, '[!2344](https://github.com/demo/pull/2344) PR 可以合并');
+  assert.equal(
+    text,
+    [
+      '<font color="info">**code-bot**</font> <font color="info">**PR**</font> [!2344](https://github.com/demo/pull/2344) PR 复检通过，可以合并',
+      '',
+      'PR #2344',
+    ].join('\n'),
+  );
 });
 
-test('审查通知卡片带上标题、作者和跳转', () => {
-  const card = renderWecomCard({
+test('审查通知带上标题、作者和跳转', () => {
+  const text = renderWecom({
     repo: 'promise-zb/private',
     base: 'aaa',
     head: 'bbb',
@@ -209,18 +230,19 @@ test('审查通知卡片带上标题、作者和跳转', () => {
       trigger: 'opened',
     },
   });
-  assert.equal(card?.card_type, 'text_notice');
-  assert.deepEqual(card?.main_title, { title: '新 PR · 请及时处理', desc: 'P1 0 / P2 1 / P3 0' });
-  assert.equal(card?.sub_title_text, '@Promise !4 feat: AI工作台改用 grok 4.7');
-  assert.equal(card?.quote_area, undefined);
-  assert.equal(card?.horizontal_content_list, undefined);
   assert.equal(
-    (card?.card_action as { url?: string } | undefined)?.url,
-    'https://github.com/promise-zb/private/pull/4',
+    text,
+    [
+      '<font color="warning">**code-bot**</font> <font color="warning">**PR**</font> [!4](https://github.com/promise-zb/private/pull/4) PR 已评论，请处理',
+      '',
+      'feat: AI工作台改用 grok 4.7',
+      '',
+      '<@Promise>',
+    ].join('\n'),
   );
 });
 
-test('不同 PR 状态会换成对应卡片标题', () => {
+test('不同 PR 状态会换成对应通知标题', () => {
   const base = {
     repo: 'promise-zb/private',
     base: 'aaa',
@@ -243,41 +265,53 @@ test('不同 PR 状态会换成对应卡片标题', () => {
     source: 'engine' as const,
     ruleId: 'engine.cursor',
   };
-  assert.equal(
-    (
-      renderWecomCard({ ...base, findings: [finding], links: { ...base.links, trigger: 'updated' } })?.main_title as {
-        title?: string;
-      }
-    ).title,
-    'PR 已更新 · 请再次处理',
+  assert.match(
+    renderWecom({ ...base, findings: [finding], links: { ...base.links, trigger: 'updated' } }) ?? '',
+    /PR 已更新 · 请再次处理/,
   );
-  assert.equal(
-    (
-      renderWecomCard({ ...base, findings: [finding], links: { ...base.links, trigger: 'refresh' } })?.main_title as {
-        title?: string;
-      }
-    ).title,
-    '已刷新审查 · 请再次处理',
+  assert.match(
+    renderWecom({ ...base, findings: [finding], links: { ...base.links, trigger: 'refresh' } }) ?? '',
+    /已刷新审查 · 请再次处理/,
   );
-  assert.equal(
-    (
-      renderWecomCard({
-        ...base,
-        findings: [{ ...finding, severity: 'P3', title: '格式不一致' }],
-      })?.main_title as { title?: string }
-    ).title,
-    '完成一轮评审，请先处理审查卡片',
+  assert.match(
+    renderWecom({
+      ...base,
+      findings: [{ ...finding, severity: 'P3', title: '格式不一致' }],
+    }) ?? '',
+    /完成一轮评审，请先处理审查卡片/,
   );
-  const passed = renderWecomCard({ ...base, findings: [], links: { ...base.links, trigger: 'updated' } });
-  assert.equal((passed?.main_title as { title?: string }).title, 'PR 复检通过，可以合并');
-  assert.equal((passed?.source as { desc_color?: number }).desc_color, 3);
+  assert.match(
+    renderWecom({ ...base, findings: [], links: { ...base.links, trigger: 'updated' } }) ?? '',
+    /PR 复检通过，可以合并/,
+  );
   const longTitle = 'feat: AI工作台改用 grok 4.7，并约定用 pnpm dev 启动本地开发服务';
-  const longCard = renderWecomCard({
-    ...base,
-    findings: [finding],
-    links: { ...base.links, title: longTitle, trigger: 'updated' },
+  assert.match(
+    renderWecom({
+      ...base,
+      findings: [finding],
+      links: { ...base.links, title: longTitle, trigger: 'updated' },
+    }) ?? '',
+    new RegExp(longTitle),
+  );
+});
+
+test('新建 PR 立刻发出提醒', () => {
+  const text = renderOpenedWecom({
+    number: 5,
+    title: 'fix: 按通行本校订楚辞',
+    url: 'https://github.com/promise-zb/private/pull/5',
+    author: 'promise-zb',
   });
-  assert.equal(longCard?.sub_title_text, `@Promise !4 ${longTitle}`);
+  assert.equal(
+    text,
+    [
+      '<font color="warning">**code-bot**</font> <font color="warning">**PR**</font> [!5](https://github.com/promise-zb/private/pull/5) 新 PR · 请及时处理',
+      '',
+      'fix: 按通行本校订楚辞',
+      '',
+      '<@Promise>',
+    ].join('\n'),
+  );
 });
 
 test('合并通知带上 PR 标题和链接', () => {
@@ -290,7 +324,15 @@ test('合并通知带上 PR 标题和链接', () => {
     head: 'dev',
     mergedBy: 'promise-zb',
   });
-  assert.match(text, /PR 已合并/);
-  assert.match(text, /#1 fix: 代码优化/);
-  assert.match(text, /https:\/\/github.com\/promise-zb\/private\/pull\/1/);
+  assert.equal(
+    text,
+    [
+      '<font color="info">**code-bot**</font> <font color="info">**PR**</font> [!1](https://github.com/promise-zb/private/pull/1) PR 已合并',
+      '',
+      'fix: 代码优化',
+      'dev → main',
+      '',
+      '<@Promise>',
+    ].join('\n'),
+  );
 });

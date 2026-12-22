@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { loadLocalEnv } from './env.js';
 import { notifyMergedPullRequest } from './notify/merged.js';
+import { notifyOpenedPullRequest } from './notify/opened.js';
 import { needsAction } from './report.js';
 import { runReview } from './review.js';
 
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
   await loadLocalEnv();
   const args = process.argv.slice(2);
   if (args.includes('-h') || args.includes('--help')) {
-    console.log(`用法: pnpm review -- [--base <ref>] [--engine cursor|none|workbuddy] [--no-notify] [--no-publish] [--notify-merged] [--cwd <dir>]
+    console.log(`用法: pnpm review -- [--base <ref>] [--engine cursor|none|workbuddy] [--no-notify] [--no-publish] [--notify-opened] [--notify-merged] [--cwd <dir>]
 
 环境变量：
   CURSOR_API_KEY         Grok Build SDK 用户 API key
@@ -31,12 +32,15 @@ async function main(): Promise<void> {
     return;
   }
   const cwd = resolve(readFlag(args, '--cwd') ?? process.env.INIT_CWD ?? process.cwd());
-  if (hasFlag(args, '--notify-merged')) {
+  if (hasFlag(args, '--notify-opened') || hasFlag(args, '--notify-merged')) {
     if (hasFlag(args, '--no-notify')) {
       console.error('已跳过企业微信通知');
       return;
     }
-    for (const note of await notifyMergedPullRequest(cwd)) console.error(note);
+    const notes = hasFlag(args, '--notify-opened')
+      ? await notifyOpenedPullRequest(cwd)
+      : await notifyMergedPullRequest(cwd);
+    for (const note of notes) console.error(note);
     return;
   }
   const { report, markdown, notes } = await runReview({
