@@ -131,7 +131,18 @@ async function allowHit(ip: string): Promise<boolean> {
 
 function isUserContent(value: unknown): boolean {
   if (typeof value === 'string') return value.trim().length > 0;
-  return Array.isArray(value) && value.length > 0;
+  if (!Array.isArray(value) || value.length === 0) return false;
+  return value.every((part) => {
+    if (typeof part === 'string') return part.trim().length > 0;
+    if (!part || typeof part !== 'object') return false;
+    const item = part as { text?: unknown; image_url?: { url?: unknown } };
+    if ('text' in item) return typeof item.text === 'string' && item.text.trim().length > 0;
+    if ('image_url' in item) {
+      const url = item.image_url?.url;
+      return typeof url === 'string' && /^(https:\/\/|data:image\/)/i.test(url);
+    }
+    return false;
+  });
 }
 
 async function readBodyUpTo(request: Request, maxBytes: number): Promise<string | null> {

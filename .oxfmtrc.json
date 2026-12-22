@@ -1,6 +1,7 @@
 {
   "ignorePatterns": [
     "/dist",
+    "apps/web/office/dist",
     "apps/mobile/local-utils/tools/sz_map/src/parcels.js",
     "apps/mobile/local-utils/tools/sz_map/src/road_data.js",
     "apps/mobile/local-utils/tools/sz_map/src/metro_data.js",

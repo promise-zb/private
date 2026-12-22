@@ -127,10 +127,10 @@ impl Home {
                     self.redraw();
                 }
             }
-            WindowEvent::MouseInput { state, button, .. } => {
-                if *button == MouseButton::Left && *state == ElementState::Pressed {
-                    self.press(self.pointer.x as f32, self.pointer.y as f32);
-                }
+            WindowEvent::MouseInput { state, button, .. }
+                if *button == MouseButton::Left && *state == ElementState::Pressed =>
+            {
+                self.press(self.pointer.x as f32, self.pointer.y as f32);
             }
             _ => {}
         }

@@ -33,7 +33,7 @@ function toolFinding(ruleId: string, title: string, output: string, severity: Fi
     file: '',
     line: 0,
     title,
-    detail: output.trim().slice(0, 4000),
+    detail: output.trim().slice(-4000),
     snippet: output
       .trim()
       .split('\n')

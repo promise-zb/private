@@ -129,8 +129,8 @@ impl LayoutEngine {
             if fresh {
                 continue;
             }
-            let mut lines = if paragraph.picture.is_some() {
-                pic::shape_picture(paragraph.picture.as_ref().unwrap(), scale)
+            let mut lines = if let Some(picture) = paragraph.picture.as_ref() {
+                pic::shape_picture(picture, scale)
             } else {
                 shape::shape_paragraph(&mut self.fonts, paragraph, measure, scale)
             };
@@ -200,8 +200,8 @@ fn shape_blocks(
     for (index, block) in blocks.iter().enumerate() {
         let Block::Paragraph(paragraph) = block;
         let measure = place::measure(paragraph, content_width, scale);
-        let mut shaped = if paragraph.picture.is_some() {
-            pic::shape_picture(paragraph.picture.as_ref().unwrap(), scale)
+        let mut shaped = if let Some(picture) = paragraph.picture.as_ref() {
+            pic::shape_picture(picture, scale)
         } else {
             shape::shape_paragraph(fonts, paragraph, measure, scale)
         };
