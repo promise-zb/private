@@ -57,6 +57,58 @@ function verdict(findings: readonly Finding[]): string {
   return `**结论：有备注**（${countsLine(findings)}，不阻塞）`;
 }
 
+const DISPLAY_WIDTH = 72;
+
+function charWidth(ch: string): number {
+  return /[\u1100-\u115f\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\ufe10-\ufe19\ufe30-\ufe6f\uff00-\uff60\uffe0-\uffe6]/.test(
+    ch,
+  )
+    ? 2
+    : 1;
+}
+
+function wrapLine(line: string, width: number): string[] {
+  const chars = [...line];
+  const lines: string[] = [];
+  let start = 0;
+  while (start < chars.length) {
+    let used = 0;
+    let end = start;
+    let breakAt = -1;
+    while (end < chars.length && used + charWidth(chars[end]!) <= width) {
+      used += charWidth(chars[end]!);
+      end += 1;
+      if (/[\s；，。、,;]/.test(chars[end - 1]!)) breakAt = end;
+    }
+    if (end >= chars.length) {
+      lines.push(chars.slice(start).join(''));
+      break;
+    }
+    const cut = breakAt > start ? breakAt : end;
+    lines.push(chars.slice(start, cut).join('').trimEnd());
+    start = cut;
+    while (chars[start] === ' ') start += 1;
+  }
+  return lines;
+}
+
+export function wrapDisplay(text: string, width = DISPLAY_WIDTH): string {
+  return text
+    .split('\n')
+    .flatMap((line) => wrapLine(line, width))
+    .join('\n');
+}
+
+function isProse(text: string): boolean {
+  return /[\u3400-\u9fff]/.test(text);
+}
+
+function renderQuoted(text: string, prose: boolean): string[] {
+  const shown = wrapDisplay(text);
+  if (prose) return [shown];
+  return ['```', shown, '```'];
+}
+
 export function findingChange(item: Finding): string {
   return inline(item.snippet || '').slice(0, 180);
 }
@@ -70,12 +122,8 @@ export function renderFindingComment(item: Finding): string {
   const fix = findingFix(item);
   const lines = [`**[${item.severity}] ${item.title}**`, '', `\`${location(item)}\``];
   if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
-  if (change) lines.push('', '当前改动：', '```', change, '```');
-  if (fix) {
-    lines.push('', '建议改为：');
-    if (fix.includes('\n') || /[;{}=()]/.test(fix)) lines.push('```', fix, '```');
-    else lines.push(fix);
-  }
+  if (change) lines.push('', '当前改动：', ...renderQuoted(change, false));
+  if (fix) lines.push('', '建议改为：', ...renderQuoted(fix, isProse(fix) || !/[;{}=()]/.test(fix)));
   lines.push('', '处理后请 resolve 这张卡片。', '', `<!-- ${CARD_MARKER}:${findingKey(item)} -->`);
   return lines.join('\n');
 }
@@ -84,9 +132,9 @@ function renderFindingBlock(item: Finding): string[] {
   const lines = [`#### [${item.severity}] ${item.title}`, `\`${location(item)}\` · ${item.ruleId}`];
   if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
   const change = findingChange(item);
-  if (change) lines.push('', '当前改动：', '```', change, '```');
+  if (change) lines.push('', '当前改动：', ...renderQuoted(change, false));
   const fix = findingFix(item);
-  if (fix) lines.push('', `建议改为：${fix}`);
+  if (fix) lines.push('', '建议改为：', ...renderQuoted(fix, isProse(fix) || !/[;{}=()]/.test(fix)));
   lines.push('');
   return lines;
 }

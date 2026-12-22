@@ -9,6 +9,7 @@ import {
   renderSummary,
   renderWecom,
   findingKey,
+  wrapDisplay,
 } from './report.js';
 
 test('renderMarkdown 在无问题时给出明确结论', () => {
@@ -54,7 +55,7 @@ test('报告带出改动行和修改建议', () => {
   assert.match(markdown, /\[P1\] 密钥写在源码里/);
   assert.match(markdown, /当前改动：/);
   assert.match(markdown, /const key = "\*\*\*"/);
-  assert.match(markdown, /建议改为：改成 process.env.API_KEY/);
+  assert.match(markdown, /建议改为：\n改成 process.env.API_KEY/);
   const wecom = renderWecom(report);
   assert.equal(wecom, '[!1](https://github.com/demo/pull/1) PR 已评论，请处理!');
   const comment = renderFindingComment(finding);
@@ -67,6 +68,28 @@ test('报告带出改动行和修改建议', () => {
   assert.match(summary, /每条问题单独成卡/);
   assert.match(summary, /刷新审查/);
   assert.doesNotMatch(summary, /密钥写在源码里/);
+});
+
+test('过长建议会换行，审查卡片不用横向拖很远', () => {
+  const suggestion =
+    'interface WorkerBindings 增加 ARK_API_KEY?: string；bindingsToEnv 使用 XAI_API_KEY: env.XAI_API_KEY ?? env.ARK_API_KEY；gate/routes 用 readServerEnv 读取备用 Key，README 注明迁移后删除旧变量。';
+  const comment = renderFindingComment({
+    severity: 'P2',
+    file: 'backend/api-server/src/worker.ts',
+    line: 46,
+    title: '更名后缺少兼容',
+    detail: '运行时读不到旧配置',
+    snippet: 'XAI_API_KEY: env.XAI_API_KEY,',
+    suggestion,
+    source: 'engine',
+    ruleId: 'engine.cursor',
+  });
+  const wrapped = wrapDisplay(suggestion);
+  assert.ok(wrapped.includes('\n'));
+  assert.ok(wrapped.split('\n').every((line) => line.length < suggestion.length));
+  assert.match(comment, /建议改为：\n/);
+  assert.doesNotMatch(comment, /建议改为：\n```/);
+  assert.match(comment, new RegExp(wrapped.split('\n')[0]!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
 });
 
 test('只有 P3 时结论为有备注且不阻塞', () => {

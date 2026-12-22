@@ -21,7 +21,7 @@ function buildPrompt(input: EngineInput): string {
     '最后单独一行输出 FINDINGS_JSON: 然后给出 JSON 数组。没有问题就输出 []。',
     '数组元素字段：severity(P1|P2|P3)、file、line、title、detail、snippet、suggestion。',
     'detail 说明当前这行代码有什么问题。snippet 必须是出问题的那一行原文。',
-    'suggestion 给出改后的写法；能写成代码就直接给代码，不要只说“请修复”。',
+    'suggestion 给出改后的写法；能写成代码就直接给代码，不要只说“请修复”。说明或代码超过一行时换行，不要写成一整行。',
     '如果这一行含密钥，snippet 里把密钥值打码成 ***。',
     '',
     `比较范围：${input.diff.base} -> ${input.diff.head}`,
