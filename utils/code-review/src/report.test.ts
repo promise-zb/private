@@ -375,11 +375,7 @@ test('审查失败原因会全部报出，企业微信失败放在最后', () =>
       ['PUBLISH_FAILED: GitHub 评论失败：HTTP 403', '企业微信通知失败：invalid webhook'],
       [finding],
     ),
-    [
-      '审查卡片没有写回成功，复检通过前不得合并',
-      '存在未处理的 P1/P2，复检通过前不得合并',
-      '审查结果未能发到企业微信',
-    ],
+    ['审查卡片没有写回成功，复检通过前不得合并', '存在未处理的 P1/P2，复检通过前不得合并', '审查结果未能发到企业微信'],
   );
   assert.deepEqual(reviewBlockingMessages(['已发送企业微信通知'], []), []);
   assert.deepEqual(reviewBlockingMessages(['企业微信通知失败：timeout'], []), ['审查结果未能发到企业微信']);

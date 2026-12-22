@@ -37,7 +37,7 @@ Secret 必须放在 Repository secrets。Environment secrets 不会自动注入�
 2. `.review.yml` 是否把 `notify` 设成了 `false`。
 3. 标准错误是否打印「已发送企业微信通知」。如果是「企业微信通知失败」，看返回的 `errmsg`。
 4. 机器人是否还在目标群里。Webhook 被重置后，旧地址会失效。
-5. 新建 PR 后如果立刻又推送，先看复检任务有没有补发「新 PR」。已经有 `wecom-opened` 标签或审查总结时不会再发这张消息。
+5. 新建 PR 后如果立刻又推送，先看复检任务有没有补发「新 PR」。已经有 `wecom-opened` 标签、标记评论或审查总结时不会再发这张消息。审查总结如果写在 issue 评论里，也算已经审查过。
 
 ## 本地提示跳过企业微信
 
