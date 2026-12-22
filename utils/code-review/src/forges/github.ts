@@ -3,6 +3,7 @@ import {
   isReviewSummary,
   needsAction,
   parseCardKey,
+  findingKey,
   renderApproval,
   renderFindingComment,
   renderSummary,
@@ -160,7 +161,7 @@ async function listThreads(repo: string, number: number, token: string): Promise
       { owner, name, number, cursor: cursor ?? null },
     );
     const page = data?.repository?.pullRequest?.reviewThreads;
-    if (!page) break;
+    if (!page) throw new Error('无法列出审查线程');
     for (const node of page.nodes ?? []) {
       const comments = node.comments?.nodes ?? [];
       const key = comments.map((comment) => parseCardKey(comment.body || '')).find(Boolean);
@@ -269,7 +270,9 @@ async function postReview(
     event,
   });
   if (!summary.ok) return false;
-  for (const comment of comments) await postStandaloneComment(repo, number, token, sha, comment);
+  for (const comment of comments) {
+    if (!(await postStandaloneComment(repo, number, token, sha, comment))) return false;
+  }
   return true;
 }
 
@@ -296,9 +299,11 @@ export const githubForge: Forge = {
     threads = await listThreads(repo, number, token);
 
     if (canApprove(report.findings, threads)) {
+      process.env.REVIEW_WECOM_STATE = 'merge';
       if (await alreadyApproved(repo, number, token, sha)) return `GitHub PR #${number} 已核准`;
       const approved = await postReview(repo, number, token, sha, renderApproval(report), 'APPROVE', []);
       if (approved) return `已核准 GitHub PR #${number}`;
+      process.env.REVIEW_WECOM_STATE = 'cards';
       const fallback = await githubJson(
         `https://api.github.com/repos/${repo}/issues/${number}/comments`,
         token,
@@ -307,23 +312,40 @@ export const githubForge: Forge = {
           body: `${renderApproval(report)}\n\n核准提交失败，请确认仓库已允许 GitHub Actions 批准 Pull Request。`,
         },
       );
-      if (!fallback.ok) return `GitHub 核准失败：HTTP ${fallback.status}`;
+      if (!fallback.ok) return `PUBLISH_FAILED: GitHub 核准失败：HTTP ${fallback.status}`;
       return `GitHub PR #${number} 复审通过，但核准未成功`;
     }
 
+    process.env.REVIEW_WECOM_STATE = needsAction(report.findings) ? 'action' : 'cards';
     const fallback = await fallbackPath(repo, number, token);
-    const comments = pendingCards(report.findings, threads)
-      .slice(0, 50)
-      .map((item) => toComment(item, fallback))
-      .filter((item): item is ReviewCommentPayload => Boolean(item));
     const event = needsAction(report.findings) ? 'REQUEST_CHANGES' : 'COMMENT';
-    const posted = await postReview(repo, number, token, sha, renderSummary(report), event, comments);
-    if (!posted) {
-      const res = await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
-        body: renderSummary(report),
-      });
-      if (!res.ok) return `GitHub 评论失败：HTTP ${res.status}`;
-      return `已评论 GitHub PR #${number}`;
+    let postedSummary = false;
+    for (;;) {
+      const pending = pendingCards(report.findings, threads);
+      if (pending.length === 0) break;
+      const before = new Set(pending.map((item) => findingKey(item)));
+      const comments = pending
+        .slice(0, 50)
+        .map((item) => toComment(item, fallback))
+        .filter((item): item is ReviewCommentPayload => Boolean(item));
+      const body = postedSummary ? '继续拆出审查卡片。' : renderSummary(report);
+      const posted = await postReview(repo, number, token, sha, body, event, comments);
+      if (!posted) {
+        const res = await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
+          body: renderSummary(report),
+        });
+        if (!res.ok) return `PUBLISH_FAILED: GitHub 评论失败：HTTP ${res.status}`;
+        if (report.findings.length > 0) {
+          return 'PUBLISH_FAILED: GitHub 审查卡片创建失败，请评论「刷新审查」重试';
+        }
+        return `已评论 GitHub PR #${number}`;
+      }
+      postedSummary = true;
+      threads = await listThreads(repo, number, token);
+      const left = pendingCards(report.findings, threads);
+      if (left.some((item) => before.has(findingKey(item))) && left.length >= pending.length) {
+        return 'PUBLISH_FAILED: GitHub 审查卡片没有全部发出，请评论「刷新审查」重试';
+      }
     }
     if (needsAction(report.findings)) {
       return `已在 GitHub PR #${number} 拆出审查卡片；P1/P2 未复检通过前不得合并`;

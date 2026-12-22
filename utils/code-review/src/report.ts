@@ -229,7 +229,11 @@ export function renderWecom(report: ReviewReport): string | undefined {
   const url = report.links?.pageUrl;
   if (!number || !url) return undefined;
   const pr = `[!${number}](${url})`;
-  return needsAction(report.findings) ? `${pr} PR 已评论，请处理!` : `${pr} PR 可以合并`;
+  if (needsAction(report.findings)) return `${pr} PR 已评论，请处理!`;
+  if (process.env.REVIEW_WECOM_STATE === 'cards' || report.findings.length > 0) {
+    return `${pr} PR 已评论，请先处理审查卡片`;
+  }
+  return `${pr} PR 可以合并`;
 }
 
 export interface MergedPullRequest {

@@ -48,6 +48,10 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
+  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
+    console.error('审查卡片没有写回成功，复检通过前不得合并');
+    process.exit(1);
+  }
   if (needsAction(report.findings)) {
     console.error('存在未处理的 P1/P2，复检通过前不得合并');
     process.exit(1);

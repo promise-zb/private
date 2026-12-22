@@ -146,6 +146,29 @@ test('只有 P3 时结论为有备注且不阻塞', () => {
   );
 });
 
+test('还有审查卡片时群消息不提示可以合并', () => {
+  const text = renderWecom({
+    repo: 'demo',
+    base: 'aaa',
+    head: 'bbb',
+    engine: 'cursor',
+    findings: [
+      {
+        severity: 'P3',
+        file: 'src/a.ts',
+        line: 2,
+        title: '格式不一致',
+        detail: 'oxfmt',
+        source: 'rule',
+        ruleId: 'javascript.oxfmt',
+      },
+    ],
+    skippedEngineReason: undefined,
+    links: { pageUrl: 'https://github.com/demo/pull/1', number: 1 },
+  });
+  assert.equal(text, '[!1](https://github.com/demo/pull/1) PR 已评论，请先处理审查卡片');
+});
+
 test('复检通过时群消息提示可以合并', () => {
   const text = renderWecom({
     repo: 'demo',
