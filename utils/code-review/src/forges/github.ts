@@ -331,7 +331,7 @@ export const githubForge: Forge = {
         },
       );
       if (!fallback.ok) return `PUBLISH_FAILED: GitHub 核准失败：HTTP ${fallback.status}`;
-      return `GitHub PR #${number} 复审通过，但核准未成功`;
+      return 'PUBLISH_FAILED: GitHub 核准未成功，请确认仓库已允许 GitHub Actions 批准 Pull Request';
     }
 
     process.env.REVIEW_WECOM_STATE = needsAction(report.findings) ? 'action' : 'cards';

@@ -108,7 +108,7 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
 2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 只打标，不检出代码，`code-review` 检查失败。
-3. 企业微信群应收到摘要，PR 上应出现评论。
+3. 企业微信群应收到审查卡片，PR 上应出现评论。
 4. 有 P1 / P2 时，Actions 里的 `code-review` 检查失败。处理完并推送后会自动复检。
 5. 在仓库 **Settings → Branches** 把 `code-review` 设为 `main` 的必过检查，否则检查失败时仍能点合并。
 6. 在仓库 **Settings → Actions → General → Workflow permissions** 打开 **Allow GitHub Actions to create and approve pull requests**，否则复审通过后无法提交核准。

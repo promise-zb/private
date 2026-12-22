@@ -224,16 +224,115 @@ export function pullRequestNumber(report: ReviewReport): number | undefined {
   return matched ? Number(matched[1]) : undefined;
 }
 
+const WECOM_BY_GITHUB: Record<string, { readonly userid: string; readonly name: string }> = {
+  'promise-zb': { userid: 'Promise', name: 'Promise' },
+};
+
+export function wecomUser(githubLogin: string | undefined): { userid: string; name: string } | undefined {
+  if (!githubLogin) return undefined;
+  return WECOM_BY_GITHUB[githubLogin];
+}
+
+function wecomReviewState(report: ReviewReport): 'action' | 'cards' | 'merge' | undefined {
+  if (!pullRequestNumber(report) || !report.links?.pageUrl) return undefined;
+  if (needsAction(report.findings)) return 'action';
+  if (process.env.REVIEW_WECOM_STATE === 'cards' || report.findings.length > 0) return 'cards';
+  return 'merge';
+}
+
+function wecomReviewView(report: ReviewReport):
+  | {
+      readonly title: string;
+      readonly mention: string;
+      readonly quote: string;
+      readonly color: 0 | 2 | 3;
+    }
+  | undefined {
+  const state = wecomReviewState(report);
+  if (!state) return undefined;
+  const trigger = report.links?.trigger;
+  const counts = `P1 ${countSeverity(report.findings, 'P1')} / P2 ${countSeverity(report.findings, 'P2')} / P3 ${countSeverity(report.findings, 'P3')}`;
+  if (state === 'merge') {
+    return {
+      title: trigger === 'opened' ? 'PR 已通过评审' : 'PR 复检通过，可以合并',
+      mention: 'PR 可以合并',
+      quote: '审查卡片已处理完，可以合并',
+      color: 3,
+    };
+  }
+  if (state === 'cards') {
+    return {
+      title: '完成一轮评审，请先处理审查卡片',
+      mention: 'PR 已评论，请先处理审查卡片',
+      quote: counts,
+      color: 0,
+    };
+  }
+  if (trigger === 'opened') {
+    return {
+      title: '新 PR · 请及时处理',
+      mention: '新 PR 已评论，请处理!',
+      quote: counts,
+      color: 2,
+    };
+  }
+  if (trigger === 'refresh') {
+    return {
+      title: '已刷新审查 · 请再次处理',
+      mention: '审查已刷新，请处理!',
+      quote: counts,
+      color: 2,
+    };
+  }
+  return {
+    title: trigger === 'updated' ? 'PR 已更新 · 请再次处理' : 'PR 已评论，请处理',
+    mention: trigger === 'updated' ? 'PR 已更新，请处理!' : 'PR 已评论，请处理!',
+    quote: counts,
+    color: 2,
+  };
+}
+
 export function renderWecom(report: ReviewReport): string | undefined {
   const number = pullRequestNumber(report);
   const url = report.links?.pageUrl;
-  if (!number || !url) return undefined;
-  const pr = `[!${number}](${url})`;
-  if (needsAction(report.findings)) return `${pr} PR 已评论，请处理!`;
-  if (process.env.REVIEW_WECOM_STATE === 'cards' || report.findings.length > 0) {
-    return `${pr} PR 已评论，请先处理审查卡片`;
-  }
-  return `${pr} PR 可以合并`;
+  const view = wecomReviewView(report);
+  if (!number || !url || !view) return undefined;
+  return `[!${number}](${url}) ${view.mention}`;
+}
+
+export function renderWecomMention(report: ReviewReport): string | undefined {
+  const user = wecomUser(report.links?.author);
+  const text = renderWecom(report);
+  if (!user || !text) return undefined;
+  return `<@${user.userid}> ${text}`;
+}
+
+export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
+  const number = pullRequestNumber(report);
+  const url = report.links?.pageUrl;
+  const view = wecomReviewView(report);
+  if (!number || !url || !view) return undefined;
+  const user = wecomUser(report.links?.author);
+  const author = user?.name || report.links?.author;
+  const title = report.links?.title?.trim() || `PR #${number}`;
+  const rows: Record<string, unknown>[] = [];
+  if (user) rows.push({ type: 3, keyname: '作者', value: user.name, userid: user.userid });
+  else if (author) rows.push({ keyname: '作者', value: clip(author, 26) });
+  rows.push({ keyname: '状态', value: clip(view.quote, 26) });
+  return {
+    card_type: 'text_notice',
+    source: { desc: 'code-bot', desc_color: view.color },
+    main_title: { title: view.title, desc: clip(report.repo, 30) },
+    quote_area: {
+      type: 1,
+      url,
+      title: `!${number} ${clip(title, 40)}`,
+      quote_text: author ? `作者 ${author}\n${view.quote}` : view.quote,
+    },
+    horizontal_content_list: rows,
+    jump_list: [{ type: 1, url, title: view.color === 3 ? '去合并' : '查看 PR' }],
+    card_action: { type: 1, url },
+  };
 }
 
 export interface MergedPullRequest {

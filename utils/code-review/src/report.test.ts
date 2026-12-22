@@ -8,6 +8,8 @@ import {
   renderMergedWecom,
   renderSummary,
   renderWecom,
+  renderWecomCard,
+  renderWecomMention,
   findingKey,
   wrapDisplay,
 } from './report.js';
@@ -180,6 +182,122 @@ test('复检通过时群消息提示可以合并', () => {
     links: { pageUrl: 'https://github.com/demo/pull/2344', number: 2344 },
   });
   assert.equal(text, '[!2344](https://github.com/demo/pull/2344) PR 可以合并');
+});
+
+test('审查通知卡片带上标题、作者和跳转', () => {
+  const card = renderWecomCard({
+    repo: 'promise-zb/private',
+    base: 'aaa',
+    head: 'bbb',
+    engine: 'cursor',
+    findings: [
+      {
+        severity: 'P2',
+        file: 'src/a.ts',
+        line: 2,
+        title: '缺少错误处理',
+        detail: '失败后没有提示',
+        source: 'engine',
+        ruleId: 'engine.cursor',
+      },
+    ],
+    skippedEngineReason: undefined,
+    links: {
+      pageUrl: 'https://github.com/promise-zb/private/pull/4',
+      number: 4,
+      title: 'feat: AI工作台改用 grok 4.7',
+      author: 'promise-zb',
+      trigger: 'opened',
+    },
+  });
+  assert.equal(card?.card_type, 'text_notice');
+  assert.deepEqual(card?.main_title, { title: '新 PR · 请及时处理', desc: 'promise-zb/private' });
+  assert.match(JSON.stringify(card), /!4 feat: AI工作台改用 grok 4.7/);
+  assert.match(JSON.stringify(card), /Promise/);
+  assert.equal(
+    (card?.card_action as { url?: string } | undefined)?.url,
+    'https://github.com/promise-zb/private/pull/4',
+  );
+  assert.equal(
+    renderWecomMention({
+      repo: 'promise-zb/private',
+      base: 'aaa',
+      head: 'bbb',
+      engine: 'cursor',
+      findings: [
+        {
+          severity: 'P2',
+          file: 'src/a.ts',
+          line: 2,
+          title: '缺少错误处理',
+          detail: '失败后没有提示',
+          source: 'engine',
+          ruleId: 'engine.cursor',
+        },
+      ],
+      skippedEngineReason: undefined,
+      links: {
+        pageUrl: 'https://github.com/promise-zb/private/pull/4',
+        number: 4,
+        author: 'promise-zb',
+        trigger: 'opened',
+      },
+    }),
+    '<@Promise> [!4](https://github.com/promise-zb/private/pull/4) 新 PR 已评论，请处理!',
+  );
+});
+
+test('不同 PR 状态会换成对应卡片标题', () => {
+  const base = {
+    repo: 'promise-zb/private',
+    base: 'aaa',
+    head: 'bbb',
+    engine: 'cursor',
+    skippedEngineReason: undefined,
+    links: {
+      pageUrl: 'https://github.com/promise-zb/private/pull/4',
+      number: 4,
+      title: 'feat: demo',
+      author: 'promise-zb',
+    },
+  };
+  const finding = {
+    severity: 'P2' as const,
+    file: 'src/a.ts',
+    line: 2,
+    title: '缺少错误处理',
+    detail: '失败后没有提示',
+    source: 'engine' as const,
+    ruleId: 'engine.cursor',
+  };
+  assert.equal(
+    (
+      renderWecomCard({ ...base, findings: [finding], links: { ...base.links, trigger: 'updated' } })?.main_title as {
+        title?: string;
+      }
+    ).title,
+    'PR 已更新 · 请再次处理',
+  );
+  assert.equal(
+    (
+      renderWecomCard({ ...base, findings: [finding], links: { ...base.links, trigger: 'refresh' } })?.main_title as {
+        title?: string;
+      }
+    ).title,
+    '已刷新审查 · 请再次处理',
+  );
+  assert.equal(
+    (
+      renderWecomCard({
+        ...base,
+        findings: [{ ...finding, severity: 'P3', title: '格式不一致' }],
+      })?.main_title as { title?: string }
+    ).title,
+    '完成一轮评审，请先处理审查卡片',
+  );
+  const passed = renderWecomCard({ ...base, findings: [], links: { ...base.links, trigger: 'updated' } });
+  assert.equal((passed?.main_title as { title?: string }).title, 'PR 复检通过，可以合并');
+  assert.equal((passed?.source as { desc_color?: number }).desc_color, 3);
 });
 
 test('合并通知带上 PR 标题和链接', () => {
