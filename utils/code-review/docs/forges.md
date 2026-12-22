@@ -31,7 +31,7 @@ pnpm --filter @local/code-review review -- --base <base>
 | 重新打开 PR | 是 |
 | 审查中去掉 `code-review` | 中止本次审查 |
 | 仍有 P1 / P2 | 检查失败，不得合并 |
-| 复检后没有 P1 / P2 | 检查通过，可以合并 |
+| 复检后没有 P1 / P2 | 检查通过；审查卡片全部 resolve 后核准 |
 | PR 合并 | 不审查，向企业微信群发合并提醒 |
 | `workflow_dispatch` | 是 |
 | push 到任意分支，包括 `main` | 否 |
@@ -43,11 +43,11 @@ pnpm --filter @local/code-review review -- --base <base>
 - `CURSOR_API_KEY`
 - `WECOM_WEBHOOK_URL`
 
-`GITHUB_TOKEN` 由 Actions 自动提供。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论并给 PR 打 `code-review` 标签。
+`GITHUB_TOKEN` 由 Actions 自动提供。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论、resolve 卡片、提交核准，并给 PR 打 `code-review` 标签。仓库还要允许 GitHub Actions 批准 Pull Request。若配置了审查用 GitHub App，回写会改用该 App 的身份。
 
 ### 回写行为
 
-- PR：发一条总结评论。有 P1 / P2 时提交 Request changes，并对有行号的 P1 / P2 在对应行留下修改建议。P3 只写在总结里。
+- PR：发一条总结评论。每条 P1 / P2 / P3 单独成一张可 resolve 的审查卡片。有 P1 / P2 时提交 Request changes。复检后问题消失的卡片会自动 resolve。全部卡片 resolve 且没有剩余问题后，提交核准。
 - 手动运行且当前不是 PR：跳过评论，结果写在 Actions 日志里，并通知企业微信。
 
 ### 其他 GitHub 仓库

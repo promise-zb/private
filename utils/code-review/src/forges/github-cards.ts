@@ -1,0 +1,42 @@
+import { findingKey } from '../report.js';
+import type { Finding } from '../types.js';
+
+export interface ReviewCommentPayload {
+  readonly path: string;
+  readonly body: string;
+  readonly line?: number;
+  readonly side?: 'RIGHT';
+  readonly subject_type?: 'file' | 'line';
+}
+
+export interface ReviewThread {
+  readonly id: string;
+  readonly isResolved: boolean;
+  readonly key: string;
+}
+
+export function commentTarget(item: Finding, fallbackPath: string): ReviewCommentPayload {
+  const path = item.file || fallbackPath;
+  if (item.file && item.line > 0) {
+    return { path, line: item.line, side: 'RIGHT', body: '' };
+  }
+  return { path, subject_type: 'file', body: '' };
+}
+
+export function pendingCards(findings: readonly Finding[], threads: readonly ReviewThread[]): Finding[] {
+  const open = new Set(threads.filter((thread) => !thread.isResolved).map((thread) => thread.key));
+  return findings.filter((item) => !open.has(findingKey(item)));
+}
+
+export function staleThreads(findings: readonly Finding[], threads: readonly ReviewThread[]): ReviewThread[] {
+  const live = new Set(findings.map((item) => findingKey(item)));
+  return threads.filter((thread) => !thread.isResolved && !live.has(thread.key));
+}
+
+export function unresolvedCount(threads: readonly ReviewThread[]): number {
+  return threads.filter((thread) => !thread.isResolved).length;
+}
+
+export function canApprove(findings: readonly Finding[], threads: readonly ReviewThread[]): boolean {
+  return findings.length === 0 && unresolvedCount(threads) === 0;
+}

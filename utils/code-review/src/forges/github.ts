@@ -1,6 +1,24 @@
 import { readFile } from 'node:fs/promises';
-import { inlineFindings, needsAction, renderFindingComment } from '../report.js';
+import {
+  isReviewSummary,
+  needsAction,
+  parseCardKey,
+  renderApproval,
+  renderFindingComment,
+  renderSummary,
+} from '../report.js';
+import type { Finding, ReviewReport } from '../types.js';
+import {
+  canApprove,
+  commentTarget,
+  pendingCards,
+  staleThreads,
+  type ReviewCommentPayload,
+  type ReviewThread,
+} from './github-cards.js';
 import type { Forge } from './types.js';
+
+const BOT_LOGINS = new Set(['github-actions[bot]', 'code-bot[bot]']);
 
 async function pullNumber(): Promise<number | undefined> {
   if (process.env.GITHUB_PR_NUMBER) return Number(process.env.GITHUB_PR_NUMBER);
@@ -22,12 +40,33 @@ async function githubJson(url: string, token: string, method: string, body?: unk
   });
 }
 
-async function dismissPreviousRequests(repo: string, number: number, token: string): Promise<void> {
+async function githubGraphql<T>(
+  token: string,
+  query: string,
+  variables: Record<string, unknown>,
+): Promise<T | undefined> {
+  const res = await githubJson('https://api.github.com/graphql', token, 'POST', { query, variables });
+  if (!res.ok) return undefined;
+  const payload = (await res.json()) as { data?: T; errors?: unknown };
+  if (payload.errors || !payload.data) return undefined;
+  return payload.data;
+}
+
+function isOurBot(login: string | undefined, body?: string): boolean {
+  if (!login) return false;
+  if (BOT_LOGINS.has(login)) return true;
+  const extra = process.env.CODE_BOT_LOGIN?.trim();
+  if (extra && login === extra) return true;
+  return Boolean(body && login.endsWith('[bot]') && isReviewSummary(body));
+}
+
+async function dismissPreviousReviews(repo: string, number: number, token: string): Promise<void> {
   const res = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews`, token, 'GET');
   if (!res.ok) return;
-  const reviews = (await res.json()) as { id?: number; state?: string; user?: { login?: string } }[];
+  const reviews = (await res.json()) as { id?: number; state?: string; body?: string; user?: { login?: string } }[];
   for (const review of reviews) {
-    if (review.state !== 'CHANGES_REQUESTED' || review.user?.login !== 'github-actions[bot]' || !review.id) continue;
+    if (!review.id || !isOurBot(review.user?.login, review.body)) continue;
+    if (review.state !== 'CHANGES_REQUESTED' && review.state !== 'APPROVED') continue;
     await githubJson(
       `https://api.github.com/repos/${repo}/pulls/${number}/reviews/${review.id}/dismissals`,
       token,
@@ -40,37 +79,208 @@ async function dismissPreviousRequests(repo: string, number: number, token: stri
   }
 }
 
+async function alreadyApproved(repo: string, number: number, token: string, sha: string): Promise<boolean> {
+  const res = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews`, token, 'GET');
+  if (!res.ok) return false;
+  const reviews = (await res.json()) as {
+    state?: string;
+    body?: string;
+    commit_id?: string;
+    user?: { login?: string };
+  }[];
+  return reviews.some(
+    (review) =>
+      review.state === 'APPROVED' &&
+      isOurBot(review.user?.login, review.body) &&
+      review.commit_id === sha &&
+      Boolean(review.body?.startsWith('核准')),
+  );
+}
+
+async function pullHeadSha(repo: string, number: number, token: string): Promise<string | undefined> {
+  const fromEnv = process.env.GITHUB_PR_HEAD_SHA?.trim();
+  if (fromEnv) return fromEnv;
+  const res = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}`, token, 'GET');
+  if (!res.ok) return process.env.GITHUB_SHA?.trim();
+  const pull = (await res.json()) as { head?: { sha?: string } };
+  return pull.head?.sha || process.env.GITHUB_SHA?.trim();
+}
+
+async function fallbackPath(repo: string, number: number, token: string): Promise<string> {
+  const res = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/files?per_page=1`, token, 'GET');
+  if (!res.ok) return '';
+  const files = (await res.json()) as { filename?: string }[];
+  return files[0]?.filename || '';
+}
+
+async function listThreads(repo: string, number: number, token: string): Promise<ReviewThread[]> {
+  const [owner, name] = repo.split('/');
+  if (!owner || !name) return [];
+  const data = await githubGraphql<{
+    repository?: {
+      pullRequest?: {
+        reviewThreads?: {
+          nodes?: {
+            id?: string;
+            isResolved?: boolean;
+            comments?: { nodes?: { body?: string; author?: { login?: string } }[] };
+          }[];
+        };
+      };
+    };
+  }>(
+    token,
+    `query($owner: String!, $name: String!, $number: Int!) {
+      repository(owner: $owner, name: $name) {
+        pullRequest(number: $number) {
+          reviewThreads(first: 100) {
+            nodes {
+              id
+              isResolved
+              comments(first: 1) { nodes { body author { login } } }
+            }
+          }
+        }
+      }
+    }`,
+    { owner, name, number },
+  );
+  const nodes = data?.repository?.pullRequest?.reviewThreads?.nodes ?? [];
+  const threads: ReviewThread[] = [];
+  for (const node of nodes) {
+    const body = node.comments?.nodes?.[0]?.body || '';
+    const key = parseCardKey(body);
+    if (!node.id || !key) continue;
+    threads.push({ id: node.id, isResolved: Boolean(node.isResolved), key });
+  }
+  return threads;
+}
+
+async function resolveThread(token: string, id: string): Promise<void> {
+  await githubGraphql(
+    token,
+    `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`,
+    { id },
+  );
+}
+
+function toComment(item: Finding, fallback: string): ReviewCommentPayload | undefined {
+  const target = commentTarget(item, fallback);
+  if (!target.path) return undefined;
+  return { ...target, body: renderFindingComment(item) };
+}
+
+async function postStandaloneComment(
+  repo: string,
+  number: number,
+  token: string,
+  sha: string,
+  comment: ReviewCommentPayload,
+): Promise<boolean> {
+  const payload: Record<string, unknown> = {
+    body: comment.body,
+    commit_id: sha,
+    path: comment.path,
+  };
+  if (comment.subject_type === 'file' || !comment.line) payload.subject_type = 'file';
+  else {
+    payload.line = comment.line;
+    payload.side = 'RIGHT';
+  }
+  const res = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/comments`, token, 'POST', payload);
+  if (res.ok) return true;
+  if (payload.subject_type === 'file') return false;
+  const retry = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/comments`, token, 'POST', {
+    body: comment.body,
+    commit_id: sha,
+    path: comment.path,
+    subject_type: 'file',
+  });
+  return retry.ok;
+}
+
+async function postReview(
+  repo: string,
+  number: number,
+  token: string,
+  sha: string,
+  body: string,
+  event: 'REQUEST_CHANGES' | 'COMMENT' | 'APPROVE',
+  comments: readonly ReviewCommentPayload[],
+): Promise<boolean> {
+  const review = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews`, token, 'POST', {
+    commit_id: sha,
+    body,
+    event,
+    comments,
+  });
+  if (review.ok) return true;
+  if (comments.length === 0) return false;
+  const summary = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews`, token, 'POST', {
+    commit_id: sha,
+    body,
+    event,
+  });
+  if (!summary.ok) return false;
+  for (const comment of comments) await postStandaloneComment(repo, number, token, sha, comment);
+  return true;
+}
+
 export const githubForge: Forge = {
   id: 'github',
-  async publish(report, markdown) {
+  async publish(report: ReviewReport) {
     const token = process.env.GITHUB_TOKEN?.trim();
     const repo = process.env.GITHUB_REPOSITORY?.trim();
     const number = await pullNumber();
     if (!token || !repo) return '缺少 GITHUB_TOKEN 或 GITHUB_REPOSITORY，跳过 PR 评论';
     if (!number) return '当前不是 Pull Request，跳过评论；结果仍会发到企业微信（若已配置）';
-    const comments = inlineFindings(report.findings)
-      .slice(0, 20)
-      .map((item) => ({ path: item.file, line: item.line, side: 'RIGHT', body: renderFindingComment(item) }));
-    const sha = process.env.GITHUB_SHA?.trim();
-    const event = needsAction(report.findings) ? 'REQUEST_CHANGES' : 'COMMENT';
-    if (sha) {
-      await dismissPreviousRequests(repo, number, token);
-      const review = await githubJson(`https://api.github.com/repos/${repo}/pulls/${number}/reviews`, token, 'POST', {
-        commit_id: sha,
-        body: markdown,
-        event,
-        comments,
+    const sha = await pullHeadSha(repo, number, token);
+    if (!sha) {
+      const res = await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
+        body: renderSummary(report),
       });
-      if (review.ok) {
-        return needsAction(report.findings)
-          ? `已在 GitHub PR #${number} 请求修改；P1/P2 未复检通过前不得合并`
-          : `已评论 GitHub PR #${number}，本次复检通过`;
-      }
+      if (!res.ok) return `GitHub 评论失败：HTTP ${res.status}`;
+      return `已评论 GitHub PR #${number}`;
     }
-    const res = await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
-      body: markdown,
-    });
-    if (!res.ok) return `GitHub 评论失败：HTTP ${res.status}`;
-    return `已评论 GitHub PR #${number}`;
+
+    await dismissPreviousReviews(repo, number, token);
+    let threads = await listThreads(repo, number, token);
+    for (const thread of staleThreads(report.findings, threads)) await resolveThread(token, thread.id);
+    threads = await listThreads(repo, number, token);
+
+    if (canApprove(report.findings, threads)) {
+      if (await alreadyApproved(repo, number, token, sha)) return `GitHub PR #${number} 已核准`;
+      const approved = await postReview(repo, number, token, sha, renderApproval(report), 'APPROVE', []);
+      if (approved) return `已核准 GitHub PR #${number}`;
+      const fallback = await githubJson(
+        `https://api.github.com/repos/${repo}/issues/${number}/comments`,
+        token,
+        'POST',
+        {
+          body: `${renderApproval(report)}\n\n核准提交失败，请确认仓库已允许 GitHub Actions 批准 Pull Request。`,
+        },
+      );
+      if (!fallback.ok) return `GitHub 核准失败：HTTP ${fallback.status}`;
+      return `GitHub PR #${number} 复审通过，但核准未成功`;
+    }
+
+    const fallback = await fallbackPath(repo, number, token);
+    const comments = pendingCards(report.findings, threads)
+      .slice(0, 50)
+      .map((item) => toComment(item, fallback))
+      .filter((item): item is ReviewCommentPayload => Boolean(item));
+    const event = needsAction(report.findings) ? 'REQUEST_CHANGES' : 'COMMENT';
+    const posted = await postReview(repo, number, token, sha, renderSummary(report), event, comments);
+    if (!posted) {
+      const res = await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
+        body: renderSummary(report),
+      });
+      if (!res.ok) return `GitHub 评论失败：HTTP ${res.status}`;
+      return `已评论 GitHub PR #${number}`;
+    }
+    if (needsAction(report.findings)) {
+      return `已在 GitHub PR #${number} 拆出审查卡片；P1/P2 未复检通过前不得合并`;
+    }
+    return `已在 GitHub PR #${number} 留下审查卡片，待全部 resolve 且复审通过后核准`;
   },
 };

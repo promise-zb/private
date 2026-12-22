@@ -19,8 +19,23 @@ export function needsAction(findings: readonly Finding[]): boolean {
   return findings.some((item) => item.severity === 'P1' || item.severity === 'P2');
 }
 
-export function inlineFindings(findings: readonly Finding[]): Finding[] {
-  return sortFindings(findings).filter((item) => item.severity !== 'P3' && item.file && item.line > 0);
+export const CARD_MARKER = 'code-review-card';
+
+export function cardFindings(findings: readonly Finding[]): Finding[] {
+  return sortFindings(findings);
+}
+
+export function findingKey(item: Finding): string {
+  return encodeURIComponent([item.ruleId, item.file, String(item.line), item.title].join('\n'));
+}
+
+export function parseCardKey(body: string): string | undefined {
+  const matched = new RegExp(`<!--\\s*${CARD_MARKER}:([^\\s>]+)\\s*-->`).exec(body);
+  return matched?.[1];
+}
+
+export function isReviewSummary(body: string): boolean {
+  return body.startsWith('## Code Review') || body.startsWith('核准');
 }
 
 function location(item: Finding): string {
@@ -61,6 +76,7 @@ export function renderFindingComment(item: Finding): string {
     if (fix.includes('\n') || /[;{}=()]/.test(fix)) lines.push('```', fix, '```');
     else lines.push(fix);
   }
+  lines.push('', '处理后请 resolve 这张卡片。', '', `<!-- ${CARD_MARKER}:${findingKey(item)} -->`);
   return lines.join('\n');
 }
 
@@ -75,8 +91,7 @@ function renderFindingBlock(item: Finding): string[] {
   return lines;
 }
 
-export function renderMarkdown(report: ReviewReport): string {
-  const findings = sortFindings(report.findings);
+function renderHeader(report: ReviewReport, findings: readonly Finding[]): string[] {
   const links = report.links;
   const lines = [
     `## Code Review`,
@@ -94,6 +109,30 @@ export function renderMarkdown(report: ReviewReport): string {
     links?.pageUrl ? `- 变更：${links.pageUrl}` : '',
   ].filter((line) => line !== '');
   if (report.skippedEngineReason) lines.push(`- 引擎说明：${report.skippedEngineReason}`);
+  return lines;
+}
+
+export function renderSummary(report: ReviewReport): string {
+  const findings = sortFindings(report.findings);
+  const lines = renderHeader(report, findings);
+  lines.push('');
+  if (findings.length === 0) {
+    lines.push('未发现需要报告的问题。全部审查卡片 resolve 且复审通过后，将由核准人核准。');
+    return lines.join('\n');
+  }
+  lines.push('每条问题单独成卡。P1、P2、P3 都可以 resolve。全部 resolve 且复审通过后才会核准。');
+  return lines.join('\n');
+}
+
+export function renderApproval(report: ReviewReport): string {
+  const findings = sortFindings(report.findings);
+  const lines = ['核准', '', '复审通过，审查评论均已处理。', '', ...renderHeader(report, findings)];
+  return lines.join('\n');
+}
+
+export function renderMarkdown(report: ReviewReport): string {
+  const findings = sortFindings(report.findings);
+  const lines = renderHeader(report, findings);
   lines.push('');
   if (findings.length === 0) {
     lines.push('未发现需要报告的问题。');

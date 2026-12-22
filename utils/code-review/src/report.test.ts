@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { needsAction, renderFindingComment, renderMarkdown, renderMergedWecom, renderWecom } from './report.js';
+import {
+  needsAction,
+  parseCardKey,
+  renderFindingComment,
+  renderMarkdown,
+  renderMergedWecom,
+  renderSummary,
+  renderWecom,
+  findingKey,
+} from './report.js';
 
 test('renderMarkdown 在无问题时给出明确结论', () => {
   const text = renderMarkdown({
@@ -52,6 +61,11 @@ test('报告带出改动行和修改建议', () => {
   assert.match(comment, /\[P1\]/);
   assert.match(comment, /当前改动：/);
   assert.match(comment, /建议改为：/);
+  assert.match(comment, /resolve 这张卡片/);
+  assert.equal(parseCardKey(comment), findingKey(finding));
+  const summary = renderSummary(report);
+  assert.match(summary, /每条问题单独成卡/);
+  assert.doesNotMatch(summary, /密钥写在源码里/);
 });
 
 test('只有 P3 时结论为有备注且不阻塞', () => {

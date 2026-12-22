@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { commandExists, runCmd } from '../cmd.js';
 import type { ChangedFile, Finding } from '../types.js';
+import { locateFromOutput } from './locate.js';
 import type { RulePack } from './types.js';
 
 async function exists(path: string): Promise<boolean> {
@@ -28,10 +29,11 @@ async function findManifestRoot(cwd: string, files: readonly ChangedFile[], name
 }
 
 function toolFinding(ruleId: string, title: string, output: string, severity: Finding['severity'] = 'P2'): Finding {
+  const loc = locateFromOutput(output);
   return {
     severity,
-    file: '',
-    line: 0,
+    file: loc.file,
+    line: loc.line,
     title,
     detail: output.trim().slice(-4000),
     snippet: output

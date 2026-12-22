@@ -93,11 +93,22 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Create review bot token
+        id: review-bot
+        if: ${{ secrets.CODE_BOT_APP_ID != '' && secrets.CODE_BOT_PRIVATE_KEY != '' }}
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.CODE_BOT_APP_ID }}
+          private-key: ${{ secrets.CODE_BOT_PRIVATE_KEY }}
+
       - name: Review
         env:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.review-bot.outputs.token || secrets.GITHUB_TOKEN }}
+          GITHUB_PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CODE_BOT_LOGIN: ${{ vars.CODE_BOT_LOGIN }}
           REVIEW_BASE: ${{ format('origin/{0}', github.base_ref) }}
         run: |
           BASE="$REVIEW_BASE"

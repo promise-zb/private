@@ -23,7 +23,7 @@ async function main(): Promise<void> {
 环境变量：
   CURSOR_API_KEY         Grok Build SDK 用户 API key
   WECOM_WEBHOOK_URL      企业微信群机器人
-  GITHUB_TOKEN           GitHub PR 评论
+  GITHUB_TOKEN           GitHub PR 评论和核准
   GITEE_TOKEN            Gitee PR 评论
 
 详细说明见 utils/code-review/README.md

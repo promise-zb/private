@@ -2,6 +2,7 @@ import { access } from 'node:fs/promises';
 import { join } from 'node:path';
 import { runCmd } from '../cmd.js';
 import type { ChangedFile, Finding } from '../types.js';
+import { locateFromOutput } from './locate.js';
 import type { RulePack } from './types.js';
 
 const jsExt = /\.(?:[cm]?[jt]sx?)$/;
@@ -27,15 +28,15 @@ function toolFinding(
   severity: Finding['severity'] = 'P2',
 ): Finding {
   const text = output.trim();
-  const loc = /([^\s:]+\.(?:[cm]?[jt]sx?)):(\d+)/.exec(text);
+  const loc = locateFromOutput(text);
   const snippet = text
     .split('\n')
     .map((line) => line.trim())
     .find((line) => line.length > 0);
   return {
     severity,
-    file: loc?.[1] ?? '',
-    line: loc ? Number(loc[2]) : 0,
+    file: loc.file,
+    line: loc.line,
     title,
     detail: text.slice(0, 4000),
     snippet: snippet?.slice(0, 200),

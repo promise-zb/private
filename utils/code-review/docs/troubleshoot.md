@@ -75,7 +75,13 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 `code-review` 检查失败后，如果仓库没有把这项检查设为 `main` 的必过检查，GitHub 仍允许点合并。到 **Settings → Branches** 打开保护，并勾选 `code-review`。
 
-只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。
+只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。GitHub 上仍要把 P3 卡片 resolve，并且复审没有剩余问题，才会出现核准。
+
+## 复审通过了，但 PR 上没有核准
+
+1. 是否还有未 resolve 的审查卡片。
+2. 仓库是否打开 **Allow GitHub Actions to create and approve pull requests**。
+3. 当前是不是 Pull Request。手动运行且没有 PR 时不会核准。
 
 ## Gitee 上 AI 审查被跳过
 
