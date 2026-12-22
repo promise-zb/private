@@ -1,7 +1,7 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
-# 新建 PR（opened）即运行审查，并立刻向企业微信群发「新 PR」消息；synchronize/reopened 也直接审查。
+# 新建 PR（opened）即运行审查。同仓库会先发「新 PR」消息，再发审查结果；synchronize/reopened 也直接审查。
 # 重新勾选 code-review 标签，或在 PR 评论「刷新审查」，都会强制复检。
 # if 条件里不能写 secrets，否则整份 workflow 会被判为无效，推送和改标签都不会跑。
 # P1/P2 未处理完时本检查失败，不得合并。
@@ -63,51 +63,14 @@ jobs:
       - name: Stop in-progress review
         run: echo "已中止该 PR 正在运行的 Code Review"
 
-  notify_opened:
-    if: |
-      github.event_name == 'pull_request' &&
-      github.event.action == 'opened' &&
-      github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10.13.1
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Notify opened PR
-        env:
-          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
-        run: pnpm --filter @local/code-review review -- --notify-opened
-
   review:
     name: code-review
-    # 同仓库新建 PR 时先等「新 PR」通知发完，避免审查结果抢在前面。
-    needs: notify_opened
     # resolveReviewThread 需要 contents: write。只有 pull-requests: write 时回复能成功，resolve 会被拒绝。
     permissions:
       contents: write
       pull-requests: write
       issues: write
     if: |
-      always() &&
-      !cancelled() &&
-      (
-        needs.notify_opened.result == 'success' ||
-        needs.notify_opened.result == 'failure' ||
-        needs.notify_opened.result == 'skipped'
-      ) &&
-      (
       github.event_name == 'workflow_dispatch' ||
       (
         github.event_name == 'pull_request' &&
@@ -131,7 +94,6 @@ jobs:
           startsWith(github.event.comment.body, '刷新审查') ||
           startsWith(github.event.comment.body, '/code-review')
         )
-      )
       )
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -211,6 +173,14 @@ jobs:
           echo "fork PR 不检出代码，本次审查跳过，检查失败。请在同仓库开 PR 后再审。"
           exit 1
 
+      - name: Notify opened PR
+        id: opened_notify
+        if: github.event_name == 'pull_request' && github.event.action == 'opened' && steps.pr.outputs.fork != 'true'
+        continue-on-error: true
+        env:
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+        run: pnpm --filter @local/code-review review -- --notify-opened
+
       - name: Review
         if: steps.pr.outputs.fork != 'true'
         env:
@@ -226,6 +196,10 @@ jobs:
             BASE="HEAD~1"
           fi
           pnpm --filter @local/code-review review -- --base "$BASE"
+
+      - name: Fail when opened notify failed
+        if: steps.opened_notify.outcome == 'failure'
+        run: exit 1
 
   notify_merged:
     if: |
