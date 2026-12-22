@@ -7,6 +7,7 @@ rules:
 ignore:
   - utils/wechat-account-article/collections/**
   - apps/desktop/office-engine/target/**
+  - apps/web/office/dist/**
   - apps/console/blog/src/guides/**
 notify: true
 publish: true

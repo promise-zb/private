@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react'
-import { Modal as NativeModal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native'
+import type { ReactNode } from 'react';
+import { Modal as NativeModal, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 interface ModalProps {
-  contentText: ReactNode
-  title: ReactNode
-  successFn?: () => void
-  cancelFn?: () => void
-  confirmText?: string
-  cancelText?: string
+  contentText: ReactNode;
+  title: ReactNode;
+  successFn?: () => void;
+  cancelFn?: () => void;
+  confirmText?: string;
+  cancelText?: string;
 }
 
 export default function Modal({
@@ -18,7 +18,7 @@ export default function Modal({
   cancelText = '取消',
   confirmText = '确定',
 }: ModalProps) {
-  const screen = useWindowDimensions()
+  const screen = useWindowDimensions();
 
   return (
     <NativeModal transparent animationType="fade" visible onRequestClose={cancelFn}>
@@ -37,7 +37,7 @@ export default function Modal({
         </View>
       </View>
     </NativeModal>
-  )
+  );
 }
 
 const styles = StyleSheet.create({
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   primaryText: {
     color: '#fff',
   },
-})
+});

@@ -62,9 +62,7 @@ impl App {
     }
 
     pub(super) fn hit(&mut self, x: f32, y: f32) -> Option<usize> {
-        let Some(window) = self.window.clone() else {
-            return None;
-        };
+        let window = self.window.clone()?;
         let size = window.inner_size();
         let place = self.placement(size.width, size.height);
         let frame = self.engine.layout(&self.deck, self.slide, place.scale);
@@ -107,20 +105,28 @@ impl App {
 fn text_stamp(deck: &ppt_model::Deck, slide: usize) -> u64 {
     let mut hash = 0u64;
     for shape in deck.slide(slide).shapes() {
-        let ppt_model::Shape::TextBox { place, text, style } = shape;
-        hash = hash
-            .wrapping_mul(131)
-            .wrapping_add(u64::from(style.half_points));
-        hash = hash.wrapping_mul(131).wrapping_add(u64::from(style.bold));
-        hash = hash.wrapping_mul(131).wrapping_add(place.x as u64);
-        hash = hash.wrapping_mul(131).wrapping_add(text.len() as u64);
-        for byte in text.bytes() {
-            hash = hash.wrapping_mul(131).wrapping_add(u64::from(byte));
+        match shape {
+            ppt_model::Shape::TextBox { place, text, style } => {
+                hash = hash
+                    .wrapping_mul(131)
+                    .wrapping_add(u64::from(style.half_points));
+                hash = hash.wrapping_mul(131).wrapping_add(u64::from(style.bold));
+                hash = hash.wrapping_mul(131).wrapping_add(place.x as u64);
+                hash = hash.wrapping_mul(131).wrapping_add(text.len() as u64);
+                for byte in text.bytes() {
+                    hash = hash.wrapping_mul(131).wrapping_add(u64::from(byte));
+                }
+            }
+            ppt_model::Shape::Picture { place, bytes } => {
+                hash = hash.wrapping_mul(131).wrapping_add(place.x as u64);
+                hash = hash.wrapping_mul(131).wrapping_add(bytes.len() as u64);
+            }
         }
     }
     hash
 }
 
+#[allow(clippy::too_many_arguments)]
 fn present(
     surface: &mut Surface,
     width: u32,
@@ -152,24 +158,30 @@ fn present(
         place.y,
         frame.width,
         frame.height,
-        0x00FFFFFF,
+        if frame.background == 0 {
+            0x00FFFFFF
+        } else {
+            frame.background
+        },
     );
     for (index, shape) in frame.shapes.iter().enumerate() {
-        let color = if Some(index) == selected {
-            0x00D6E6FA
-        } else {
-            0x00FFFFFF
-        };
-        fill(
-            &mut buffer,
-            stride,
-            height as i32,
-            place.x + shape.x,
-            place.y + shape.y,
-            shape.width,
-            shape.height,
-            color,
-        );
+        if Some(index) == selected || shape.fill != 0 {
+            let color = if Some(index) == selected {
+                0x00D6E6FA
+            } else {
+                shape.fill
+            };
+            fill(
+                &mut buffer,
+                stride,
+                height as i32,
+                place.x + shape.x,
+                place.y + shape.y,
+                shape.width,
+                shape.height,
+                color,
+            );
+        }
         for (x, y, pixel) in &shape.ink {
             blend(
                 &mut buffer,
@@ -178,6 +190,18 @@ fn present(
                 place.x as i32 + shape.x as i32 + x,
                 place.y as i32 + shape.y as i32 + y,
                 *pixel,
+            );
+        }
+        if shape.lined {
+            stroke(
+                &mut buffer,
+                stride,
+                height as i32,
+                place.x + shape.x,
+                place.y + shape.y,
+                shape.width,
+                shape.height,
+                shape.line,
             );
         }
     }
@@ -195,6 +219,24 @@ fn present(
     let _ = buffer.present();
 }
 
+#[allow(clippy::too_many_arguments)]
+fn stroke(
+    buffer: &mut [u32],
+    stride: i32,
+    height: i32,
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+    color: u32,
+) {
+    fill(buffer, stride, height, x, y, w, 1.0, color);
+    fill(buffer, stride, height, x, y + h - 1.0, w, 1.0, color);
+    fill(buffer, stride, height, x, y, 1.0, h, color);
+    fill(buffer, stride, height, x + w - 1.0, y, 1.0, h, color);
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn fill(
     buffer: &mut [u32],
     stride: i32,

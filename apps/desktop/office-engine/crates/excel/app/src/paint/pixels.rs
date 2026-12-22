@@ -1,14 +1,17 @@
-//! 把一行文字光栅成像素，再画到窗口缓冲上。选中格画边框和闪烁光标。
+//! 把格子画到窗口缓冲上。选中格画边框和闪烁光标。文字光栅在 ink.rs。
 
-use std::cell::RefCell;
-
-use cosmic_text::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap};
 use excel_model::CellRef;
 
-use super::blit::{blend, fill, frame, span_frame};
+use super::blit::{blend, cell_edges, fill, frame, span_frame};
+use super::look::CellPaint;
 use super::ribbon::paint_bar;
 use super::tag::paint_tag;
 use super::{Grid, Surface};
+
+#[path = "pixels/ink.rs"]
+mod ink;
+
+pub(super) use ink::{measure, raster, raster_wrap};
 
 #[derive(Clone, Copy)]
 pub(super) struct Caret {
@@ -17,71 +20,7 @@ pub(super) struct Caret {
     pub height: i32,
 }
 
-pub(super) fn measure(fonts: &mut FontSystem, text: &str, size: f32) -> i32 {
-    if text.is_empty() {
-        return 0;
-    }
-    let buffer = shape(fonts, text, size);
-    let mut width = 0.0_f32;
-    for run in buffer.layout_runs() {
-        width = width.max(run.line_w);
-    }
-    width.round() as i32
-}
-
-pub(super) fn raster(
-    fonts: &mut FontSystem,
-    swash: &RefCell<SwashCache>,
-    text: &str,
-    size: f32,
-) -> Vec<(i32, i32, u32)> {
-    let buffer = shape(fonts, text, size);
-    let mut pixels = Vec::new();
-    for run in buffer.layout_runs() {
-        let baseline = run.line_y - run.line_top;
-        for glyph in run.glyphs {
-            let (red, green, blue) = glyph
-                .color_opt
-                .map(|color| (color.r(), color.g(), color.b()))
-                .unwrap_or((0, 0, 0));
-            let physical = glyph.physical((0.0, baseline), 1.0);
-            swash.borrow_mut().with_pixels(
-                fonts,
-                physical.cache_key,
-                Color::rgb(red, green, blue),
-                |dx, dy, color| {
-                    if color.a() == 0 {
-                        return;
-                    }
-                    pixels.push((
-                        physical.x + dx,
-                        physical.y + dy,
-                        ((color.a() as u32) << 24)
-                            | ((color.r() as u32) << 16)
-                            | ((color.g() as u32) << 8)
-                            | color.b() as u32,
-                    ));
-                },
-            );
-        }
-    }
-    pixels
-}
-
-fn shape(fonts: &mut FontSystem, text: &str, size: f32) -> Buffer {
-    let size = size.max(1.0);
-    let metrics = Metrics::new(size, size * 1.3);
-    let mut buffer = Buffer::new_empty(metrics);
-    buffer.set_size(None, None);
-    buffer.set_wrap(Wrap::None);
-    let attrs = Attrs::new()
-        .family(Family::Name("PingFang SC"))
-        .metrics(metrics);
-    buffer.set_text(text, &attrs, Shaping::Advanced, None);
-    buffer.shape_until_scroll(fonts, false);
-    buffer
-}
-
+#[allow(clippy::too_many_arguments)]
 pub(super) fn present(
     surface: &mut Surface,
     width: u32,
@@ -100,6 +39,7 @@ pub(super) fn present(
     caret_on: bool,
     cell_width: i32,
     bar_width: i32,
+    paints: &[CellPaint],
 ) -> Caret {
     let _ = surface.surface.resize(
         width.try_into().unwrap_or(std::num::NonZeroU32::MIN),
@@ -133,11 +73,13 @@ pub(super) fn present(
         caret_on,
         cell_width,
         bar_width,
+        paints,
     );
     let _ = buffer.present();
     caret
 }
 
+#[allow(clippy::too_many_arguments)]
 fn paint_pixels(
     buffer: &mut [u32],
     width: u32,
@@ -156,6 +98,7 @@ fn paint_pixels(
     caret_on: bool,
     cell_width: i32,
     bar_width: i32,
+    paints: &[CellPaint],
 ) -> Caret {
     let stride = width as i32;
     let limit = height as i32;
@@ -170,6 +113,7 @@ fn paint_pixels(
     let mut selected_cell = None;
     let mut pointed_cell = None;
     let mut handle_cell = None;
+    let mut handle_size = (grid.cell_w, grid.cell_h);
     let handle_at = fill_to.unwrap_or(CellRef {
         column: c1,
         row: r1,
@@ -182,15 +126,24 @@ fn paint_pixels(
     for row in 0..row_count {
         let sheet_row = rows.get(row as usize).copied().unwrap_or(origin.row + row);
         for column in 0..grid.cols {
-            let x = (grid.header_w + column as f32 * grid.cell_w) as i32;
-            let y = (grid.formula + grid.header_h + row as f32 * grid.cell_h) as i32;
-            let at_col = origin.column + column;
+            let x = grid.col_x(column) as i32;
+            let y = grid.row_y(row) as i32;
+            let cell_w = grid.col_w(column);
+            let cell_h = grid.row_h(row);
+            if cell_w <= 0.0 || cell_h <= 0.0 {
+                continue;
+            }
+            let at_col = grid.sheet_col(column);
             let selected = at_col == cursor.column && sheet_row == cursor.row;
             let in_range = at_col >= c0 && at_col <= c1 && sheet_row >= r0 && sheet_row <= r1;
+            let paint = paints.get((row * grid.cols + column) as usize).copied();
+            let fill_color = paint.map(|item| item.fill).unwrap_or(0);
             let color = if selected {
                 0x00D6E6FA
             } else if in_range {
                 0x00E3F2E6
+            } else if fill_color != 0 {
+                fill_color
             } else {
                 0x00FFFFFF
             };
@@ -200,38 +153,61 @@ fn paint_pixels(
                 limit,
                 x,
                 y,
-                grid.cell_w as i32 - 1,
-                grid.cell_h as i32 - 1,
+                cell_w as i32 - 1,
+                cell_h as i32 - 1,
                 color,
             );
+            if let Some(paint) = paint {
+                cell_edges(
+                    buffer,
+                    stride,
+                    limit,
+                    x,
+                    y,
+                    cell_w as i32,
+                    cell_h as i32,
+                    paint.border,
+                );
+            }
             if selected {
-                selected_cell = Some((x, y));
+                selected_cell = Some((x, y, cell_w as i32, cell_h as i32));
             }
             if at_col == handle_at.column && sheet_row == handle_at.row {
                 handle_cell = Some((x, y));
+                handle_size = (cell_w, cell_h);
             }
             let pointed =
                 point.is_some_and(|at| at_col == at.column && sheet_row == at.row && !selected);
             if pointed {
-                pointed_cell = Some((x, y));
+                pointed_cell = Some((x, y, cell_w as i32, cell_h as i32));
             }
         }
     }
     if let Some(open) = tag_open {
         if let Some((x, y)) = handle_cell {
-            paint_tag(buffer, stride, limit, grid, x, y, open);
+            paint_tag(
+                buffer,
+                stride,
+                limit,
+                grid,
+                x,
+                y,
+                handle_size.0,
+                handle_size.1,
+                open,
+            );
         }
     }
     for (x, y, color) in glyphs {
         blend(buffer, stride, limit, *x, *y, *color);
     }
     let bar_caret = bar_caret_at(grid, stride, bar_width);
-    let cell_caret = selected_cell.map(|(x, y)| cell_caret_at(grid, x, y, cell_width));
-    if let Some((x, y)) = selected_cell {
-        frame(buffer, stride, limit, grid, x, y, 0x001A56DB);
+    let cell_caret = selected_cell.map(|(x, y, w, h)| cell_caret_at(grid, x, y, w, h, cell_width));
+    if let Some((x, y, w, h)) = selected_cell {
+        frame(buffer, stride, limit, grid, x, y, w, h, 0x001A56DB);
     }
-    if let Some((x, y)) = pointed_cell {
-        frame(buffer, stride, limit, grid, x, y, 0x000B7A3A);
+    if let Some((x, y, w, h)) = pointed_cell {
+        frame(buffer, stride, limit, grid, x, y, w, h, 0x000B7A3A);
     }
     if let Some(to) = fill_to {
         span_frame(
@@ -240,6 +216,7 @@ fn paint_pixels(
             limit,
             grid,
             origin,
+            rows,
             CellRef {
                 column: c0.min(to.column),
                 row: r0.min(to.row),
@@ -257,6 +234,7 @@ fn paint_pixels(
             limit,
             grid,
             origin,
+            rows,
             CellRef {
                 column: c0,
                 row: r0,
@@ -274,8 +252,8 @@ fn paint_pixels(
             buffer,
             stride,
             limit,
-            x + grid.cell_w as i32 - 1 - knob / 2,
-            y + grid.cell_h as i32 - 1 - knob / 2,
+            x + handle_size.0 as i32 - 1 - knob / 2,
+            y + handle_size.1 as i32 - 1 - knob / 2,
             knob,
             knob,
             0x001A56DB,
@@ -309,18 +287,18 @@ fn paint_pixels(
     cell_caret.unwrap_or(bar_caret)
 }
 
-fn cell_caret_at(grid: &Grid, x: i32, y: i32, text_width: i32) -> Caret {
+fn cell_caret_at(grid: &Grid, x: i32, y: i32, w: i32, h: i32, text_width: i32) -> Caret {
     let pad = (4.0 * grid.scale) as i32;
     let top = (3.0 * grid.scale) as i32;
     let mut caret_x = x + pad + text_width;
-    let limit = x + grid.cell_w as i32 - pad;
+    let limit = x + w - pad;
     if caret_x > limit {
         caret_x = limit;
     }
     Caret {
         x: caret_x,
         y: y + top,
-        height: (grid.cell_h as i32 - top * 2).max(1),
+        height: (h - top * 2).max(1),
     }
 }
 
@@ -339,61 +317,5 @@ fn bar_caret_at(grid: &Grid, width: i32, text_width: i32) -> Caret {
 }
 
 #[cfg(test)]
-mod tests {
-    use excel_model::CellRef;
-
-    use super::super::Grid;
-    use super::paint_pixels;
-
-    fn grid() -> Grid {
-        Grid {
-            ribbon: 0.0,
-            formula: 36.0,
-            header_h: 22.0,
-            header_w: 52.0,
-            cell_w: 104.0,
-            cell_h: 22.0,
-            tab: 30.0,
-            cols: 3,
-            rows: 2,
-            scale: 1.0,
-        }
-    }
-
-    fn pixel(buffer: &[u32], width: u32, x: i32, y: i32) -> u32 {
-        buffer[(y as u32 * width + x as u32) as usize]
-    }
-
-    #[test]
-    fn active_cell_shows_border_and_caret() {
-        let grid = grid();
-        let width = 400;
-        let height = 160;
-        let cursor = CellRef { column: 0, row: 0 };
-        let mut on = vec![0; width as usize * height as usize];
-        let caret = paint_pixels(
-            &mut on,
-            width,
-            height,
-            &grid,
-            cursor,
-            &[],
-            cursor,
-            cursor,
-            None,
-            None,
-            None,
-            false,
-            false,
-            &[],
-            true,
-            10,
-            24,
-        );
-        assert_eq!(caret.x, 52 + 4 + 10);
-        assert_eq!(caret.y, 36 + 22 + 3);
-        assert_eq!(pixel(&on, width, caret.x, caret.y), 0x0011_1111);
-        assert_eq!(pixel(&on, width, 52, 58), 0x001A_56DB);
-        assert_eq!(pixel(&on, width, 8 + 24, 8), 0x0011_1111);
-    }
-}
+#[path = "pixels/check.rs"]
+mod check;

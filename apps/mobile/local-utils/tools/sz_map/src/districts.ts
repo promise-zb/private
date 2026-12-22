@@ -1,52 +1,52 @@
-export const mapSize = { width: 780, height: 500 }
+export const mapSize = { width: 780, height: 500 };
 
-const projectWidth = 760
-const projectHeight = 480
-const minLat = 22.4
-const maxLat = 22.87
-const minLon = 113.75
-const maxLon = 114.62
+const projectWidth = 760;
+const projectHeight = 480;
+const minLat = 22.4;
+const maxLat = 22.87;
+const minLon = 113.75;
+const maxLon = 114.62;
 
 export function svgToLatLng(x: number, y: number) {
-  const lon = minLon + (x / projectWidth) * (maxLon - minLon)
-  const lat = maxLat - (y / projectHeight) * (maxLat - minLat)
-  return [lat, lon] as const
+  const lon = minLon + (x / projectWidth) * (maxLon - minLon);
+  const lat = maxLat - (y / projectHeight) * (maxLat - minLat);
+  return [lat, lon] as const;
 }
 
 export function latLngToSvg(lat: number, lon: number) {
-  const x = ((lon - minLon) / (maxLon - minLon)) * projectWidth
-  const y = ((maxLat - lat) / (maxLat - minLat)) * projectHeight
-  return [x, y] as const
+  const x = ((lon - minLon) / (maxLon - minLon)) * projectWidth;
+  const y = ((maxLat - lat) / (maxLat - minLat)) * projectHeight;
+  return [x, y] as const;
 }
-const mercatorMeters = 156543.033928041
-const pixelSizeMeters = 0.00028
-export const cadastralScale = 3000
-export const gaodeNativeZoom = 18
-export const finestScaleMeters = 10
+const mercatorMeters = 156543.033928041;
+const pixelSizeMeters = 0.00028;
+export const cadastralScale = 3000;
+export const gaodeNativeZoom = 18;
+export const finestScaleMeters = 10;
 
 export function overlayMaxZoomFor(barPx: number) {
-  const metersPerPixel = (finestScaleMeters * 1.05) / barPx
-  const resolution = mercatorMeters * Math.cos((maxLat * Math.PI) / 180)
-  return Math.log2(resolution / metersPerPixel)
+  const metersPerPixel = (finestScaleMeters * 1.05) / barPx;
+  const resolution = mercatorMeters * Math.cos((maxLat * Math.PI) / 180);
+  return Math.log2(resolution / metersPerPixel);
 }
 
 export function mapScaleDenominator(zoom: number, lat: number) {
-  const metersPerPixel = (mercatorMeters * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom
-  return metersPerPixel / pixelSizeMeters
+  const metersPerPixel = (mercatorMeters * Math.cos((lat * Math.PI) / 180)) / 2 ** zoom;
+  return metersPerPixel / pixelSizeMeters;
 }
 
-const scaleSteps = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]
+const scaleSteps = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
 
 export function scaleBar(viewY: number, viewH: number, viewW: number, cssWidth: number) {
-  const lat = maxLat - ((viewY + viewH / 2) / projectHeight) * (maxLat - minLat)
-  const metersPerSvg = ((maxLon - minLon) * 111320 * Math.cos((lat * Math.PI) / 180)) / projectWidth
-  const metersPerCss = (viewW / Math.max(cssWidth, 1)) * metersPerSvg
-  let meters = scaleSteps[0] ?? 100
+  const lat = maxLat - ((viewY + viewH / 2) / projectHeight) * (maxLat - minLat);
+  const metersPerSvg = ((maxLon - minLon) * 111320 * Math.cos((lat * Math.PI) / 180)) / projectWidth;
+  const metersPerCss = (viewW / Math.max(cssWidth, 1)) * metersPerSvg;
+  let meters = scaleSteps[0] ?? 100;
   for (const step of scaleSteps) {
-    if (step / metersPerCss <= 140) meters = step
+    if (step / metersPerCss <= 140) meters = step;
   }
-  const label = meters >= 1000 ? `${meters / 1000} 公里` : `${meters} 米`
-  return { label, px: meters / metersPerCss, meters }
+  const label = meters >= 1000 ? `${meters / 1000} 公里` : `${meters} 米`;
+  return { label, px: meters / metersPerCss, meters };
 }
 
 export const districts = [
@@ -95,4 +95,4 @@ export const districts = [
     label: [157.9, 114] as const,
     d: 'M140.6 40.9 L129.6 43.0 L127.2 51.0 L123.2 50.5 L121.9 49.4 L119.6 57.7 L115.8 70.5 L101.2 81.4 L95.2 84.6 L96.8 95.4 L99.6 101.9 L104.6 107.0 L111.9 116.7 L114.8 126.6 L115.7 134.8 L112.0 141.9 L112.0 149.9 L113.4 158.5 L109.8 164.1 L111.8 171.3 L111.6 174.2 L108.6 182.1 L115.4 186.3 L128.9 182.4 L132.4 181.7 L134.4 178.7 L136.5 173.0 L143.1 164.4 L153.0 163.9 L158.4 165.4 L166.8 167.1 L175.2 159.3 L179.7 156.3 L183.3 159.0 L188.4 160.7 L195.6 161.5 L203.3 156.8 L210.2 148.5 L218.1 139.7 L226.0 137.0 L224.6 127.4 L222.1 122.2 L213.8 118.7 L212.8 113.3 L220.7 108.6 L217.0 95.4 L211.8 83.9 L204.8 71.2 L203.1 68.7 L198.8 72.6 L197.2 72.3 L195.9 65.9 L197.2 60.9 L188.8 58.8 L182.6 57.8 L179.4 54.4 L177.0 48.8 L169.6 43.2 L164.1 38.1 L145.7 40.6 L140.6 40.9 Z',
   },
-] as const
+] as const;

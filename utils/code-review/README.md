@@ -6,16 +6,16 @@ P1 / P2 没处理完时审查失败，不得合并。处理完后机器复检通
 
 ## 文档
 
-| 文档 | 内容 |
-| --- | --- |
-| [docs/guide.md](./docs/guide.md) | 完整使用说明：流程、本地运行、触发方式、报告怎么读 |
-| [docs/setup.md](./docs/setup.md) | 密钥、企业微信、GitHub Secret、第一次上线 |
-| [docs/config.md](./docs/config.md) | `.review.yml`、忽略规则、命令行参数 |
-| [docs/rules.md](./docs/rules.md) | 规则包，以及如何增减语言规则 |
-| [docs/engines.md](./docs/engines.md) | AI 引擎，以及如何换成 WorkBuddy 等 |
-| [docs/forges.md](./docs/forges.md) | GitHub / Gitee / GitLab CI |
-| [docs/notify.md](./docs/notify.md) | 企业微信群通知 |
-| [docs/troubleshoot.md](./docs/troubleshoot.md) | 常见问题 |
+| 文档                                           | 内容                                               |
+| ---------------------------------------------- | -------------------------------------------------- |
+| [docs/guide.md](./docs/guide.md)               | 完整使用说明：流程、本地运行、触发方式、报告怎么读 |
+| [docs/setup.md](./docs/setup.md)               | 密钥、企业微信、GitHub Secret、第一次上线          |
+| [docs/config.md](./docs/config.md)             | `.review.yml`、忽略规则、命令行参数                |
+| [docs/rules.md](./docs/rules.md)               | 规则包，以及如何增减语言规则                       |
+| [docs/engines.md](./docs/engines.md)           | AI 引擎，以及如何换成 WorkBuddy 等                 |
+| [docs/forges.md](./docs/forges.md)             | GitHub / Gitee / GitLab CI                         |
+| [docs/notify.md](./docs/notify.md)             | 企业微信群通知                                     |
+| [docs/troubleshoot.md](./docs/troubleshoot.md) | 常见问题                                           |
 
 ## 最快上手
 
@@ -34,20 +34,20 @@ pnpm review -- --no-notify --no-publish
 
 工作流在 `.github/workflows/code-review.yml`。它必须先出现在远程仓库里，之后才会触发：
 
-| 动作 | 会不会跑 | 结果发到哪 |
-| --- | --- | --- |
-| 开 Pull Request，自动勾选 `code-review` | 会 | PR 评论 + 企业微信 |
-| 重新勾选 `code-review` 标签 | 会 | PR 评论 + 企业微信 |
-| 往 PR 推新提交，且仍勾选 `code-review` | 会，作为复检 | PR 评论 + 企业微信 |
-| 审查中去掉 `code-review` | 中止本次审查 | — |
-| 复检发现 P1 / P2 已消失 | 检查通过 | 可以合并 |
-| 仍有 P1 / P2 | 检查失败 | 不得合并 |
-| PR 合并 | 不审查 | 企业微信群合并提醒 |
-| 只 push，不开 PR | 不会 | — |
-| 推到 `main` | 不会 | — |
-| 本机执行 `pnpm review` | 会 | 终端；配了 webhook 也可发企业微信 |
+| 动作                                    | 会不会跑     | 结果发到哪                        |
+| --------------------------------------- | ------------ | --------------------------------- |
+| 开 Pull Request，自动勾选 `code-review` | 会           | PR 评论 + 企业微信                |
+| 重新勾选 `code-review` 标签             | 会           | PR 评论 + 企业微信                |
+| 往 PR 推新提交                          | 会，作为复检 | PR 评论 + 企业微信                |
+| 审查中去掉 `code-review`                | 中止本次审查 | —                                 |
+| 复检发现 P1 / P2 已消失                 | 检查通过     | 可以合并                          |
+| 仍有 P1 / P2                            | 检查失败     | 不得合并                          |
+| PR 合并                                 | 不审查       | 企业微信群合并提醒                |
+| 只 push，不开 PR                        | 不会         | —                                 |
+| 推到 `main`                             | 不会         | —                                 |
+| 本机执行 `pnpm review`                  | 会           | 终端；配了 webhook 也可发企业微信 |
 
-CI 只在勾选 `code-review` 时审查。新建 PR 会默认带上这个标签，fork PR 也会自动打标。有 P1 / P2 时检查失败，不得合并。处理完并推送后会自动复检，复检通过才可合并。P3 不阻塞。审查过程中去掉标签会中止本次审查。PR 合并后，会往企业微信群发一条合并提醒。直接 push 不会跑。要把合并真正拦住，需在仓库把 `code-review` 设为 `main` 的必过检查。
+新建 PR 会直接审查，并默认带上 `code-review` 标签，fork PR 也会自动打标。之后往 PR 推新提交也会复检。有 P1 / P2 时检查失败，不得合并。处理完并推送后会自动复检，复检通过才可合并。P3 不阻塞。去掉标签只会中止当前进行中的审查。PR 合并后，会往企业微信群发一条合并提醒。直接 push 不会跑。要把合并真正拦住，需在仓库把 `code-review` 设为 `main` 的必过检查。
 
 ## 环境变量
 

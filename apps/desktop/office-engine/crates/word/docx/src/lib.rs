@@ -1,5 +1,5 @@
 //! docx 的一个子集：段落、对齐、字体、字号、字间距、粗体、颜色、缩进、编号、表格行和页面。
-//! 读 styles.xml 的 docDefaults、basedOn，以及 theme 里的东亚字体。图片和页眉不在这里。
+//! 读 styles.xml 的 docDefaults、basedOn，以及 theme 里的东亚字体。页眉页脚另读对应部件。
 
 mod read;
 mod styles;

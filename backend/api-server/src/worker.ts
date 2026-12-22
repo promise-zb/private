@@ -2,15 +2,20 @@
  * Cloudflare Workers 入口。本地 Deno 仍走 `src/main.ts`。
  * 数据库走 Hyperdrive 绑定 `HYPERDRIVE`，不把连接串写进仓库。
  */
-import { app } from "./app.ts";
-import { currentRequestScope, runWithEnv } from "./core/runtime-env.ts";
+import { app } from './app.ts';
+import { currentRequestScope, runWithEnv } from './core/runtime-env.ts';
 
 interface HyperdriveBinding {
   connectionString: string;
 }
 
+interface RateLimitBinding {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface WorkerBindings {
   HYPERDRIVE?: HyperdriveBinding;
+  AGENT_RATE_LIMITER?: RateLimitBinding;
   CORS_ALLOWED_ORIGINS?: string;
   BLOG_TABLE?: string;
   STOCK_TABLE?: string;
@@ -19,6 +24,7 @@ interface WorkerBindings {
   ADMIN_USERNAME?: string;
   ADMIN_PASSWORD?: string;
   ADMIN_TOKEN_SECRET?: string;
+  ARK_API_KEY?: string;
 }
 
 interface WorkerContext {
@@ -27,7 +33,7 @@ interface WorkerContext {
 
 function bindingsToEnv(env: WorkerBindings): Record<string, string | undefined> {
   return {
-    RUNTIME: "cloudflare-workers",
+    RUNTIME: 'cloudflare-workers',
     DATABASE_URL: env.HYPERDRIVE?.connectionString,
     CORS_ALLOWED_ORIGINS: env.CORS_ALLOWED_ORIGINS,
     BLOG_TABLE: env.BLOG_TABLE,
@@ -37,19 +43,24 @@ function bindingsToEnv(env: WorkerBindings): Record<string, string | undefined> 
     ADMIN_USERNAME: env.ADMIN_USERNAME,
     ADMIN_PASSWORD: env.ADMIN_PASSWORD,
     ADMIN_TOKEN_SECRET: env.ADMIN_TOKEN_SECRET,
+    ARK_API_KEY: env.ARK_API_KEY,
   };
 }
 
 const worker = {
   async fetch(request: Request, env: WorkerBindings, ctx: WorkerContext): Promise<Response> {
-    return runWithEnv(bindingsToEnv(env), async () => {
-      try {
-        return await app.fetch(request);
-      } finally {
-        const sql = currentRequestScope()?.sql;
-        if (sql) ctx.waitUntil(sql.end({ timeout: 5 }));
-      }
-    });
+    return runWithEnv(
+      bindingsToEnv(env),
+      async () => {
+        try {
+          return await app.fetch(request);
+        } finally {
+          const sql = currentRequestScope()?.sql;
+          if (sql) ctx.waitUntil(sql.end({ timeout: 5 }));
+        }
+      },
+      { agentRateLimit: env.AGENT_RATE_LIMITER },
+    );
   },
 };
 

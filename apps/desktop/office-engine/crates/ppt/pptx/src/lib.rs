@@ -1,5 +1,7 @@
 //! pptx 子集：幻灯片页面和文本框。母版和主题只写出打开文件所需的空壳。
 
+mod color;
+mod layout;
 mod read;
 mod write;
 

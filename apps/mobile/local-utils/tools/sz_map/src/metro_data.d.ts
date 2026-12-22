@@ -1,4 +1,4 @@
-import type { MetroData } from './metro'
+import type { MetroData } from './metro';
 
-declare const data: MetroData
-export default data
+declare const data: MetroData;
+export default data;

@@ -99,23 +99,23 @@ function h(e, t) {
 	return e.length === 1 ? e[0] : e.length === 2 ? t < 0 ? e[1] : e[0] : t > 0 ? e[0] : t < 0 ? e[1] : e[2];
 }
 function ee(e, t) {
-	if (ie(e)) return ae(e, t);
+	if (te(e)) return ne(e, t);
 	let n = e, r = !1;
-	if (n.includes("E+") || n.includes("E-") || n.includes("e+") || n.includes("e-")) return re(n, t);
+	if (n.includes("E+") || n.includes("E-") || n.includes("e+") || n.includes("e-")) return v(n, t);
 	let i = t;
 	n.includes("%") && (i *= 100, n = n.replaceAll("%", "\"%\""));
 	let a = (n.split(".").at(0) ?? n).match(/,+$/)?.[0].length ?? 0;
 	a && (i /= 1e3 ** a), n = n.replace(/,+$/g, ""), i < 0 && (r = !0);
-	let o = Math.abs(i), [s, c = ""] = te(n), l = s.includes(","), u = (s.match(/0/g) ?? []).length, d = (c.match(/[0#?]/g) ?? []).length, f = o.toFixed(d);
+	let o = Math.abs(i), [s, c = ""] = g(n), l = s.includes(","), u = (s.match(/0/g) ?? []).length, d = (c.match(/[0#?]/g) ?? []).length, f = o.toFixed(d);
 	d || (f = String(Math.round(o)));
 	let [p, m = ""] = f.split(".");
-	return p = p.padStart(u, "0"), l && (p = p.replace(/\B(?=(\d{3})+(?!\d))/g, ",")), ne(e, c ? `${p}.${m}` : p, r);
+	return p = p.padStart(u, "0"), l && (p = p.replace(/\B(?=(\d{3})+(?!\d))/g, ",")), _(e, c ? `${p}.${m}` : p, r);
 }
-function te(e) {
+function g(e) {
 	let [t = "", n = ""] = e.replace(/"[^"]*"/g, "").replace(/\\./g, "").replace(/\[[^\]]+\]/g, "").split(".");
 	return [t, n];
 }
-function ne(e, t, n) {
+function _(e, t, n) {
 	let r = "", i = !1;
 	for (let a = 0; a < e.length; a++) {
 		let o = e[a];
@@ -148,16 +148,16 @@ function ne(e, t, n) {
 	}
 	return i ? r : t;
 }
-function re(e, t) {
+function v(e, t) {
 	let n = (e.split(/[eE]/)[0].split(".")[1] ?? "").replace(/[^0#?]/g, "").length;
 	return t.toExponential(n).replace("e", e.includes("E") ? "E" : "e");
 }
-function ie(e) {
+function te(e) {
 	let t = e.replace(/"[^"]*"/g, "").replace(/\[[^\]]+\]/g, "");
 	return /[ydhs]/i.test(t) || /AM\/PM|A\/P/i.test(t);
 }
-function ae(e, t) {
-	let n = ce(t), r = "";
+function ne(e, t) {
+	let n = ae(t), r = "";
 	for (let i = 0; i < e.length; i++) {
 		let a = e[i];
 		if (a === "\"") {
@@ -174,17 +174,17 @@ function ae(e, t) {
 			a.toLowerCase() === "h" ? r += String(Math.floor(t * 24)) : a.toLowerCase() === "m" ? r += String(Math.floor(t * 24 * 60)) : a.toLowerCase() === "s" && (r += String(Math.floor(t * 24 * 3600))), i = n < 0 ? e.length : n;
 			continue;
 		}
-		let o = oe(e, i, a);
-		i += o.length - 1, r += se(o, n, e, i);
+		let o = re(e, i, a);
+		i += o.length - 1, r += ie(o, n, e, i);
 	}
 	return r;
 }
-function oe(e, t, n) {
+function re(e, t, n) {
 	let r = t;
 	for (; e[r] === n;) r += 1;
 	return e.slice(t, r);
 }
-function se(e, t, n, r) {
+function ie(e, t, n, r) {
 	let i = e.toLowerCase();
 	if (i[0] === "y") {
 		let n = t.getFullYear();
@@ -232,14 +232,14 @@ function se(e, t, n, r) {
 	}
 	return /^AM\/PM$/i.test(e) ? t.getHours() < 12 ? "AM" : "PM" : /^A\/P$/i.test(e) ? t.getHours() < 12 ? "A" : "P" : e;
 }
-function ce(e) {
+function ae(e) {
 	let t = Math.floor(e), n = e - t, r = Date.UTC(1899, 11, 30) + t * 864e5 + Math.round(n * 864e5);
 	return new Date(r + (/* @__PURE__ */ new Date()).getTimezoneOffset() * 6e4);
 }
 //#endregion
 //#region src/excel/paint.ts
-var g = 2e3, le = 200;
-function ue(e) {
+var y = 2e4, oe = 512;
+function se(e) {
 	let t = document.createElement("div");
 	t.className = "oe-book";
 	let n = document.createElement("div");
@@ -247,7 +247,7 @@ function ue(e) {
 	let r = document.createElement("div");
 	r.className = "oe-grid-wrap";
 	let i = e.sheets.filter((e) => e.name), a = (e) => {
-		r.replaceChildren(de(i[e]));
+		r.replaceChildren(ce(i[e]));
 		for (let [t, r] of [...n.children].entries()) r.classList.toggle("is-on", t === e);
 	};
 	return i.forEach((e, t) => {
@@ -255,17 +255,17 @@ function ue(e) {
 		r.type = "button", r.textContent = e.name, r.addEventListener("click", () => a(t)), n.append(r);
 	}), t.append(r, n), i.length && a(0), t;
 }
-function de(e) {
+function ce(e) {
 	let t = document.createElement("div");
 	t.className = "oe-grid";
-	let n = e.cells.filter((e) => e.row < g && e.col < le);
+	let n = e.cells.filter((e) => e.row < y && e.col < oe);
 	if (e.cells.length !== n.length) {
 		let e = document.createElement("p");
-		e.className = "oe-note", e.textContent = `表格较大，只显示前 ${g} 行、${le} 列。`, t.append(e);
+		e.className = "oe-note", e.textContent = `表格较大，只显示前 ${y} 行、${oe} 列。`, t.append(e);
 	}
 	let r = 0, i = 0;
 	for (let e of n) r = Math.max(r, e.row), i = Math.max(i, e.col);
-	for (let t of e.merges) r = Math.max(r, Math.min(t.r2, g - 1)), i = Math.max(i, Math.min(t.c2, le - 1));
+	for (let t of e.merges) r = Math.max(r, Math.min(t.r2, y - 1)), i = Math.max(i, Math.min(t.c2, oe - 1));
 	let o = document.createElement("table");
 	o.className = "oe-sheet";
 	let s = document.createElement("colgroup"), l = document.createElement("col");
@@ -279,7 +279,7 @@ function de(e) {
 	u.append(document.createElement("th"));
 	for (let e = 0; e <= i; e++) {
 		let t = document.createElement("th");
-		t.textContent = me(e), u.append(t);
+		t.textContent = fe(e), u.append(t);
 	}
 	o.append(u);
 	let d = /* @__PURE__ */ new Map();
@@ -301,36 +301,62 @@ function de(e) {
 			let i = document.createElement("td"), a = p.get(`${n},${t}`);
 			a && (i.colSpan = a.c2 - a.c1 + 1, i.rowSpan = a.r2 - a.r1 + 1);
 			let o = d.get(`${n},${t}`);
-			o && fe(i, o), n < e.freeze.cols && i.classList.add("is-frozen-col"), r.append(i);
+			o && ue(i, o), n < e.freeze.cols && i.classList.add("is-frozen-col"), r.append(i);
 		}
 		o.append(r);
 	}
-	return t.append(o), t;
+	return t.append(o), le(t, e, i, r), t;
 }
-function fe(e, t) {
+function le(e, t, n, r) {
+	if (!t.pictures.length) return;
+	e.style.position = "relative";
+	let o = (e) => {
+		let n = t.cols.find((t) => e + 1 >= t.min && e + 1 <= t.max);
+		return n ? n.width * 7 + 5 : 64;
+	}, s = (e) => {
+		let n = t.rows.get(e + 1);
+		return n?.height ? a(n.height) : 20;
+	}, l = (e, t) => {
+		let n = 42;
+		for (let t = 0; t < e; t++) n += o(t);
+		return n + i(t);
+	}, u = (e, t) => {
+		let n = 22;
+		for (let t = 0; t < e && t <= r; t++) n += s(t);
+		return n + i(t);
+	};
+	for (let i of t.pictures) {
+		if (i.col > n && i.row > r) continue;
+		let t = document.createElement("img");
+		t.src = i.image, t.alt = "", t.className = "oe-sheet-pic";
+		let a = l(i.col, i.colOff), o = u(i.row, i.rowOff);
+		t.style.left = c(a), t.style.top = c(o), t.style.width = c(Math.max(8, l(i.toCol, i.toColOff) - a)), t.style.height = c(Math.max(8, u(i.toRow, i.toRowOff) - o)), e.append(t);
+	}
+}
+function ue(e, t) {
 	let n = t.xf;
-	pe(e, n);
+	de(e, n);
 	let r = f(t.value ?? "", n.numFmtId, n.format);
-	if (r && (e.style.color = r), t.rich.length > 1) {
+	if (r && (e.style.color = r), t.rich.some((e) => e.bold || e.italic || e.color || e.size) || t.rich.length > 1) {
 		for (let n of t.rich) {
 			let t = document.createElement("span");
-			t.textContent = n.text, n.bold && (t.style.fontWeight = "700"), n.italic && (t.style.fontStyle = "italic"), n.size && (t.style.fontSize = c(a(n.size))), e.append(t);
+			t.textContent = n.text, n.bold && (t.style.fontWeight = "700"), n.italic && (t.style.fontStyle = "italic"), n.color && (t.style.color = n.color), n.size && (t.style.fontSize = c(a(n.size))), e.append(t);
 		}
 		return;
 	}
 	e.textContent = t.value === null ? "" : d(t.value, n.numFmtId, n.format);
 }
-function pe(e, t) {
+function de(e, t) {
 	e.style.fontFamily = `"${t.font.name}", "Calibri", sans-serif`, e.style.fontSize = c(a(t.font.size || 11)), e.style.fontWeight = t.font.bold ? "700" : "400", e.style.fontStyle = t.font.italic ? "italic" : "normal", e.style.color = t.font.color || "#000", t.font.underline && (e.style.textDecoration = "underline"), t.font.strike && (e.style.textDecoration = "line-through");
 	let n = t.fill.pattern === "solid" ? t.fill.fg : t.fill.pattern && t.fill.pattern !== "none" ? t.fill.fg || t.fill.bg : "";
-	n && (e.style.background = n), _(e, "borderLeft", t.border.left), _(e, "borderRight", t.border.right), _(e, "borderTop", t.border.top), _(e, "borderBottom", t.border.bottom), e.style.textAlign = t.align === "general" ? "left" : t.align === "centerContinuous" ? "center" : t.align, e.style.verticalAlign = t.valign === "center" ? "middle" : t.valign, t.wrap && (e.style.whiteSpace = "pre-wrap"), t.indent && (e.style.paddingLeft = c(t.indent * 8)), t.rotation && (e.style.writingMode = t.rotation === 255 ? "vertical-rl" : "horizontal-tb");
+	n && (e.style.background = n), b(e, "borderLeft", t.border.left), b(e, "borderRight", t.border.right), b(e, "borderTop", t.border.top), b(e, "borderBottom", t.border.bottom), e.style.textAlign = t.align === "general" ? "left" : t.align === "centerContinuous" ? "center" : t.align, e.style.verticalAlign = t.valign === "center" ? "middle" : t.valign, t.wrap && (e.style.whiteSpace = "pre-wrap"), t.indent && (e.style.paddingLeft = c(t.indent * 8)), t.rotation && (e.style.writingMode = t.rotation === 255 ? "vertical-rl" : "horizontal-tb");
 }
-function _(e, t, n) {
+function b(e, t, n) {
 	if (!n.style) return;
 	let r = n.style.includes("medium") ? 2 : n.style.includes("thick") ? 3 : 1, i = n.style.includes("double") ? "double" : n.style.includes("dash") || n.style.includes("dot") || n.style === "hair" ? "dashed" : "solid";
 	e.style[t] = `${r}px ${i} ${n.color || "#000"}`;
 }
-function me(e) {
+function fe(e) {
 	let t = e + 1, n = "";
 	for (; t > 0;) {
 		let e = (t - 1) % 26;
@@ -340,63 +366,63 @@ function me(e) {
 }
 //#endregion
 //#region src/xml.ts
-function v(e) {
+function x(e) {
 	let t = e.replace(/(\s)r:id=/g, "$1relId=");
 	return new DOMParser().parseFromString(t, "application/xml");
 }
-function y(e) {
-	return x(e, "relId") || x(e, "r:id");
+function S(e) {
+	return w(e, "relId") || w(e, "r:id");
 }
-function b(e) {
+function C(e) {
 	let t = e.indexOf(":");
 	return t >= 0 ? e.slice(t + 1) : e;
 }
-function x(e, t) {
+function w(e, t) {
 	if (!e) return "";
-	for (let n of e.attributes) if (b(n.localName) === t || b(n.name) === t) return n.value;
+	for (let n of e.attributes) if (C(n.localName) === t || C(n.name) === t) return n.value;
 	return "";
 }
-function S(e, t) {
+function T(e, t) {
 	if (!e) return null;
-	for (let n of e.children) if (b(n.localName) === t) return n;
+	for (let n of e.children) if (C(n.localName) === t) return n;
 	return null;
 }
-function C(e, t) {
-	return e ? [...e.children].filter((e) => b(e.localName) === t) : [];
+function E(e, t) {
+	return e ? [...e.children].filter((e) => C(e.localName) === t) : [];
 }
-function w(e, t) {
+function D(e, t) {
 	if (!e) return null;
-	if (b(e.localName) === t) return e;
+	if (C(e.localName) === t) return e;
 	for (let n of e.children) {
-		let e = w(n, t);
+		let e = D(n, t);
 		if (e) return e;
 	}
 	return null;
 }
-function T(e, t, n = 0) {
-	let r = x(e, t);
+function O(e, t, n = 0) {
+	let r = w(e, t);
 	if (!r) return n;
 	let i = Number(r);
 	return Number.isFinite(i) ? i : n;
 }
-function E(e, t) {
-	let n = S(e, t);
+function k(e, t) {
+	let n = T(e, t);
 	if (!n) return;
-	let r = x(n, "val");
+	let r = w(n, "val");
 	return r ? r !== "0" && r !== "false" && r !== "off" : !0;
 }
-function D(e) {
+function A(e) {
 	let t = [];
 	for (let n of e.children) {
 		let e = n.localName;
-		if (b(e) === "AlternateContent") {
-			let e = S(n, "Fallback") ?? S(n, "Choice");
-			e && t.push(...D(e));
+		if (C(e) === "AlternateContent") {
+			let e = T(n, "Fallback") ?? T(n, "Choice");
+			e && t.push(...A(e));
 			continue;
 		}
 		if (e === "sdt") {
-			let e = S(n, "sdtContent");
-			e && t.push(...D(e));
+			let e = T(n, "sdtContent");
+			e && t.push(...A(e));
 			continue;
 		}
 		if (e === "smartTag" || e === "customXml" || e === "hyperlink" || e === "ins" || e === "del" || e === "moveFrom" || e === "moveTo") {
@@ -407,51 +433,37 @@ function D(e) {
 	}
 	return t;
 }
-function O(e, t) {
+function j(e, t) {
 	let n = /* @__PURE__ */ new Map();
 	if (!e) return n;
-	let r = v(e).documentElement;
-	for (let e of C(r, "Relationship")) {
-		let r = x(e, "Id"), i = x(e, "Target");
+	let r = x(e).documentElement;
+	for (let e of E(r, "Relationship")) {
+		let r = w(e, "Id"), i = w(e, "Target");
 		!r || !i || n.set(r, {
-			target: he(t, i),
-			type: x(e, "Type"),
-			mode: x(e, "TargetMode")
+			target: pe(t, i),
+			type: w(e, "Type"),
+			mode: w(e, "TargetMode")
 		});
 	}
 	return n;
 }
-function he(e, t) {
+function pe(e, t) {
 	if (t.startsWith("/")) return t.slice(1);
 	let n = `${e}/${t}`.split("/"), r = [];
 	for (let e of n) !e || e === "." || (e === ".." ? r.pop() : r.push(e));
 	return r.join("/");
 }
-function ge(e) {
+function M(e) {
 	let t = e.lastIndexOf("/"), n = t >= 0 ? e.slice(0, t) : "", r = t >= 0 ? e.slice(t + 1) : e;
 	return `${n ? `${n}/` : ""}_rels/${r}.rels`;
 }
-function _e(e) {
+function N(e) {
 	let t = e.lastIndexOf("/");
 	return t >= 0 ? e.slice(0, t) : "";
 }
 //#endregion
-//#region src/zip.ts
-function k(e) {
-	let n = t(new Uint8Array(e)), r = /* @__PURE__ */ new Map();
-	for (let [e, t] of Object.entries(n)) r.set(e.replaceAll("\\", "/").replace(/^\//, ""), t);
-	return r;
-}
-function A(t, n) {
-	let r = t.get(n);
-	return r ? e(r) : "";
-}
-function j(e, t) {
-	return e.has(t);
-}
-//#endregion
 //#region src/theme.ts
-var ve = {
+var me = {
 	dark1: "dk1",
 	light1: "lt1",
 	dark2: "dk2",
@@ -463,7 +475,7 @@ var ve = {
 	bg2: "lt2",
 	tx2: "dk2"
 };
-function ye() {
+function he() {
 	return {
 		colors: {
 			dk1: "#000000",
@@ -485,32 +497,32 @@ function ye() {
 		majorEa: "宋体"
 	};
 }
-function M(e) {
-	let t = ye();
+function ge(e) {
+	let t = he();
 	if (!e) return t;
-	let n = v(e).documentElement, r = S(S(n, "themeElements"), "clrScheme");
+	let n = x(e).documentElement, r = T(T(n, "themeElements"), "clrScheme");
 	if (r) for (let e of r.children) {
-		let n = S(e, "srgbClr"), r = S(e, "sysClr"), i = x(n, "val") || x(r, "lastClr");
+		let n = T(e, "srgbClr"), r = T(e, "sysClr"), i = w(n, "val") || w(r, "lastClr");
 		i && (t.colors[e.localName] = F(i));
 	}
-	let i = S(S(n, "themeElements"), "fontScheme"), a = S(i, "minorFont"), o = S(i, "majorFont");
-	return t.minorLatin = N(a, "latin") || t.minorLatin, t.minorEa = N(a, "ea") || t.minorEa, t.majorLatin = N(o, "latin") || t.majorLatin, t.majorEa = N(o, "ea") || t.majorEa, t;
+	let i = T(T(n, "themeElements"), "fontScheme"), a = T(i, "minorFont"), o = T(i, "majorFont");
+	return t.minorLatin = P(a, "latin") || t.minorLatin, t.minorEa = P(a, "ea") || t.minorEa, t.majorLatin = P(o, "latin") || t.majorLatin, t.majorEa = P(o, "ea") || t.majorEa, t;
 }
-function N(e, t) {
-	return x(S(e, t), "typeface");
+function P(e, t) {
+	return w(T(e, t), "typeface");
 }
-function be(e, t) {
+function _e(e, t) {
 	return t ? t.startsWith("major") ? t.includes("EastAsia") || t.endsWith("Ea") ? e.majorEa : e.majorLatin : t.startsWith("minor") ? t.includes("EastAsia") || t.endsWith("Ea") ? e.minorEa : e.minorLatin : "" : "";
 }
-function P(e, t, n) {
-	let r = n?.[t] ?? t, i = ve[r] ?? r;
+function ve(e, t, n) {
+	let r = n?.[t] ?? t, i = me[r] ?? r;
 	return e.colors[i] ?? e.colors[r] ?? "#000000";
 }
 function F(e) {
 	let t = e.replace("#", "").toUpperCase();
 	return t.length === 8 ? `#${t.slice(2)}` : t.length === 6 ? `#${t}` : t.length === 3 ? `#${t[0]}${t[0]}${t[1]}${t[1]}${t[2]}${t[2]}` : "#000000";
 }
-function I(e) {
+function ye(e) {
 	let t = F(e).slice(1);
 	return [
 		parseInt(t.slice(0, 2), 16),
@@ -518,12 +530,12 @@ function I(e) {
 		parseInt(t.slice(4, 6), 16)
 	];
 }
-function L(e, t, n) {
+function I(e, t, n) {
 	let r = (e) => Math.max(0, Math.min(255, Math.round(e))).toString(16).padStart(2, "0").toUpperCase();
 	return `#${r(e)}${r(t)}${r(n)}`;
 }
-function xe(e, t, n) {
-	let [r, i, a] = I(e);
+function be(e, t, n) {
+	let [r, i, a] = ye(e);
 	if (n) {
 		let e = parseInt(n, 16) / 255;
 		r *= e, i *= e, a *= e;
@@ -532,50 +544,50 @@ function xe(e, t, n) {
 		let e = parseInt(t, 16) / 255;
 		r = r * e + 255 * (1 - e), i = i * e + 255 * (1 - e), a = a * e + 255 * (1 - e);
 	}
-	return L(r, i, a);
+	return I(r, i, a);
 }
-function Se(e, t) {
-	let [n, r, i] = I(e);
+function xe(e, t) {
+	let [n, r, i] = ye(e);
 	if (!t) return F(e);
 	if (t < 0) {
 		let e = 1 + t;
-		return L(n * e, r * e, i * e);
+		return I(n * e, r * e, i * e);
 	}
-	return L(n * (1 - t) + 255 * t, r * (1 - t) + 255 * t, i * (1 - t) + 255 * t);
+	return I(n * (1 - t) + 255 * t, r * (1 - t) + 255 * t, i * (1 - t) + 255 * t);
 }
-function Ce(e, t) {
+function Se(e, t) {
 	if (!t) return F(e);
-	let [n, r, i] = I(e);
+	let [n, r, i] = ye(e);
 	for (let e of t.children) {
-		let t = Number(x(e, "val") || "0") / 1e5;
+		let t = Number(w(e, "val") || "0") / 1e5;
 		e.localName === "lumMod" ? (n *= t, r *= t, i *= t) : e.localName === "lumOff" ? (n += 255 * t, r += 255 * t, i += 255 * t) : e.localName === "shade" ? (n *= t, r *= t, i *= t) : e.localName === "tint" ? (n = n * t + 255 * (1 - t), r = r * t + 255 * (1 - t), i = i * t + 255 * (1 - t)) : e.localName;
 	}
-	return L(n, r, i);
+	return I(n, r, i);
 }
-function R(e, t, n) {
+function L(e, t, n) {
 	if (!e) return "";
-	let r = S(e, "srgbClr") ?? (e.localName === "srgbClr" ? e : null);
-	if (r) return Ce(F(x(r, "val")), r);
-	let i = S(e, "schemeClr") ?? (e.localName === "schemeClr" ? e : null);
-	if (i) return Ce(P(t, x(i, "val"), n), i);
-	let a = S(e, "sysClr") ?? (e.localName === "sysClr" ? e : null);
-	if (a) return Ce(F(x(a, "lastClr") || "000000"), a);
-	let o = S(e, "prstClr");
-	return o ? Ee(x(o, "val")) : "";
+	let r = T(e, "srgbClr") ?? (e.localName === "srgbClr" ? e : null);
+	if (r) return Se(F(w(r, "val")), r);
+	let i = T(e, "schemeClr") ?? (e.localName === "schemeClr" ? e : null);
+	if (i) return Se(ve(t, w(i, "val"), n), i);
+	let a = T(e, "sysClr") ?? (e.localName === "sysClr" ? e : null);
+	if (a) return Se(F(w(a, "lastClr") || "000000"), a);
+	let o = T(e, "prstClr");
+	return o ? we(w(o, "val")) : "";
 }
-function we(e, t) {
+function R(e, t) {
 	if (!e) return "";
-	let n = x(e, "themeColor");
-	if (n) return xe(P(t, n), x(e, "themeTint"), x(e, "themeShade"));
-	let r = x(e, "val");
+	let n = w(e, "themeColor");
+	if (n) return be(ve(t, n), w(e, "themeTint"), w(e, "themeShade"));
+	let r = w(e, "val");
 	return !r || r === "auto" ? "" : F(r);
 }
 function z(e, t) {
 	if (!e) return "";
-	let n = x(e, "rgb");
+	let n = w(e, "rgb");
 	if (n) return F(n);
-	let r = x(e, "theme");
-	if (r) return Se(t.colors[[
+	let r = w(e, "theme");
+	if (r) return xe(t.colors[[
 		"dk1",
 		"lt1",
 		"dk2",
@@ -588,12 +600,12 @@ function z(e, t) {
 		"accent6",
 		"hlink",
 		"folHlink"
-	][Number(r)] ?? ""] ?? "#000000", Number(x(e, "tint") || "0"));
-	let i = x(e, "indexed");
-	return i ? Te[Number(i)] ?? "#000000" : "";
+	][Number(r)] ?? ""] ?? "#000000", Number(w(e, "tint") || "0"));
+	let i = w(e, "indexed");
+	return i ? Ce[Number(i)] ?? "#000000" : "";
 }
-var Te = /* @__PURE__ */ "#000000.#ffffff.#ff0000.#00ff00.#0000ff.#ffff00.#ff00ff.#00ffff.#000000.#ffffff.#ff0000.#00ff00.#0000ff.#ffff00.#ff00ff.#00ffff.#800000.#008000.#000080.#808000.#800080.#008080.#c0c0c0.#808080.#9999ff.#993366.#ffffcc.#ccffff.#660066.#ff8080.#0066cc.#ccccff.#000080.#ff00ff.#ffff00.#00ffff.#800080.#800000.#008080.#0000ff.#00ccff.#ccffff.#ccffcc.#ffff99.#99ccff.#ff99cc.#cc99ff.#ffcc99.#3366ff.#33cccc.#99cc00.#ffcc00.#ff9900.#ff6600.#666699.#969696.#003366.#339966.#003300.#333300.#993300.#993366.#333399.#333333".split(".");
-function Ee(e) {
+var Ce = /* @__PURE__ */ "#000000.#ffffff.#ff0000.#00ff00.#0000ff.#ffff00.#ff00ff.#00ffff.#000000.#ffffff.#ff0000.#00ff00.#0000ff.#ffff00.#ff00ff.#00ffff.#800000.#008000.#000080.#808000.#800080.#008080.#c0c0c0.#808080.#9999ff.#993366.#ffffcc.#ccffff.#660066.#ff8080.#0066cc.#ccccff.#000080.#ff00ff.#ffff00.#00ffff.#800080.#800000.#008080.#0000ff.#00ccff.#ccffff.#ccffcc.#ffff99.#99ccff.#ff99cc.#cc99ff.#ffcc99.#3366ff.#33cccc.#99cc00.#ffcc00.#ff9900.#ff6600.#666699.#969696.#003366.#339966.#003300.#333300.#993300.#993366.#333399.#333333".split(".");
+function we(e) {
 	return {
 		black: "#000000",
 		white: "#ffffff",
@@ -605,90 +617,104 @@ function Ee(e) {
 		grey: "#808080"
 	}[e] ?? "#000000";
 }
-function De(e) {
+function Te(e) {
 	let t = {};
 	if (!e) return t;
 	for (let n of e.attributes) t[n.localName] = n.value;
 	return t;
 }
 //#endregion
+//#region src/zip.ts
+function B(e) {
+	let n = t(new Uint8Array(e)), r = /* @__PURE__ */ new Map();
+	for (let [e, t] of Object.entries(n)) r.set(e.replaceAll("\\", "/").replace(/^\//, ""), t);
+	return r;
+}
+function V(t, n) {
+	let r = t.get(n);
+	return r ? e(r) : "";
+}
+function H(e, t) {
+	return e.has(t);
+}
+//#endregion
 //#region src/excel/style.ts
-var B = {
+var U = {
 	style: "",
 	color: ""
 };
-function Oe(e, t) {
-	let n = M(t), r = /* @__PURE__ */ new Map(), i = [], a = [], o = [], s = [];
+function Ee(e, t) {
+	let n = ge(t), r = /* @__PURE__ */ new Map(), i = [], a = [], o = [], s = [];
 	if (!e) return {
 		theme: n,
 		formats: r,
-		xfs: [H()]
+		xfs: [G()]
 	};
-	let c = v(e).documentElement;
-	for (let e of C(S(c, "numFmts"), "numFmt")) r.set(T(e, "numFmtId"), x(e, "formatCode"));
-	for (let e of C(S(c, "fonts"), "font")) i.push(ke(e, n));
-	for (let e of C(S(c, "fills"), "fill")) a.push(Ae(e, n));
-	for (let e of C(S(c, "borders"), "border")) o.push(je(e, n));
-	for (let e of C(S(c, "cellXfs"), "xf")) {
-		let t = i[T(e, "fontId")] ?? i[0] ?? H().font, n = a[T(e, "fillId")] ?? a[0] ?? H().fill, c = o[T(e, "borderId")] ?? o[0] ?? H().border, l = T(e, "numFmtId"), u = S(e, "alignment");
+	let c = x(e).documentElement;
+	for (let e of E(T(c, "numFmts"), "numFmt")) r.set(O(e, "numFmtId"), w(e, "formatCode"));
+	for (let e of E(T(c, "fonts"), "font")) i.push(De(e, n));
+	for (let e of E(T(c, "fills"), "fill")) a.push(Oe(e, n));
+	for (let e of E(T(c, "borders"), "border")) o.push(ke(e, n));
+	for (let e of E(T(c, "cellXfs"), "xf")) {
+		let t = i[O(e, "fontId")] ?? i[0] ?? G().font, n = a[O(e, "fillId")] ?? a[0] ?? G().fill, c = o[O(e, "borderId")] ?? o[0] ?? G().border, l = O(e, "numFmtId"), u = T(e, "alignment");
 		s.push({
 			font: t,
 			fill: n,
 			border: c,
 			numFmtId: l,
 			format: r.get(l) ?? "",
-			align: x(u, "horizontal") || "general",
-			valign: x(u, "vertical") || "bottom",
-			wrap: x(u, "wrapText") === "1",
-			indent: T(u, "indent"),
-			shrink: x(u, "shrinkToFit") === "1",
-			rotation: T(u, "textRotation")
+			align: w(u, "horizontal") || "general",
+			valign: w(u, "vertical") || "bottom",
+			wrap: w(u, "wrapText") === "1",
+			indent: O(u, "indent"),
+			shrink: w(u, "shrinkToFit") === "1",
+			rotation: O(u, "textRotation")
 		});
 	}
-	return s.length || s.push(H()), {
+	return s.length || s.push(G()), {
 		theme: n,
 		formats: r,
 		xfs: s
 	};
 }
-function ke(e, t) {
+function De(e, t) {
 	return {
-		name: x(S(e, "name"), "val") || "Calibri",
-		size: Number(x(S(e, "sz"), "val") || "11"),
-		bold: !!S(e, "b"),
-		italic: !!S(e, "i"),
-		underline: !!S(e, "u"),
-		strike: !!S(e, "strike"),
-		color: z(S(e, "color"), t) || "#000000"
+		name: w(T(e, "name"), "val") || "Calibri",
+		size: Number(w(T(e, "sz"), "val") || "11"),
+		bold: !!T(e, "b"),
+		italic: !!T(e, "i"),
+		underline: !!T(e, "u"),
+		strike: !!T(e, "strike"),
+		color: z(T(e, "color"), t) || "#000000"
 	};
 }
-function Ae(e, t) {
-	let n = S(e, "patternFill"), r = S(e, "gradientFill");
+function Oe(e, t) {
+	let n = T(e, "patternFill"), r = T(e, "gradientFill");
 	return r ? {
 		pattern: "solid",
-		fg: z(S(C(r, "stop")[0] ?? null, "color"), t),
+		fg: z(T(E(r, "stop")[0] ?? null, "color"), t),
 		bg: ""
 	} : {
-		pattern: x(n, "patternType") || "none",
-		fg: z(S(n, "fgColor"), t),
-		bg: z(S(n, "bgColor"), t)
+		pattern: w(n, "patternType") || "none",
+		fg: z(T(n, "fgColor"), t),
+		bg: z(T(n, "bgColor"), t)
 	};
 }
-function je(e, t) {
+function ke(e, t) {
 	return {
-		left: V(S(e, "left"), t),
-		right: V(S(e, "right"), t),
-		top: V(S(e, "top"), t),
-		bottom: V(S(e, "bottom"), t)
+		left: W(T(e, "left"), t),
+		right: W(T(e, "right"), t),
+		top: W(T(e, "top"), t),
+		bottom: W(T(e, "bottom"), t)
 	};
 }
-function V(e, t) {
+function W(e, t) {
 	return e ? {
-		style: x(e, "style"),
-		color: z(S(e, "color"), t) || "#000000"
-	} : { ...B };
+		style: w(e, "style"),
+		color: z(T(e, "color"), t) || "#000000"
+	} : { ...U };
 }
-function H() {
+function G() {
 	return {
 		font: {
 			name: "Calibri",
@@ -705,10 +731,10 @@ function H() {
 			bg: ""
 		},
 		border: {
-			left: { ...B },
-			right: { ...B },
-			top: { ...B },
-			bottom: { ...B }
+			left: { ...U },
+			right: { ...U },
+			top: { ...U },
+			bottom: { ...U }
 		},
 		numFmtId: 0,
 		format: "",
@@ -722,27 +748,27 @@ function H() {
 }
 //#endregion
 //#region src/excel/read.ts
-function Me(e) {
-	let t = A(e, "xl/workbook.xml");
+function Ae(e) {
+	let t = V(e, "xl/workbook.xml");
 	if (!t) throw Error("不是有效的 Excel 文档");
-	let n = Oe(A(e, "xl/styles.xml"), A(e, "xl/theme/theme1.xml")), r = Ne(A(e, "xl/sharedStrings.xml"), n), i = O(A(e, "xl/_rels/workbook.xml.rels"), "xl"), a = v(t).documentElement, o = [];
-	for (let t of C(S(a, "sheets"), "sheet")) {
-		let a = i.get(y(t)), s = a ? a.target : he("xl", y(t)), c = A(e, s.startsWith("xl/") ? s : `xl/${s.replace(/^\//, "")}`);
-		o.push(Pe(x(t, "name") || "Sheet", c, r, n, x(t, "state") === "hidden"));
+	let n = Ee(V(e, "xl/styles.xml"), V(e, "xl/theme/theme1.xml")), r = je(V(e, "xl/sharedStrings.xml"), n), i = j(V(e, "xl/_rels/workbook.xml.rels"), "xl"), a = x(t).documentElement, o = [];
+	for (let t of E(T(a, "sheets"), "sheet")) {
+		let a = i.get(S(t)), s = a ? a.target : pe("xl", S(t)), c = s.startsWith("xl/") ? s : `xl/${s.replace(/^\//, "")}`, l = V(e, c);
+		o.push(Me(e, c, w(t, "name") || "Sheet", l, r, n, w(t, "state") === "hidden"));
 	}
 	return {
 		sheets: o.filter((e) => e.name),
 		styles: n
 	};
 }
-function Ne(e, t) {
+function je(e, t) {
 	if (!e) return [];
-	let n = v(e).documentElement, r = [];
-	for (let e of C(n, "si")) {
-		let t = C(e, "r");
-		if (!t.length) {
+	let n = x(e).documentElement, r = [];
+	for (let e of E(n, "si")) {
+		let n = E(e, "r");
+		if (!n.length) {
 			r.push([{
-				text: S(e, "t")?.textContent ?? "",
+				text: T(e, "t")?.textContent ?? "",
 				bold: !1,
 				italic: !1,
 				color: "",
@@ -750,22 +776,22 @@ function Ne(e, t) {
 			}]);
 			continue;
 		}
-		r.push(t.map((e) => {
-			let t = S(e, "rPr");
+		r.push(n.map((e) => {
+			let n = T(e, "rPr");
 			return {
-				text: S(e, "t")?.textContent ?? "",
-				bold: !!S(t, "b"),
-				italic: !!S(t, "i"),
-				color: "",
-				size: Number(x(S(t, "sz"), "val") || "0")
+				text: T(e, "t")?.textContent ?? "",
+				bold: !!T(n, "b"),
+				italic: !!T(n, "i"),
+				color: z(T(n, "color"), t.theme),
+				size: Number(w(T(n, "sz"), "val") || "0")
 			};
 		}));
 	}
 	return r;
 }
-function Pe(e, t, n, r, i) {
-	let a = {
-		name: i ? "" : e,
+function Me(e, t, n, r, i, a, o) {
+	let s = {
+		name: o ? "" : n,
 		cells: [],
 		cols: [],
 		rows: /* @__PURE__ */ new Map(),
@@ -774,59 +800,94 @@ function Pe(e, t, n, r, i) {
 			cols: 0,
 			rows: 0
 		},
+		pictures: [],
 		tab: ""
 	};
-	if (!t || i) return a;
-	let o = v(t).documentElement, s = S(S(S(o, "sheetViews"), "sheetView"), "pane");
-	s && x(s, "state") === "frozen" && (a.freeze = {
-		cols: T(s, "xSplit"),
-		rows: T(s, "ySplit")
+	if (!r || o) return s;
+	let c = x(r).documentElement;
+	s.pictures = Ne(e, t, c);
+	let l = T(T(T(c, "sheetViews"), "sheetView"), "pane");
+	l && w(l, "state") === "frozen" && (s.freeze = {
+		cols: O(l, "xSplit"),
+		rows: O(l, "ySplit")
 	});
-	for (let e of C(S(o, "cols"), "col")) a.cols.push({
-		min: T(e, "min"),
-		max: T(e, "max"),
-		width: Number(x(e, "width") || "8.43"),
-		hidden: x(e, "hidden") === "1"
+	for (let e of E(T(c, "cols"), "col")) s.cols.push({
+		min: O(e, "min"),
+		max: O(e, "max"),
+		width: Number(w(e, "width") || "8.43"),
+		hidden: w(e, "hidden") === "1"
 	});
-	for (let e of C(S(o, "sheetData"), "row")) {
-		let t = T(e, "r");
-		x(e, "ht") ? a.rows.set(t, {
-			height: Number(x(e, "ht")),
-			hidden: x(e, "hidden") === "1"
-		}) : x(e, "hidden") === "1" && a.rows.set(t, {
+	for (let e of E(T(c, "sheetData"), "row")) {
+		let t = O(e, "r");
+		w(e, "ht") ? s.rows.set(t, {
+			height: Number(w(e, "ht")),
+			hidden: w(e, "hidden") === "1"
+		}) : w(e, "hidden") === "1" && s.rows.set(t, {
 			height: 0,
 			hidden: !0
 		});
-		let i = 0;
-		for (let o of [...e.children].filter((e) => e.localName === "c")) {
-			let e = x(o, "r"), s = e ? U(e) : {
-				col: i,
+		let n = 0;
+		for (let r of [...e.children].filter((e) => e.localName === "c")) {
+			let e = w(r, "r"), o = e ? Pe(e) : {
+				col: n,
 				row: t - 1
 			};
-			i = s.col + 1;
-			let c = r.xfs[T(o, "s")] ?? r.xfs[0], l = x(o, "t"), u = S(o, "v")?.textContent ?? S(S(o, "is"), "t")?.textContent ?? "", d = null, f = [];
-			l === "s" ? (f = n[Number(u)] ?? [], d = f.map((e) => e.text).join("")) : l === "b" ? d = u === "1" : l === "e" ? d = u || "#VALUE!" : l === "inlineStr" || l === "str" ? d = u : u ? d = Number.isFinite(Number(u)) ? Number(u) : u : S(o, "f") && (d = ""), !(d === null && !f.length) && a.cells.push({
-				ref: e || Fe(s.col) + (s.row + 1),
-				col: s.col,
-				row: s.row,
+			n = o.col + 1;
+			let c = a.xfs[O(r, "s")] ?? a.xfs[0], l = w(r, "t"), u = T(r, "v")?.textContent ?? T(T(r, "is"), "t")?.textContent ?? "", d = null, f = [];
+			l === "s" ? (f = i[Number(u)] ?? [], d = f.map((e) => e.text).join("")) : l === "b" ? d = u === "1" : l === "e" ? d = u || "#VALUE!" : l === "inlineStr" || l === "str" ? d = u : u ? d = Number.isFinite(Number(u)) ? Number(u) : u : T(r, "f") && (d = ""), !(d === null && !f.length) && s.cells.push({
+				ref: e || Fe(o.col) + (o.row + 1),
+				col: o.col,
+				row: o.row,
 				value: d,
 				xf: c,
 				rich: f
 			});
 		}
 	}
-	for (let e of C(S(o, "mergeCells"), "mergeCell")) {
-		let [t, n] = x(e, "ref").split(":"), r = U(t), i = U(n || t);
-		a.merges.push({
+	for (let e of E(T(c, "mergeCells"), "mergeCell")) {
+		let [t, n] = w(e, "ref").split(":"), r = Pe(t), i = Pe(n || t);
+		s.merges.push({
 			c1: r.col,
 			r1: r.row,
 			c2: i.col,
 			r2: i.row
 		});
 	}
-	return a;
+	return s;
 }
-function U(e) {
+function Ne(e, t, n) {
+	let r = T(n, "drawing");
+	if (!r) return [];
+	let i = j(V(e, M(t)), N(t)).get(S(r));
+	if (!i) return [];
+	let a = V(e, i.target);
+	if (!a) return [];
+	let o = j(V(e, M(i.target)), N(i.target)), s = [], c = x(a).documentElement;
+	for (let t of [...c.children]) {
+		let n = t.localName;
+		if (n !== "twoCellAnchor" && n !== "oneCellAnchor" && n !== "absoluteAnchor") continue;
+		let r = D(t, "blip"), i = o.get(w(r, "embed"));
+		if (!i) continue;
+		let a = e.get(i.target);
+		if (!a) continue;
+		let c = new Uint8Array(a.byteLength);
+		c.set(a);
+		let l = i.target.endsWith(".png") ? "image/png" : i.target.endsWith(".gif") ? "image/gif" : "image/jpeg", u = T(t, "from"), d = T(t, "to");
+		s.push({
+			image: URL.createObjectURL(new Blob([c], { type: l })),
+			col: O(u, "col"),
+			row: O(u, "row"),
+			colOff: O(u, "colOff"),
+			rowOff: O(u, "rowOff"),
+			toCol: d ? O(d, "col") : O(u, "col") + 1,
+			toRow: d ? O(d, "row") : O(u, "row") + 1,
+			toColOff: d ? O(d, "colOff") : 0,
+			toRowOff: d ? O(d, "rowOff") : 0
+		});
+	}
+	return s;
+}
+function Pe(e) {
 	let t = /^\$?([A-Z]+)\$?(\d+)$/i.exec(e.trim());
 	if (!t) return {
 		col: 0,
@@ -867,7 +928,7 @@ function Ie(e) {
 }
 function Le(e, t) {
 	let n = e.slides[t], r = document.createElement("div");
-	r.className = "oe-slide", r.style.width = c(i(e.width)), r.style.height = c(i(e.height)), r.style.background = n.background || "#fff";
+	r.className = "oe-slide", r.style.width = c(i(e.width)), r.style.height = c(i(e.height)), r.style.background = n.background || "#fff", n.backgroundImage && (r.style.backgroundImage = `url(${n.backgroundImage})`, r.style.backgroundSize = "100% 100%", r.style.backgroundRepeat = "no-repeat");
 	for (let e of n.shapes) Re(r, e);
 	return r;
 }
@@ -916,6 +977,14 @@ function Be(e) {
 	t.className = "oe-ptable";
 	let n = e.table;
 	if (!n) return t;
+	if (n.cols.length) {
+		let e = document.createElement("colgroup");
+		for (let t of n.cols) {
+			let n = document.createElement("col");
+			t && (n.style.width = c(i(t))), e.append(n);
+		}
+		t.append(e);
+	}
 	for (let e of n.rows) {
 		let n = document.createElement("tr");
 		e.height && (n.style.height = c(i(e.height)));
@@ -932,11 +1001,11 @@ function Be(e) {
 //#endregion
 //#region src/ppt/read.ts
 function Ve(e) {
-	let t = A(e, "ppt/presentation.xml");
+	let t = V(e, "ppt/presentation.xml");
 	if (!t) throw Error("不是有效的 PPT 文档");
-	let n = M(A(e, "ppt/theme/theme1.xml")), r = v(t).documentElement, i = S(r, "sldSz"), a = T(i, "cx", 12192e3), o = T(i, "cy", 6858e3), s = O(A(e, "ppt/_rels/presentation.xml.rels"), "ppt"), c = [];
-	for (let t of C(S(r, "sldIdLst"), "sldId")) {
-		let r = s.get(y(t));
+	let n = ge(V(e, "ppt/theme/theme1.xml")), r = x(t).documentElement, i = T(r, "sldSz"), a = O(i, "cx", 12192e3), o = O(i, "cy", 6858e3), s = j(V(e, "ppt/_rels/presentation.xml.rels"), "ppt"), c = [];
+	for (let t of E(T(r, "sldIdLst"), "sldId")) {
+		let r = s.get(S(t));
 		r && c.push(He(e, n, r.target));
 	}
 	return {
@@ -947,79 +1016,93 @@ function Ve(e) {
 	};
 }
 function He(e, t, n) {
-	let r = v(A(e, n)).documentElement, i = O(A(e, ge(n)), _e(n)), a = [...i.values()].find((e) => e.type.includes("slideLayout"))?.target ?? "", o = a ? v(A(e, a)).documentElement : null, s = a ? O(A(e, ge(a)), _e(a)) : /* @__PURE__ */ new Map(), c = [...s.values()].find((e) => e.type.includes("slideMaster"))?.target ?? "", l = c ? v(A(e, c)).documentElement : null, u = {
+	let r = x(V(e, n)).documentElement, i = j(V(e, M(n)), N(n)), a = [...i.values()].find((e) => e.type.includes("slideLayout"))?.target ?? "", o = a ? x(V(e, a)).documentElement : null, s = a ? j(V(e, M(a)), N(a)) : /* @__PURE__ */ new Map(), c = [...s.values()].find((e) => e.type.includes("slideMaster"))?.target ?? "", l = c ? x(V(e, c)).documentElement : null, u = c ? j(V(e, M(c)), N(c)) : /* @__PURE__ */ new Map(), d = Te(T(l, "clrMap")), f = {
 		zip: e,
 		theme: t,
-		map: De(S(l, "clrMap")),
+		map: d,
 		rels: i
-	}, d = W(S(r, "cSld"), u) || W(S(o, "cSld"), {
-		...u,
+	}, p = {
+		zip: e,
+		theme: t,
+		map: d,
 		rels: s
-	}) || W(S(l, "cSld"), {
-		...u,
-		rels: /* @__PURE__ */ new Map()
-	}) || "#ffffff", f = [], p = S(S(r, "cSld"), "spTree");
-	return p && Ue(p, u, o, f), {
-		background: d,
-		shapes: f
+	}, m = {
+		zip: e,
+		theme: t,
+		map: d,
+		rels: u
+	}, h = Ue(T(r, "cSld"), f) || Ue(T(o, "cSld"), p) || Ue(T(l, "cSld"), m) || "#ffffff", ee = We(T(r, "cSld"), f) || We(T(o, "cSld"), p) || We(T(l, "cSld"), m), g = [], _ = w(r, "showMasterSp") !== "0";
+	_ && l && Ke(T(T(l, "cSld"), "spTree"), m, g), _ && o && Ke(T(T(o, "cSld"), "spTree"), p, g);
+	let v = T(T(r, "cSld"), "spTree");
+	return v && Ge(v, f, o, g), {
+		background: h,
+		backgroundImage: ee,
+		shapes: g
 	};
 }
-function W(e, t) {
-	let n = S(e, "bg");
+function Ue(e, t) {
+	let n = T(e, "bg");
 	if (!n) return "";
-	let r = R(S(S(n, "bgPr"), "solidFill"), t.theme, t.map);
+	let r = L(T(T(n, "bgPr"), "solidFill"), t.theme, t.map);
 	if (r) return r;
-	let i = S(n, "bgRef");
-	return i ? R(i, t.theme, t.map) || "#ffffff" : "";
+	let i = T(n, "bgRef");
+	return i ? L(i, t.theme, t.map) || "#ffffff" : "";
 }
-function Ue(e, t, n, r) {
-	for (let i of e.children) i.localName === "sp" || i.localName === "cxnSp" ? r.push(We(i, t, n)) : i.localName === "pic" ? r.push(Ge(i, t)) : i.localName === "graphicFrame" ? r.push(Ke(i, t)) : i.localName === "grpSp" && r.push(qe(i, t, n));
+function We(e, t) {
+	return at(D(T(T(e, "bg"), "bgPr"), "blip"), t);
 }
-function We(e, t, n) {
-	let r = S(e, "spPr"), i = S(S(S(e, "nvSpPr"), "nvPr"), "ph"), a = i ? tt(n, x(i, "type"), x(i, "idx")) : null, o = G(S(r, "xfrm") ?? S(S(a, "spPr"), "xfrm")), s = S(e, "style"), c = R(S(r, "solidFill"), t.theme, t.map) || nt(s, t), l = it(S(r, "gradFill"), t), u = S(r, "ln"), d = R(S(u, "solidFill"), t.theme, t.map) || rt(s, t);
+function Ge(e, t, n, r) {
+	for (let i of e.children) i.localName === "sp" || i.localName === "cxnSp" ? r.push(qe(i, t, n)) : i.localName === "pic" ? r.push(Je(i, t)) : i.localName === "graphicFrame" ? r.push(Ye(i, t)) : i.localName === "grpSp" && r.push(Xe(i, t, n));
+}
+function Ke(e, t, n) {
+	if (e) {
+		for (let r of e.children) if (r.localName === "sp" || r.localName === "cxnSp") {
+			if (T(T(T(r, "nvSpPr"), "nvPr"), "ph")) continue;
+			n.push(qe(r, t, null));
+		} else if (r.localName === "pic") n.push(Je(r, t));
+		else if (r.localName === "graphicFrame") n.push(Ye(r, t));
+		else if (r.localName === "grpSp") {
+			let e = Xe(r, t, null);
+			e.children = e.children.filter((e) => e.box.w > 0 || e.image || e.paras.length), n.push(e);
+		}
+	}
+}
+function qe(e, t, n) {
+	let r = T(e, "spPr"), i = T(T(T(e, "nvSpPr"), "nvPr"), "ph"), a = i ? it(n, w(i, "type"), w(i, "idx")) : null, o = K(T(r, "xfrm") ?? T(T(a, "spPr"), "xfrm")), s = T(e, "style"), c = L(T(r, "solidFill"), t.theme, t.map) || ot(s, t), l = ct(T(r, "gradFill"), t), u = T(r, "ln"), d = L(T(u, "solidFill"), t.theme, t.map) || st(s, t);
 	return {
 		box: o,
-		geom: x(S(r, "prstGeom"), "prst") || "rect",
-		fill: S(r, "noFill") ? "" : c,
+		geom: w(T(r, "prstGeom"), "prst") || "rect",
+		fill: T(r, "noFill") ? "" : c,
 		gradient: l,
-		line: S(u, "noFill") ? "" : d,
-		lineWidth: T(u, "w", d ? 12700 : 0),
+		line: T(u, "noFill") ? "" : d,
+		lineWidth: O(u, "w", d ? 12700 : 0),
 		image: "",
-		anchor: x(S(S(e, "txBody"), "bodyPr"), "anchor") || "t",
-		paras: Ye(S(e, "txBody"), t, s),
+		anchor: w(T(T(e, "txBody"), "bodyPr"), "anchor") || "t",
+		paras: Qe(T(e, "txBody"), t, s),
 		table: null,
 		children: []
 	};
 }
-function Ge(e, t) {
-	let n = S(e, "spPr"), r = w(e, "blip"), i = t.rels.get(x(r, "embed")), a = "";
-	if (i) {
-		let e = t.zip.get(i.target);
-		if (e) {
-			let t = new Uint8Array(e.byteLength);
-			t.set(e);
-			let n = i.target.endsWith(".png") ? "image/png" : i.target.endsWith(".gif") ? "image/gif" : "image/jpeg";
-			a = URL.createObjectURL(new Blob([t], { type: n }));
-		}
-	}
+function Je(e, t) {
+	let n = T(e, "spPr"), r = at(D(e, "blip"), t);
 	return {
-		box: G(S(n, "xfrm")),
+		box: K(T(n, "xfrm")),
 		geom: "rect",
 		fill: "",
 		gradient: "",
 		line: "",
 		lineWidth: 0,
-		image: a,
+		image: r,
 		anchor: "t",
 		paras: [],
 		table: null,
 		children: []
 	};
 }
-function Ke(e, t) {
-	let n = S(e, "xfrm"), r = w(e, "tbl"), i = r ? Je(r, t) : null;
+function Ye(e, t) {
+	let n = T(e, "xfrm"), r = D(e, "tbl"), i = r ? Ze(r, t) : null;
 	return {
-		box: G(n),
+		box: K(n),
 		geom: "rect",
 		fill: "",
 		gradient: "",
@@ -1032,11 +1115,11 @@ function Ke(e, t) {
 		children: []
 	};
 }
-function qe(e, t, n) {
-	let r = S(S(e, "grpSpPr"), "xfrm"), i = G(r), a = S(r, "chOff"), o = S(r, "chExt"), s = [];
-	Ue(e, t, n, s);
-	let c = T(o, "cx") ? i.w / T(o, "cx") : 1, l = T(o, "cy") ? i.h / T(o, "cy") : 1;
-	for (let e of s) e.box.x = i.x + (e.box.x - T(a, "x")) * c, e.box.y = i.y + (e.box.y - T(a, "y")) * l, e.box.w *= c, e.box.h *= l;
+function Xe(e, t, n) {
+	let r = T(T(e, "grpSpPr"), "xfrm"), i = K(r), a = T(r, "chOff"), o = T(r, "chExt"), s = [];
+	Ge(e, t, n, s);
+	let c = O(o, "cx") ? i.w / O(o, "cx") : 1, l = O(o, "cy") ? i.h / O(o, "cy") : 1;
+	for (let e of s) e.box.x = i.x + (e.box.x - O(a, "x")) * c, e.box.y = i.y + (e.box.y - O(a, "y")) * l, e.box.w *= c, e.box.h *= l;
 	return {
 		box: i,
 		geom: "rect",
@@ -1051,17 +1134,17 @@ function qe(e, t, n) {
 		children: s
 	};
 }
-function Je(e, t) {
-	let n = C(S(e, "tblGrid"), "gridCol").map((e) => T(e, "w")), r = [];
-	for (let n of C(e, "tr")) {
+function Ze(e, t) {
+	let n = E(T(e, "tblGrid"), "gridCol").map((e) => O(e, "w")), r = [];
+	for (let n of E(e, "tr")) {
 		let e = [];
-		for (let r of C(n, "tc")) x(r, "hMerge") === "1" || x(r, "vMerge") === "1" || e.push({
-			paras: Ye(S(r, "txBody"), t, null),
-			fill: R(S(S(r, "tcPr"), "solidFill"), t.theme, t.map),
-			span: Math.max(1, T(r, "gridSpan", 1))
+		for (let r of E(n, "tc")) w(r, "hMerge") === "1" || w(r, "vMerge") === "1" || e.push({
+			paras: Qe(T(r, "txBody"), t, null),
+			fill: L(T(T(r, "tcPr"), "solidFill"), t.theme, t.map),
+			span: Math.max(1, O(r, "gridSpan", 1))
 		});
 		r.push({
-			height: T(n, "h"),
+			height: O(n, "h"),
 			cells: e
 		});
 	}
@@ -1070,46 +1153,46 @@ function Je(e, t) {
 		rows: r
 	};
 }
-function Ye(e, t, n) {
+function Qe(e, t, n) {
 	if (!e) return [];
-	let r = x(S(n, "fontRef"), "idx"), i = [], a = 1;
-	for (let n of C(e, "p")) {
-		let e = S(n, "pPr"), o = S(e, "defRPr"), s = Ze(e, a);
+	let r = w(T(n, "fontRef"), "idx"), i = [], a = 1;
+	for (let n of E(e, "p")) {
+		let e = T(n, "pPr"), o = T(e, "defRPr"), s = et(e, a);
 		s ? a += 1 : a = 1;
 		let c = [];
 		for (let e of n.children) {
 			if (e.localName === "br" || e.localName.endsWith(":br")) {
-				c.push(Xe());
+				c.push($e());
 				continue;
 			}
 			if (e.localName !== "r" && e.localName !== "fld" && !e.localName.endsWith(":r") && !e.localName.endsWith(":fld")) continue;
-			let n = S(e, "rPr") ?? o;
+			let n = T(e, "rPr") ?? o;
 			c.push({
-				text: S(e, "t")?.textContent ?? "",
-				size: T(n, "sz", T(o, "sz", 1800)),
-				bold: x(n, "b") === "1" || x(o, "b") === "1",
-				italic: x(n, "i") === "1" || x(o, "i") === "1",
-				underline: !!(x(n, "u") && x(n, "u") !== "none"),
-				strike: x(n, "strike") === "sngStrike" || x(n, "strike") === "dblStrike",
-				color: R(S(n, "solidFill"), t.theme, t.map) || R(S(o, "solidFill"), t.theme, t.map) || "#000000",
-				latin: x(S(n, "latin"), "typeface") || (r === "major" ? t.theme.majorLatin : t.theme.minorLatin),
-				ea: x(S(n, "ea"), "typeface") || (r === "major" ? t.theme.majorEa : t.theme.minorEa)
+				text: T(e, "t")?.textContent ?? "",
+				size: O(n, "sz", O(o, "sz", 1800)),
+				bold: w(n, "b") === "1" || w(o, "b") === "1",
+				italic: w(n, "i") === "1" || w(o, "i") === "1",
+				underline: !!(w(n, "u") && w(n, "u") !== "none"),
+				strike: w(n, "strike") === "sngStrike" || w(n, "strike") === "dblStrike",
+				color: L(T(n, "solidFill"), t.theme, t.map) || L(T(o, "solidFill"), t.theme, t.map) || "#000000",
+				latin: w(T(n, "latin"), "typeface") || (r === "major" ? t.theme.majorLatin : t.theme.minorLatin),
+				ea: w(T(n, "ea"), "typeface") || (r === "major" ? t.theme.majorEa : t.theme.minorEa)
 			});
 		}
 		i.push({
-			align: et(x(e, "algn")),
-			before: Qe(S(e, "spcBef")),
-			after: Qe(S(e, "spcAft")),
-			line: $e(S(e, "lnSpc")),
-			left: T(e, "marL"),
-			indent: T(e, "indent"),
+			align: rt(w(e, "algn")),
+			before: tt(T(e, "spcBef")),
+			after: tt(T(e, "spcAft")),
+			line: nt(T(e, "lnSpc")),
+			left: O(e, "marL"),
+			indent: O(e, "indent"),
 			bullet: s,
 			runs: c
 		});
 	}
 	return i;
 }
-function Xe() {
+function $e() {
 	return {
 		text: "\n",
 		size: 1800,
@@ -1122,79 +1205,89 @@ function Xe() {
 		ea: ""
 	};
 }
-function Ze(e, t) {
-	if (!e || S(e, "buNone")) return "";
-	let n = x(S(e, "buChar"), "char");
+function et(e, t) {
+	if (!e || T(e, "buNone")) return "";
+	let n = w(T(e, "buChar"), "char");
 	if (n) return n;
-	let r = x(S(e, "buAutoNum"), "type");
+	let r = w(T(e, "buAutoNum"), "type");
 	return r ? r.includes("AlphaLc") ? `${String.fromCharCode(96 + (t - 1) % 26 + 1)}.` : r.includes("AlphaUc") ? `${String.fromCharCode(64 + (t - 1) % 26 + 1)}.` : `${t}.` : "";
 }
-function Qe(e) {
+function tt(e) {
 	if (!e) return 0;
-	let t = S(e, "spcPts");
-	return t ? T(t, "val") : 0;
+	let t = T(e, "spcPts");
+	return t ? O(t, "val") : 0;
 }
-function $e(e) {
+function nt(e) {
 	if (!e) return 0;
-	let t = S(e, "spcPct");
-	if (t) return T(t, "val") / 1e5;
-	let n = S(e, "spcPts");
-	return n ? T(n, "val") / 100 : 0;
+	let t = T(e, "spcPct");
+	if (t) return O(t, "val") / 1e5;
+	let n = T(e, "spcPts");
+	return n ? O(n, "val") / 100 : 0;
 }
-function et(e) {
+function rt(e) {
 	return e === "ctr" ? "center" : e === "r" ? "right" : e === "just" ? "justify" : "left";
 }
-function G(e) {
-	let t = S(e, "off"), n = S(e, "ext");
+function K(e) {
+	let t = T(e, "off"), n = T(e, "ext");
 	return {
-		x: T(t, "x"),
-		y: T(t, "y"),
-		w: T(n, "cx"),
-		h: T(n, "cy"),
-		rot: T(e, "rot"),
-		flipH: x(e, "flipH") === "1",
-		flipV: x(e, "flipV") === "1"
+		x: O(t, "x"),
+		y: O(t, "y"),
+		w: O(n, "cx"),
+		h: O(n, "cy"),
+		rot: O(e, "rot"),
+		flipH: w(e, "flipH") === "1",
+		flipV: w(e, "flipV") === "1"
 	};
 }
-function tt(e, t, n) {
+function it(e, t, n) {
 	if (!e) return null;
-	let r = S(S(e, "cSld"), "spTree");
+	let r = T(T(e, "cSld"), "spTree");
 	if (!r) return null;
-	for (let e of C(r, "sp")) {
-		let r = S(S(S(e, "nvSpPr"), "nvPr"), "ph");
-		if (r && (n && x(r, "idx") === n || !n && x(r, "type") === t || t && x(r, "type") === t && x(r, "idx") === n)) return e;
+	for (let e of E(r, "sp")) {
+		let r = T(T(T(e, "nvSpPr"), "nvPr"), "ph");
+		if (r && (n && w(r, "idx") === n || !n && w(r, "type") === t || t && w(r, "type") === t && w(r, "idx") === n)) return e;
 	}
 	return null;
 }
-function nt(e, t) {
-	let n = S(e, "fillRef");
-	return !n || x(n, "idx") === "0" ? "" : R(n, t.theme, t.map);
+function at(e, t) {
+	let n = t.rels.get(w(e, "embed"));
+	if (!n) return "";
+	let r = t.zip.get(n.target);
+	if (!r) return "";
+	let i = new Uint8Array(r.byteLength);
+	i.set(r);
+	let a = n.target.endsWith(".png") ? "image/png" : n.target.endsWith(".gif") ? "image/gif" : n.target.endsWith(".webp") ? "image/webp" : "image/jpeg";
+	return URL.createObjectURL(new Blob([i], { type: a }));
 }
-function rt(e, t) {
-	let n = S(e, "lnRef");
-	return !n || x(n, "idx") === "0" ? "" : R(n, t.theme, t.map);
+function ot(e, t) {
+	let n = T(e, "fillRef");
+	return !n || w(n, "idx") === "0" ? "" : L(n, t.theme, t.map);
 }
-function it(e, t) {
+function st(e, t) {
+	let n = T(e, "lnRef");
+	return !n || w(n, "idx") === "0" ? "" : L(n, t.theme, t.map);
+}
+function ct(e, t) {
 	if (!e) return "";
-	let n = C(S(e, "gsLst"), "gs").map((e) => `${R(e, t.theme, t.map)} ${Math.round(T(e, "pos") / 1e3)}%`);
-	return n.length < 2 ? n[0]?.split(" ")[0] ?? "" : `linear-gradient(${T(S(e, "lin"), "ang") / 6e4 + 90}deg, ${n.join(", ")})`;
+	let n = E(T(e, "gsLst"), "gs").map((e) => `${L(e, t.theme, t.map)} ${Math.round(O(e, "pos") / 1e3)}%`);
+	return n.length < 2 ? n[0]?.split(" ")[0] ?? "" : `linear-gradient(${O(T(e, "lin"), "ang") / 6e4 + 90}deg, ${n.join(", ")})`;
 }
 //#endregion
 //#region src/word/style.ts
-var K = {
+var q = {
 	style: "none",
 	size: 0,
 	color: ""
 };
-function at() {
+function lt() {
 	return {
-		top: { ...K },
-		right: { ...K },
-		bottom: { ...K },
-		left: { ...K }
+		top: { ...q },
+		right: { ...q },
+		bottom: { ...q },
+		left: { ...q }
 	};
 }
-function ot() {
+function ut() {
 	return {
 		ascii: "",
 		ea: "",
@@ -1213,7 +1306,7 @@ function ot() {
 		vanish: !1
 	};
 }
-function st() {
+function dt() {
 	return {
 		align: "left",
 		before: 0,
@@ -1225,28 +1318,28 @@ function st() {
 		first: 0,
 		hanging: 0,
 		shade: "",
-		borders: at(),
+		borders: lt(),
 		pageBreakBefore: !1,
 		numId: "",
 		ilvl: 0,
-		run: ot()
+		run: ut()
 	};
 }
-function ct(e, t) {
-	let n = st();
+function ft(e, t) {
+	let n = dt();
 	n.run.size = 21, n.run.ascii = t.minorLatin, n.run.ea = t.minorEa;
 	let r = /* @__PURE__ */ new Map();
 	if (e) {
-		let i = v(e).documentElement, a = S(i, "docDefaults");
-		q(n.run, S(S(a, "rPrDefault"), "rPr"), t), dt(n, S(S(a, "pPrDefault"), "pPr"), t);
-		for (let e of C(i, "style")) {
-			let t = x(e, "styleId");
+		let i = x(e).documentElement, a = T(i, "docDefaults");
+		J(n.run, T(T(a, "rPrDefault"), "rPr"), t), ht(n, T(T(a, "pPrDefault"), "pPr"), t);
+		for (let e of E(i, "style")) {
+			let t = w(e, "styleId");
 			t && r.set(t, {
 				id: t,
-				type: x(e, "type"),
-				basedOn: x(S(e, "basedOn"), "val"),
-				pPr: S(e, "pPr"),
-				rPr: S(e, "rPr")
+				type: w(e, "type"),
+				basedOn: w(T(e, "basedOn"), "val"),
+				pPr: T(e, "pPr"),
+				rPr: T(e, "rPr")
 			});
 		}
 	}
@@ -1257,13 +1350,13 @@ function ct(e, t) {
 	return {
 		defaults: n,
 		para: (e) => {
-			let i = ht(n), a = ut(r, e || "Normal");
-			for (let e of a) dt(i, e.pPr, t), q(i.run, e.rPr, t);
+			let i = yt(n), a = mt(r, e || "Normal");
+			for (let e of a) ht(i, e.pPr, t), J(i.run, e.rPr, t);
 			return i;
 		},
 		run: (e) => {
-			let n = ot();
-			for (let i of ut(r, e)) q(n, i.rPr, t);
+			let n = ut();
+			for (let i of mt(r, e)) J(n, i.rPr, t);
 			return n;
 		},
 		level: (e, t) => {
@@ -1271,14 +1364,14 @@ function ct(e, t) {
 			return n ? i.abstracts.get(n)?.get(t) ?? null : null;
 		},
 		attachNumbering(e) {
-			vt(e, i);
+			St(e, i);
 		}
 	};
 }
-function lt(e, t) {
+function pt(e, t) {
 	e.attachNumbering?.(t);
 }
-function ut(e, t) {
+function mt(e, t) {
 	let n = [], r = /* @__PURE__ */ new Set(), i = t;
 	for (; i && !r.has(i);) {
 		r.add(i);
@@ -1288,90 +1381,90 @@ function ut(e, t) {
 	}
 	return n.reverse();
 }
-function dt(e, t, n) {
+function ht(e, t, n) {
 	if (!t) return;
-	let r = x(S(t, "jc"), "val");
-	r && (e.align = _t(r));
-	let i = S(t, "spacing");
-	i && (x(i, "before") && (e.before = T(i, "before")), x(i, "after") && (e.after = T(i, "after")), x(i, "line") && (e.line = T(i, "line")), x(i, "lineRule") && (e.lineRule = x(i, "lineRule")));
-	let a = S(t, "ind");
-	a && ((x(a, "left") || x(a, "start")) && (e.left = T(a, "left", T(a, "start"))), (x(a, "right") || x(a, "end")) && (e.right = T(a, "right", T(a, "end"))), x(a, "firstLine") && (e.first = T(a, "firstLine")), x(a, "hanging") && (e.hanging = T(a, "hanging")));
-	let o = S(t, "shd");
-	o && (e.shade = mt(o, n));
-	let s = S(t, "pBdr");
-	s && (e.borders = ft(s, n));
-	let c = E(t, "pageBreakBefore");
+	let r = w(T(t, "jc"), "val");
+	r && (e.align = xt(r));
+	let i = T(t, "spacing");
+	i && (w(i, "before") && (e.before = O(i, "before")), w(i, "after") && (e.after = O(i, "after")), w(i, "line") && (e.line = O(i, "line")), w(i, "lineRule") && (e.lineRule = w(i, "lineRule")));
+	let a = T(t, "ind");
+	a && ((w(a, "left") || w(a, "start")) && (e.left = O(a, "left", O(a, "start"))), (w(a, "right") || w(a, "end")) && (e.right = O(a, "right", O(a, "end"))), w(a, "firstLine") && (e.first = O(a, "firstLine")), w(a, "hanging") && (e.hanging = O(a, "hanging")));
+	let o = T(t, "shd");
+	o && (e.shade = vt(o, n));
+	let s = T(t, "pBdr");
+	s && (e.borders = gt(s, n));
+	let c = k(t, "pageBreakBefore");
 	c !== void 0 && (e.pageBreakBefore = c);
-	let l = S(t, "numPr");
+	let l = T(t, "numPr");
 	if (l) {
-		let t = x(S(l, "numId"), "val");
-		t && (e.numId = t), x(S(l, "ilvl"), "val") && (e.ilvl = T(S(l, "ilvl"), "val"));
+		let t = w(T(l, "numId"), "val");
+		t && (e.numId = t), w(T(l, "ilvl"), "val") && (e.ilvl = O(T(l, "ilvl"), "val"));
 	}
-	q(e.run, S(t, "rPr"), n);
+	J(e.run, T(t, "rPr"), n);
 }
-function q(e, t, n) {
+function J(e, t, n) {
 	if (!t) return;
-	let r = S(t, "rFonts");
+	let r = T(t, "rFonts");
 	if (r) {
-		let t = x(r, "ascii") || x(r, "hAnsi") || be(n, x(r, "asciiTheme") || x(r, "hAnsiTheme")), i = x(r, "eastAsia") || be(n, x(r, "eastAsiaTheme"));
+		let t = w(r, "ascii") || w(r, "hAnsi") || _e(n, w(r, "asciiTheme") || w(r, "hAnsiTheme")), i = w(r, "eastAsia") || _e(n, w(r, "eastAsiaTheme"));
 		t && (e.ascii = t), i && (e.ea = i);
 	}
-	let i = x(S(t, "sz"), "val") || x(S(t, "szCs"), "val");
+	let i = w(T(t, "sz"), "val") || w(T(t, "szCs"), "val");
 	i && (e.size = Number(i));
-	let a = E(t, "b") ?? E(t, "bCs");
+	let a = k(t, "b") ?? k(t, "bCs");
 	a !== void 0 && (e.bold = a);
-	let o = E(t, "i") ?? E(t, "iCs");
+	let o = k(t, "i") ?? k(t, "iCs");
 	o !== void 0 && (e.italic = o);
-	let s = S(t, "u");
+	let s = T(t, "u");
 	if (s) {
-		let t = x(s, "val") || "single";
+		let t = w(s, "val") || "single";
 		e.underline = t === "none" ? "" : t;
 	}
-	let c = E(t, "strike");
-	c !== void 0 && (e.strike = c), E(t, "dstrike") && (e.strike = !0);
-	let l = we(S(t, "color"), n);
+	let c = k(t, "strike");
+	c !== void 0 && (e.strike = c), k(t, "dstrike") && (e.strike = !0);
+	let l = R(T(t, "color"), n);
 	l && (e.color = l);
-	let u = x(S(t, "highlight"), "val");
+	let u = w(T(t, "highlight"), "val");
 	u && (e.highlight = u === "none" ? "" : u);
-	let d = S(t, "shd");
-	d && (e.shade = mt(d, n));
-	let f = x(S(t, "vertAlign"), "val");
-	f && (e.vert = f), x(S(t, "spacing"), "val") && (e.spacing = T(S(t, "spacing"), "val"));
-	let p = E(t, "caps");
+	let d = T(t, "shd");
+	d && (e.shade = vt(d, n));
+	let f = w(T(t, "vertAlign"), "val");
+	f && (e.vert = f), w(T(t, "spacing"), "val") && (e.spacing = O(T(t, "spacing"), "val"));
+	let p = k(t, "caps");
 	p !== void 0 && (e.caps = p);
-	let m = E(t, "smallCaps");
+	let m = k(t, "smallCaps");
 	m !== void 0 && (e.smallCaps = m);
-	let h = E(t, "vanish");
+	let h = k(t, "vanish");
 	h !== void 0 && (e.vanish = h);
 }
-function ft(e, t) {
+function gt(e, t) {
 	return {
-		top: J(S(e, "top"), t),
-		right: J(S(e, "right"), t),
-		bottom: J(S(e, "bottom"), t),
-		left: J(S(e, "left"), t)
+		top: Y(T(e, "top"), t),
+		right: Y(T(e, "right"), t),
+		bottom: Y(T(e, "bottom"), t),
+		left: Y(T(e, "left"), t)
 	};
 }
-function J(e, t) {
-	if (!e) return { ...K };
-	let n = x(e, "val") || "single";
-	return n === "nil" || n === "none" ? { ...K } : {
+function Y(e, t) {
+	if (!e) return { ...q };
+	let n = w(e, "val") || "single";
+	return n === "nil" || n === "none" ? { ...q } : {
 		style: n,
-		size: T(e, "sz", 4),
-		color: pt(e, t)
+		size: O(e, "sz", 4),
+		color: _t(e, t)
 	};
 }
-function pt(e, t) {
-	let n = x(e, "themeColor");
-	if (n) return xe(P(t, n), x(e, "themeTint"), x(e, "themeShade"));
-	let r = x(e, "color");
+function _t(e, t) {
+	let n = w(e, "themeColor");
+	if (n) return be(ve(t, n), w(e, "themeTint"), w(e, "themeShade"));
+	let r = w(e, "color");
 	return !r || r === "auto" ? "#000000" : F(r);
 }
-function mt(e, t) {
-	let n = x(e, "fill");
-	return n && n !== "auto" ? we(e, t) || `#${n.replace("#", "")}` : we(e, t);
+function vt(e, t) {
+	let n = w(e, "fill");
+	return n && n !== "auto" ? R(e, t) || `#${n.replace("#", "")}` : R(e, t);
 }
-function ht(e) {
+function yt(e) {
 	return {
 		...e,
 		borders: {
@@ -1383,33 +1476,33 @@ function ht(e) {
 		run: { ...e.run }
 	};
 }
-function gt(e) {
+function bt(e) {
 	return { ...e };
 }
-function _t(e) {
+function xt(e) {
 	return e === "center" ? "center" : e === "right" || e === "end" ? "right" : e === "both" || e === "distribute" ? "justify" : "left";
 }
-function vt(e, t) {
+function St(e, t) {
 	if (!e) return;
-	let n = v(e).documentElement;
-	for (let e of C(n, "abstractNum")) {
-		let n = x(e, "abstractNumId"), r = /* @__PURE__ */ new Map();
-		for (let t of C(e, "lvl")) {
-			let e = T(t, "ilvl"), n = S(S(t, "pPr"), "ind");
+	let n = x(e).documentElement;
+	for (let e of E(n, "abstractNum")) {
+		let n = w(e, "abstractNumId"), r = /* @__PURE__ */ new Map();
+		for (let t of E(e, "lvl")) {
+			let e = O(t, "ilvl"), n = T(T(t, "pPr"), "ind");
 			r.set(e, {
-				start: T(S(t, "start"), "val", 1),
-				format: x(S(t, "numFmt"), "val") || "decimal",
-				text: x(S(t, "lvlText"), "val") || `%${e + 1}.`,
-				left: T(n, "left", T(n, "start")),
-				hanging: T(n, "hanging"),
-				font: x(S(S(t, "rPr"), "rFonts"), "ascii")
+				start: O(T(t, "start"), "val", 1),
+				format: w(T(t, "numFmt"), "val") || "decimal",
+				text: w(T(t, "lvlText"), "val") || `%${e + 1}.`,
+				left: O(n, "left", O(n, "start")),
+				hanging: O(n, "hanging"),
+				font: w(T(T(t, "rPr"), "rFonts"), "ascii")
 			});
 		}
 		t.abstracts.set(n, r);
 	}
-	for (let e of C(n, "num")) t.nums.set(x(e, "numId"), x(S(e, "abstractNumId"), "val"));
+	for (let e of E(n, "num")) t.nums.set(w(e, "numId"), w(T(e, "abstractNumId"), "val"));
 }
-var yt = {
+var Ct = {
 	yellow: "#ffff00",
 	green: "#00ff00",
 	cyan: "#00ffff",
@@ -1427,18 +1520,18 @@ var yt = {
 	black: "#000000",
 	white: "#ffffff"
 };
-function bt(e) {
-	return yt[e] ?? "";
+function wt(e) {
+	return Ct[e] ?? "";
 }
-function xt(e, t) {
-	return t === "bullet" ? "" : t === "lowerLetter" ? St(e, !1) : t === "upperLetter" ? St(e, !0) : t === "lowerRoman" ? Ct(e).toLowerCase() : t === "upperRoman" ? Ct(e) : t === "chineseCounting" || t === "chineseCountingThousand" || t === "ideographTraditional" ? wt(e) : t === "decimalEnclosedCircle" || t === "decimalEnclosedCircleChinese" ? Tt(e) : String(e);
+function Tt(e, t) {
+	return t === "bullet" ? "" : t === "lowerLetter" ? Et(e, !1) : t === "upperLetter" ? Et(e, !0) : t === "lowerRoman" ? Dt(e).toLowerCase() : t === "upperRoman" ? Dt(e) : t === "chineseCounting" || t === "chineseCountingThousand" || t === "ideographTraditional" ? Ot(e) : t === "decimalEnclosedCircle" || t === "decimalEnclosedCircleChinese" ? kt(e) : String(e);
 }
-function St(e, t) {
+function Et(e, t) {
 	let n = Math.max(1, e), r = "";
 	for (; n > 0;) --n, r = String.fromCharCode((t ? 65 : 97) + n % 26) + r, n = Math.floor(n / 26);
 	return r;
 }
-function Ct(e) {
+function Dt(e) {
 	let t = [
 		[1e3, "M"],
 		[900, "CM"],
@@ -1457,7 +1550,7 @@ function Ct(e) {
 	for (let [e, i] of t) for (; n >= e;) r += i, n -= e;
 	return r;
 }
-function wt(e) {
+function Ot(e) {
 	let t = [
 		"零",
 		"一",
@@ -1478,40 +1571,40 @@ function wt(e) {
 	}
 	return String(e);
 }
-function Tt(e) {
+function kt(e) {
 	return e >= 1 && e <= 20 ? String.fromCharCode(9312 + e - 1) : String(e);
 }
-function Et(e) {
+function At(e) {
 	let t = e.charCodeAt(0);
 	return t === 61623 || e === "" ? "•" : t === 61550 || e === "" ? "■" : t === 61607 ? "▪" : e === "o" || t === 61551 ? "○" : e || "•";
 }
 //#endregion
 //#region src/word/paint.ts
-function Dt(e) {
+function jt(e) {
 	let t = document.createElement("div");
 	t.className = "oe-word";
 	for (let n of e.sections) {
-		let e = kt(n.blocks);
+		let e = Nt(n.blocks);
 		for (let i of e) {
 			let e = document.createElement("article");
-			e.className = "oe-page", e.style.width = c(r(n.width)), e.style.minHeight = c(r(n.height)), e.style.padding = `${c(r(n.margin.top))} ${c(r(n.margin.right))} ${c(r(n.margin.bottom))} ${c(r(n.margin.left))}`, n.header.length && e.append(Ot(n.header, "oe-header", n.margin.header));
+			e.className = "oe-page", e.style.width = c(r(n.width)), e.style.minHeight = c(r(n.height)), e.style.padding = `${c(r(n.margin.top))} ${c(r(n.margin.right))} ${c(r(n.margin.bottom))} ${c(r(n.margin.left))}`, n.header.length && e.append(Mt(n.header, "oe-header", n.margin.header));
 			let a = document.createElement("div");
 			a.className = "oe-body", n.columns > 1 && (a.style.columnCount = String(n.columns), a.style.columnGap = c(r(n.columnGap)));
-			for (let e of i) a.append(jt(e));
-			e.append(a), n.footer.length && e.append(Ot(n.footer, "oe-footer", n.margin.footer)), t.append(e);
+			for (let e of i) a.append(Ft(e));
+			e.append(a), n.footer.length && e.append(Mt(n.footer, "oe-footer", n.margin.footer)), t.append(e);
 		}
 	}
 	return t;
 }
-function Ot(e, t, n) {
+function Mt(e, t, n) {
 	let i = document.createElement("div");
 	i.className = t, i.style.marginTop = t === "oe-footer" ? c(r(Math.max(0, n))) : "0";
-	for (let t of e) i.append(jt(t));
+	for (let t of e) i.append(Ft(t));
 	return i;
 }
-function kt(e) {
+function Nt(e) {
 	let t = [[]];
-	for (let n of e) n.kind === "p" ? At(n.para).forEach((e, n) => {
+	for (let n of e) n.kind === "p" ? Pt(n.para).forEach((e, n) => {
 		n > 0 && t.push([]), t[t.length - 1].push({
 			kind: "p",
 			para: e
@@ -1519,7 +1612,7 @@ function kt(e) {
 	}) : t[t.length - 1].push(n);
 	return t.filter((e) => e.length);
 }
-function At(e) {
+function Pt(e) {
 	let t = [{
 		...e,
 		runs: []
@@ -1537,44 +1630,44 @@ function At(e) {
 	}
 	return t;
 }
-function jt(e) {
-	return e.kind === "table" ? Lt(e.table) : Mt(e.para);
+function Ft(e) {
+	return e.kind === "table" ? Vt(e.table) : It(e.para);
 }
-function Mt(e) {
+function It(e) {
 	let t = document.createElement("p");
-	if (t.className = "oe-p", Nt(t, e.look), e.marker) {
+	if (t.className = "oe-p", Lt(t, e.look), e.marker) {
 		let n = document.createElement("span");
 		n.className = "oe-mark", n.textContent = e.marker, t.append(n);
 	}
-	for (let n of e.runs) t.append(Pt(n));
+	for (let n of e.runs) t.append(Rt(n));
 	return t;
 }
-function Nt(e, t) {
+function Lt(e, t) {
 	e.style.textAlign = t.align, e.style.marginTop = c(r(t.before)), e.style.marginBottom = c(r(t.after)), e.style.marginLeft = c(r(t.left)), e.style.marginRight = c(r(t.right));
 	let n = t.hanging ? -t.hanging : t.first;
-	n && (e.style.textIndent = c(r(n))), t.line && (t.lineRule === "exact" || t.lineRule === "atLeast" ? e.style.lineHeight = c(r(t.line)) : e.style.lineHeight = String(t.line / 240)), t.shade && (e.style.background = t.shade), Y(e, "borderTop", t.borders.top), Y(e, "borderRight", t.borders.right), Y(e, "borderBottom", t.borders.bottom), Y(e, "borderLeft", t.borders.left);
+	n && (e.style.textIndent = c(r(n))), t.line && (t.lineRule === "exact" || t.lineRule === "atLeast" ? e.style.lineHeight = c(r(t.line)) : e.style.lineHeight = String(t.line / 240)), t.shade && (e.style.background = t.shade), X(e, "borderTop", t.borders.top), X(e, "borderRight", t.borders.right), X(e, "borderBottom", t.borders.bottom), X(e, "borderLeft", t.borders.left);
 }
-function Pt(e) {
+function Rt(e) {
 	if (e.image) {
 		let t = document.createElement("img");
-		return t.src = e.image, t.alt = "", e.imageWidth && (t.style.width = c(i(e.imageWidth))), e.imageHeight && (t.style.height = c(i(e.imageHeight))), t;
+		return t.src = e.image, t.alt = "", e.imageWidth && (t.style.width = c(i(e.imageWidth))), e.imageHeight && (t.style.height = c(i(e.imageHeight))), e.float && (t.style.position = "absolute", t.style.left = c(i(e.floatX)), t.style.top = c(i(e.floatY)), t.style.zIndex = "1"), t;
 	}
 	if (e.br === "line") return document.createElement("br");
 	let t = e.href ? document.createElement("a") : document.createElement("span");
-	return e.href && t instanceof HTMLAnchorElement && (t.href = e.href, t.target = "_blank", t.rel = "noreferrer"), t.textContent = e.tab ? "	" : e.text, Ft(t, e.look, e.text), t;
+	return e.href && t instanceof HTMLAnchorElement && (t.href = e.href, t.target = "_blank", t.rel = "noreferrer"), t.textContent = e.tab ? "	" : e.text, zt(t, e.look, e.text), t;
 }
-function Ft(e, t, n) {
+function zt(e, t, n) {
 	let i = /[\u3400-\u9fff]/.test(n), a = [i ? t.ea || t.ascii : t.ascii || t.ea, i ? t.ascii : t.ea].filter(Boolean).map((e) => `"${e}"`).join(", ");
 	a && (e.style.fontFamily = `${a}, sans-serif`), t.size && (e.style.fontSize = c(o(t.size))), e.style.fontWeight = t.bold ? "700" : "400", e.style.fontStyle = t.italic ? "italic" : "normal";
 	let s = [t.underline ? "underline" : "", t.strike ? "line-through" : ""].filter(Boolean).join(" ");
 	s && (e.style.textDecoration = s), t.underline === "double" && (e.style.textDecorationStyle = "double"), t.underline === "dotted" && (e.style.textDecorationStyle = "dotted"), (t.underline === "dash" || t.underline === "dashed") && (e.style.textDecorationStyle = "dashed"), t.underline === "wave" && (e.style.textDecorationStyle = "wavy"), t.color && (e.style.color = t.color);
-	let l = t.highlight ? bt(t.highlight) : t.shade;
-	l && (e.style.background = l), t.vert === "superscript" && (e.style.verticalAlign = "super"), t.vert === "subscript" && (e.style.verticalAlign = "sub"), t.spacing && (e.style.letterSpacing = c(r(t.spacing))), t.caps && (e.style.textTransform = "uppercase"), t.smallCaps && (e.style.fontVariant = "small-caps"), It(e) && (e.style.whiteSpace = "pre");
+	let l = t.highlight ? wt(t.highlight) : t.shade;
+	l && (e.style.background = l), t.vert === "superscript" && (e.style.verticalAlign = "super"), t.vert === "subscript" && (e.style.verticalAlign = "sub"), t.spacing && (e.style.letterSpacing = c(r(t.spacing))), t.caps && (e.style.textTransform = "uppercase"), t.smallCaps && (e.style.fontVariant = "small-caps"), Bt(e) && (e.style.whiteSpace = "pre");
 }
-function It(e) {
+function Bt(e) {
 	return e.textContent === "	";
 }
-function Lt(e) {
+function Vt(e) {
 	let t = document.createElement("table");
 	t.className = "oe-table", e.width && (t.style.width = c(r(e.width))), e.indent && (t.style.marginLeft = c(r(e.indent))), e.align === "center" && (t.style.marginLeft = t.style.marginRight = "auto"), e.align === "right" && (t.style.marginLeft = "auto");
 	let n = document.createElement("tbody"), i = e.rows.map(() => []);
@@ -1592,57 +1685,57 @@ function Lt(e) {
 			t.colSpan = n.span;
 			let l = 1;
 			if (n.vMerge === "restart") for (let t = a + 1; t < e.rows.length; t++) {
-				let n = e.rows[t].cells.find((n, r) => Rt(e.rows[t].cells, r) === s);
+				let n = e.rows[t].cells.find((n, r) => Ht(e.rows[t].cells, r) === s);
 				if (!n || n.vMerge !== "continue") break;
 				l += 1;
 			}
 			t.rowSpan = l;
 			for (let e = 0; e < l; e++) for (let t = 0; t < n.span; t++) i[a + e][s + t] = 1;
-			n.width && (t.style.width = c(r(n.width))), n.shade && (t.style.background = n.shade), t.style.verticalAlign = n.valign === "center" ? "middle" : n.valign === "bottom" ? "bottom" : "top", Y(t, "borderTop", n.borders.top), Y(t, "borderRight", n.borders.right), Y(t, "borderBottom", n.borders.bottom), Y(t, "borderLeft", n.borders.left);
-			for (let e of n.paras) t.append(jt(e));
+			n.width && (t.style.width = c(r(n.width))), n.shade && (t.style.background = n.shade), t.style.verticalAlign = n.valign === "center" ? "middle" : n.valign === "bottom" ? "bottom" : "top", X(t, "borderTop", n.borders.top), X(t, "borderRight", n.borders.right), X(t, "borderBottom", n.borders.bottom), X(t, "borderLeft", n.borders.left);
+			for (let e of n.paras) t.append(Ft(e));
 			o.append(t), s += n.span;
 		}
 		n.append(o);
 	}), t.append(n), t;
 }
-function Rt(e, t) {
+function Ht(e, t) {
 	let n = 0;
 	for (let r = 0; r < t; r++) n += e[r].span;
 	return n;
 }
-function Y(e, t, n) {
+function X(e, t, n) {
 	if (!n.style || n.style === "none") return;
 	let r = Math.max(1, Math.round(n.size / 8 * (96 / 72))), i = n.style === "double" ? "double" : n.style.includes("dash") || n.style.includes("dot") ? "dashed" : "solid";
 	e.style[t] = `${r}px ${i} ${n.color || "#000"}`;
 }
 //#endregion
 //#region src/word/read.ts
-function zt(e) {
-	let t = M(A(e, "word/theme/theme1.xml")), n = ct(A(e, "word/styles.xml"), t);
-	lt(n, A(e, "word/numbering.xml"));
-	let r = O(A(e, "word/_rels/document.xml.rels"), "word"), i = A(e, "word/document.xml");
+function Ut(e) {
+	let t = ge(V(e, "word/theme/theme1.xml")), n = ft(V(e, "word/styles.xml"), t);
+	pt(n, V(e, "word/numbering.xml"));
+	let r = j(V(e, "word/_rels/document.xml.rels"), "word"), i = V(e, "word/document.xml");
 	if (!i) throw Error("不是有效的 Word 文档");
-	let a = S(v(i).documentElement, "body");
+	let a = T(x(i).documentElement, "body");
 	if (!a) throw Error("Word 文档没有正文");
-	let o = /* @__PURE__ */ new Map(), s = [], c = X();
-	for (let i of D(a)) if (i.localName === "p") {
+	let o = /* @__PURE__ */ new Map(), s = [], c = Wt();
+	for (let i of A(a)) if (i.localName === "p") {
 		let a = Z(i, n, t, e, r, o);
-		a.look.pageBreakBefore && c.blocks.length && (s.push(c), c = X()), c.blocks.push({
+		a.look.pageBreakBefore && c.blocks.length && (s.push(c), c = Wt()), c.blocks.push({
 			kind: "p",
 			para: a
 		});
-		let l = S(S(i, "pPr"), "sectPr");
-		l && (Bt(c, l, e, r, n, t, o), s.push(c), c = X());
+		let l = T(T(i, "pPr"), "sectPr");
+		l && (Gt(c, l, e, r, n, t, o), s.push(c), c = Wt());
 	} else i.localName === "tbl" ? c.blocks.push({
 		kind: "table",
-		table: $(i, n, t, e, r, o)
-	}) : i.localName === "sectPr" && Bt(c, i, e, r, n, t, o);
+		table: Jt(i, n, t, e, r, o)
+	}) : i.localName === "sectPr" && Gt(c, i, e, r, n, t, o);
 	return (c.blocks.length || !s.length) && s.push(c), {
 		sections: s,
 		theme: t
 	};
 }
-function X() {
+function Wt() {
 	return {
 		width: 11906,
 		height: 16838,
@@ -1661,91 +1754,95 @@ function X() {
 		footer: []
 	};
 }
-function Bt(e, t, n, r, i, a, o) {
-	let s = S(t, "pgSz");
-	s && (e.width = T(s, "w", e.width), e.height = T(s, "h", e.height));
-	let c = S(t, "pgMar");
+function Gt(e, t, n, r, i, a, o) {
+	let s = T(t, "pgSz");
+	s && (e.width = O(s, "w", e.width), e.height = O(s, "h", e.height));
+	let c = T(t, "pgMar");
 	c && (e.margin = {
-		top: T(c, "top", e.margin.top),
-		right: T(c, "right", e.margin.right),
-		bottom: T(c, "bottom", e.margin.bottom),
-		left: T(c, "left", e.margin.left),
-		header: T(c, "header", e.margin.header),
-		footer: T(c, "footer", e.margin.footer)
+		top: O(c, "top", e.margin.top),
+		right: O(c, "right", e.margin.right),
+		bottom: O(c, "bottom", e.margin.bottom),
+		left: O(c, "left", e.margin.left),
+		header: O(c, "header", e.margin.header),
+		footer: O(c, "footer", e.margin.footer)
 	});
-	let l = S(t, "cols");
-	l && (e.columns = Math.max(1, T(l, "num", 1)), e.columnGap = T(l, "space", 720)), e.header = Vt(n, r, y(S(t, "headerReference")), i, a, o), e.footer = Vt(n, r, y(S(t, "footerReference")), i, a, o);
+	let l = T(t, "cols");
+	l && (e.columns = Math.max(1, O(l, "num", 1)), e.columnGap = O(l, "space", 720)), e.header = Kt(n, r, S(T(t, "headerReference")), i, a, o), e.footer = Kt(n, r, S(T(t, "footerReference")), i, a, o);
 }
-function Vt(e, t, n, r, i, a) {
+function Kt(e, t, n, r, i, a) {
 	let o = t.get(n);
 	if (!o) return [];
-	let s = A(e, o.target);
+	let s = V(e, o.target);
 	if (!s) return [];
-	let c = O(A(e, ge(o.target)), _e(o.target)), l = v(s).documentElement, u = [];
-	for (let t of D(l)) t.localName === "p" && u.push({
+	let c = j(V(e, M(o.target)), N(o.target)), l = x(s).documentElement, u = [];
+	for (let t of A(l)) t.localName === "p" && u.push({
 		kind: "p",
 		para: Z(t, r, i, e, c, a)
 	}), t.localName === "tbl" && u.push({
 		kind: "table",
-		table: $(t, r, i, e, c, a)
+		table: Jt(t, r, i, e, c, a)
 	});
 	return u;
 }
 function Z(e, t, n, r, i, a) {
-	let o = S(e, "pPr"), s = x(S(o, "pStyle"), "val"), c = ht(t.para(s));
-	dt(c, o, n);
-	let l = Wt(c, t, a), u = [];
-	return Ht(e, c.run, "", t, n, r, i, u), {
+	let o = T(e, "pPr"), s = w(T(o, "pStyle"), "val"), c = yt(t.para(s));
+	ht(c, o, n);
+	let l = Yt(c, t, a), u = [];
+	return Q(e, c.run, "", t, n, r, i, u), {
 		look: c,
 		marker: l,
 		runs: u
 	};
 }
-function Ht(e, t, n, r, i, a, o, s) {
-	for (let c of D(e)) {
+function Q(e, t, n, r, i, a, o, s) {
+	for (let c of A(e)) {
 		if (c.localName === "hyperlink") {
-			let e = o.get(y(c));
-			Ht(c, t, e?.mode === "External" ? e.target : x(c, "anchor") ? `#${x(c, "anchor")}` : n, r, i, a, o, s);
+			let e = o.get(S(c));
+			Q(c, t, e?.mode === "External" ? e.target : w(c, "anchor") ? `#${w(c, "anchor")}` : n, r, i, a, o, s);
 			continue;
 		}
 		if (c.localName === "del" || c.localName === "moveFrom") continue;
+		if (c.localName === "fldSimple") {
+			Q(c, t, n, r, i, a, o, s);
+			continue;
+		}
 		if (c.localName === "ins" || c.localName === "moveTo" || c.localName === "smartTag" || c.localName === "customXml") {
-			Ht(c, t, n, r, i, a, o, s);
+			Q(c, t, n, r, i, a, o, s);
 			continue;
 		}
 		if (c.localName !== "r") continue;
-		let e = S(c, "rPr"), l = gt(t), u = x(S(e, "rStyle"), "val");
-		if (u && Object.assign(l, r.run(u)), q(l, e, i), !l.vanish) {
+		let e = T(c, "rPr"), l = bt(t), u = w(T(e, "rStyle"), "val");
+		if (u && Object.assign(l, r.run(u)), J(l, e, i), !l.vanish) {
 			n && !l.color && (l.color = "#0563c1"), n && !l.underline && (l.underline = "single");
-			for (let e of c.children) if (e.localName === "t") s.push(Q(e.textContent ?? "", l, n));
+			for (let e of c.children) if (e.localName === "t") s.push($(e.textContent ?? "", l, n));
 			else if (e.localName === "tab") s.push({
-				...Q("", l, n),
+				...$("", l, n),
 				tab: !0
 			});
 			else if (e.localName === "br" || e.localName === "cr") s.push({
-				...Q("", l, n),
-				br: x(e, "type") === "page" ? "page" : "line"
+				...$("", l, n),
+				br: w(e, "type") === "page" ? "page" : "line"
 			});
 			else if (e.localName === "lastRenderedPageBreak") s.push({
-				...Q("", l, n),
+				...$("", l, n),
 				br: "page"
 			});
 			else if (e.localName === "drawing" || e.localName === "pict" || e.localName === "object") {
-				let t = Ut(e, a, o);
+				let t = qt(e, a, o);
 				t && s.push({
-					...Q("", l, n),
+					...$("", l, n),
 					...t
 				});
-				let c = w(e, "txbxContent");
-				if (c) for (let e of C(c, "p")) {
+				let c = D(e, "txbxContent");
+				if (c) for (let e of E(c, "p")) {
 					let t = Z(e, r, i, a, o, /* @__PURE__ */ new Map());
 					for (let e of t.runs) s.push(e);
 				}
-			} else e.localName === "sym" && s.push(Q(Gt(x(e, "char")), l, n));
+			} else e.localName === "sym" && s.push($(Xt(w(e, "char")), l, n));
 		}
 	}
 }
-function Q(e, t, n) {
+function $(e, t, n) {
 	return {
 		text: e,
 		look: t,
@@ -1753,46 +1850,52 @@ function Q(e, t, n) {
 		image: "",
 		imageWidth: 0,
 		imageHeight: 0,
+		float: !1,
+		floatX: 0,
+		floatY: 0,
 		br: "",
 		tab: !1
 	};
 }
-function Ut(e, t, n) {
-	let r = x(w(e, "blip"), "embed") || y(w(e, "imagedata")), i = n.get(r);
+function qt(e, t, n) {
+	let r = w(D(e, "blip"), "embed") || S(D(e, "imagedata")), i = n.get(r);
 	if (!i) return null;
 	let a = t.get(i.target);
 	if (!a) return null;
-	let o = w(e, "extent"), s = o ? Number(x(o, "cx") || "0") : 0, c = o ? Number(x(o, "cy") || "0") : 0, l = new Uint8Array(a.byteLength);
+	let o = D(e, "extent"), s = o ? Number(w(o, "cx") || "0") : 0, c = o ? Number(w(o, "cy") || "0") : 0, l = new Uint8Array(a.byteLength);
 	l.set(a);
-	let u = i.target.endsWith(".png") ? "image/png" : i.target.endsWith(".gif") ? "image/gif" : i.target.endsWith(".webp") ? "image/webp" : "image/jpeg";
+	let u = i.target.endsWith(".png") ? "image/png" : i.target.endsWith(".gif") ? "image/gif" : i.target.endsWith(".webp") ? "image/webp" : "image/jpeg", d = URL.createObjectURL(new Blob([l], { type: u })), f = D(e, "anchor"), p = f ? Number(T(T(f, "positionH"), "posOffset")?.textContent || "0") : 0, m = f ? Number(T(T(f, "positionV"), "posOffset")?.textContent || "0") : 0;
 	return {
-		image: URL.createObjectURL(new Blob([l], { type: u })),
+		image: d,
 		imageWidth: s,
-		imageHeight: c
+		imageHeight: c,
+		float: !!f,
+		floatX: p,
+		floatY: m
 	};
 }
-function $(e, t, n, r, i, a) {
-	let o = S(e, "tblPr"), s = S(o, "tblW"), c = x(s, "type") === "dxa" || !x(s, "type") ? T(s, "w") : 0, l = S(o, "tblBorders") ? ft(S(o, "tblBorders"), n) : at(), u = [];
-	for (let o of C(e, "tr")) {
-		let e = T(S(S(o, "trPr"), "trHeight"), "val"), s = [];
-		for (let e of C(o, "tc")) {
-			let o = S(e, "tcPr"), c = [];
-			for (let o of D(e)) o.localName === "p" && c.push({
+function Jt(e, t, n, r, i, a) {
+	let o = T(e, "tblPr"), s = T(o, "tblW"), c = w(s, "type") === "dxa" || !w(s, "type") ? O(s, "w") : 0, l = T(o, "tblBorders") ? gt(T(o, "tblBorders"), n) : lt(), u = [];
+	for (let o of E(e, "tr")) {
+		let e = O(T(T(o, "trPr"), "trHeight"), "val"), s = [];
+		for (let e of E(o, "tc")) {
+			let o = T(e, "tcPr"), c = [];
+			for (let o of A(e)) o.localName === "p" && c.push({
 				kind: "p",
 				para: Z(o, t, n, r, i, a)
 			}), o.localName === "tbl" && c.push({
 				kind: "table",
-				table: $(o, t, n, r, i, a)
+				table: Jt(o, t, n, r, i, a)
 			});
-			let u = S(o, "tcBorders") ? ft(S(o, "tcBorders"), n) : l;
+			let u = T(o, "tcBorders") ? gt(T(o, "tcBorders"), n) : l;
 			s.push({
 				paras: c,
-				span: Math.max(1, T(S(o, "gridSpan"), "val", 1)),
-				vMerge: x(S(o, "vMerge"), "val") || (S(o, "vMerge") ? "continue" : ""),
-				width: T(S(o, "tcW"), "w"),
-				shade: S(o, "shd") ? mt(S(o, "shd"), n) : "",
+				span: Math.max(1, O(T(o, "gridSpan"), "val", 1)),
+				vMerge: w(T(o, "vMerge"), "val") || (T(o, "vMerge") ? "continue" : ""),
+				width: O(T(o, "tcW"), "w"),
+				shade: T(o, "shd") ? vt(T(o, "shd"), n) : "",
 				borders: u,
-				valign: x(S(o, "vAlign"), "val") || "top"
+				valign: w(T(o, "vAlign"), "val") || "top"
 			});
 		}
 		u.push({
@@ -1802,13 +1905,13 @@ function $(e, t, n, r, i, a) {
 	}
 	return {
 		width: c,
-		indent: T(S(o, "tblInd"), "w"),
-		align: x(S(o, "jc"), "val"),
+		indent: O(T(o, "tblInd"), "w"),
+		align: w(T(o, "jc"), "val"),
 		borders: l,
 		rows: u
 	};
 }
-function Wt(e, t, n) {
+function Yt(e, t, n) {
 	if (!e.numId || e.numId === "0") return "";
 	let r = t.level(e.numId, e.ilvl);
 	if (!r) return "";
@@ -1816,18 +1919,18 @@ function Wt(e, t, n) {
 	for (; i.length <= e.ilvl;) i.push(0);
 	i[e.ilvl] = (i[e.ilvl] || r.start - 1) + 1;
 	for (let t = e.ilvl + 1; t < i.length; t++) i[t] = 0;
-	return n.set(e.numId, i), r.format === "bullet" ? Et(r.text) : r.text.replace(/%(\d)/g, (n, r) => {
+	return n.set(e.numId, i), r.format === "bullet" ? At(r.text) : r.text.replace(/%(\d)/g, (n, r) => {
 		let a = Number(r) - 1, o = t.level(e.numId, a);
-		return xt(i[a] || o?.start || 1, o?.format || "decimal");
+		return Tt(i[a] || o?.start || 1, o?.format || "decimal");
 	});
 }
-function Gt(e) {
+function Xt(e) {
 	let t = parseInt(e, 16);
 	return Number.isFinite(t) ? String.fromCharCode(t) : "";
 }
 //#endregion
 //#region src/index.ts
-function Kt(e, t) {
+function Zt(e, t) {
 	let n = e.toLowerCase();
 	if (n.endsWith(".docx")) return "docx";
 	if (n.endsWith(".xlsx")) return "xlsx";
@@ -1837,16 +1940,16 @@ function Kt(e, t) {
 	let r = new Uint8Array(t.slice(0, 5));
 	if (r[0] === 37 && r[1] === 80 && r[2] === 68 && r[3] === 70) return "pdf";
 	try {
-		let e = k(t);
-		if (j(e, "word/document.xml")) return "docx";
-		if (j(e, "xl/workbook.xml")) return "xlsx";
-		if (j(e, "ppt/presentation.xml")) return "pptx";
+		let e = B(t);
+		if (H(e, "word/document.xml")) return "docx";
+		if (H(e, "xl/workbook.xml")) return "xlsx";
+		if (H(e, "ppt/presentation.xml")) return "pptx";
 	} catch {
 		return null;
 	}
 	return null;
 }
-async function qt(e, t, n) {
+async function Qt(e, t, n) {
 	e.replaceChildren();
 	let r = document.createElement("div");
 	r.className = "oe";
@@ -1859,15 +1962,15 @@ async function qt(e, t, n) {
 	let l = (e) => {
 		s = Math.min(2, Math.max(.5, Math.round((s + e) * 10) / 10)), c.style.zoom = String(s), o.textContent = `${Math.round(s * 100)}%`;
 	};
-	i.append(a, Jt("缩小", () => l(-.1)), o, Jt("放大", () => l(.1))), l(0), r.append(i, c), e.append(r);
+	i.append(a, $t("缩小", () => l(-.1)), o, $t("放大", () => l(.1))), l(0), r.append(i, c), e.append(r);
 	try {
-		let e = Kt(n, t);
+		let e = Zt(n, t);
 		if (!e) throw Error("只支持 docx、xlsx、pptx、pdf");
-		if (e === "docx") c.append(Dt(zt(k(t))));
-		else if (e === "xlsx") c.append(ue(Me(k(t))));
-		else if (e === "pptx") c.append(Ie(Ve(k(t))));
+		if (e === "docx") c.append(jt(Ut(B(t))));
+		else if (e === "xlsx") c.append(se(Ae(B(t))));
+		else if (e === "pptx") c.append(Ie(Ve(B(t))));
 		else {
-			let { paintPdf: e } = await import("./pdf-Byg46pKi.js");
+			let { paintPdf: e } = await import("./pdf-CKRUSAnb.js");
 			c.append(await e(t));
 		}
 	} catch (e) {
@@ -1875,9 +1978,9 @@ async function qt(e, t, n) {
 		t.className = "oe-error", t.textContent = e instanceof Error ? e.message : "预览失败", c.replaceChildren(t);
 	}
 }
-function Jt(e, t) {
+function $t(e, t) {
 	let n = document.createElement("button");
 	return n.type = "button", n.textContent = e, n.addEventListener("click", t), n;
 }
 //#endregion
-export { Kt as kindOf, qt as mountPreview };
+export { Zt as kindOf, Qt as mountPreview };

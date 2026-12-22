@@ -5,10 +5,12 @@ use std::collections::HashMap;
 
 use cosmic_text::{Attrs, Buffer, Color, Family, FontSystem, Metrics, Shaping, SwashCache, Wrap};
 
+type GlyphCache = HashMap<(String, u16), Vec<(i32, i32, u32)>>;
+
 pub(super) struct Ink {
     fonts: FontSystem,
     swash: RefCell<SwashCache>,
-    cache: HashMap<(String, u16), Vec<(i32, i32, u32)>>,
+    cache: GlyphCache,
 }
 
 impl Ink {
@@ -89,6 +91,7 @@ impl Ink {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn fill(
     buffer: &mut [u32],
     stride: i32,

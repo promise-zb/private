@@ -42,7 +42,7 @@ impl Home {
         }
         let mut listed = false;
         for row in &rows {
-            let color = if matches!(row.action, Action::Blank(_)) {
+            let color = if matches!(row.action, Action::Dialog) {
                 0x00FFFFFF
             } else {
                 0x001A1A1A
@@ -141,7 +141,7 @@ impl Home {
             if row.x >= 200.0 * scale {
                 continue;
             }
-            let color = if matches!(row.action, Action::Blank(_)) {
+            let color = if matches!(row.action, Action::Dialog) {
                 0x001A56DB
             } else {
                 0x00E7EEF8

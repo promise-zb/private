@@ -24,37 +24,38 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 ## 目录
 
-| 路径 | 说明 |
-|------|------|
-| `src/main.ts` | 本地 Deno 入口 |
-| `src/worker.ts` | Cloudflare Workers 入口 |
-| `src/app.ts` | CORS、日志、挂载子路由 |
-| `src/core/` | `env` `db` `pagination` `http` `validate` |
-| `src/blog/` | `routes.ts` + `store.ts` |
-| `src/stock/` | `routes.ts` + `store.ts` + `price.ts`（公式与舍入） |
-| `src/visit/` | `routes.ts` + `store.ts` + `ip.ts`（访问次数与 IP） |
-| `src/system/` | `/`、`/health`、`/robots.txt` |
-| `sql/console/` | 在 Neon **SQL 编辑器**手动执行的迁移 |
-| `tools/` | 本地辅助脚本 |
+| 路径            | 说明                                                |
+| --------------- | --------------------------------------------------- |
+| `src/main.ts`   | 本地 Deno 入口                                      |
+| `src/worker.ts` | Cloudflare Workers 入口                             |
+| `src/app.ts`    | CORS、日志、挂载子路由                              |
+| `src/core/`     | `env` `db` `pagination` `http` `validate`           |
+| `src/blog/`     | `routes.ts` + `store.ts`                            |
+| `src/stock/`    | `routes.ts` + `store.ts` + `price.ts`（公式与舍入） |
+| `src/visit/`    | `routes.ts` + `store.ts` + `ip.ts`（访问次数与 IP） |
+| `src/system/`   | `/`、`/health`、`/robots.txt`                       |
+| `sql/console/`  | 在 Neon **SQL 编辑器**手动执行的迁移                |
+| `tools/`        | 本地辅助脚本                                        |
 
 ## API
 
 | 模块 | 路由 | 表（环境变量） |
-|------|------|----------------|
+| --- | --- | --- |
 | Blog | `GET /getBlogList` `GET /getBlog` `POST /updateBlogName` | `blogs`（`BLOG_TABLE`） |
 | Stock | `GET /getStockList` `GET /getStock` `POST /createStock` `POST /deleteStock` | `stock`（`STOCK_TABLE`） |
 | Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
 | Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
+| Agent | `GET /agent/gate` `POST /agent/chat` | 不入库；服务端用 `ARK_API_KEY` 代理方舟流式对话。校验 Origin 和短期门牌，并按 IP 限流 |
 
 前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zb.workers.dev`）。
 
 ### stock 表字段
 
-| 字段 | 类型 | 说明 |
-|------|------|------|
+| 字段                                  | 类型          | 说明                            |
+| ------------------------------------- | ------------- | ------------------------------- |
 | `init_cost` / `add_cost` / `end_cost` | NUMERIC(18,3) | 价格，写入时向上取整到 3 位小数 |
-| `init_num` / `add_num` | integer | 股数 |
-| `commission` | NUMERIC(10,2) | 佣金 |
+| `init_num` / `add_num`                | integer       | 股数                            |
+| `commission`                          | NUMERIC(10,2) | 佣金                            |
 
 列类型仍为 **smallint** / **integer** 时，需在 `sql/console/` 执行对应迁移脚本（**不必改旧行数据**）：
 
@@ -66,10 +67,10 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 
 在 Neon 的 **SQL 编辑器**执行 `sql/console/create-visit-tables.sql`（整段一次）。运行时不会自动建表。
 
-| 表 | 作用 |
-|----|------|
+| 表            | 作用                                                                       |
+| ------------- | -------------------------------------------------------------------------- |
 | `visit_total` | 只保留 `id = 1` 一行，`total` 从 **987** 起，每次 `POST /recordVisit` 加 1 |
-| `visit_ip` | 每个客户端 IP 一行：`hit_count`、`city`、`first_seen_at`、`last_seen_at` |
+| `visit_ip`    | 每个客户端 IP 一行：`hit_count`、`city`、`first_seen_at`、`last_seen_at`   |
 
 已有 `visit_ip`、只是没有城市列时，执行 `sql/console/migrate-visit-ip-add-city.sql`。没跑这条之前，计数仍可用，管理后台里的城市为空。
 
@@ -84,10 +85,13 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 - `DATABASE_URL` — PostgreSQL 连接串（必填才连库）
 - `BLOG_TABLE` / `STOCK_TABLE` / `VISIT_TOTAL_TABLE` / `VISIT_IP_TABLE` — 可选，覆盖默认表名
 - `CORS_ALLOWED_ORIGINS` — 额外允许的浏览器 Origin
+- `ARK_API_KEY` — 方舟模型 Key。只放 `.env.local` 或 Workers Secret，不要写进前端
 
 ## Cloudflare Workers
 
-- 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`）
+- 配置：`wrangler.jsonc`（Hyperdrive 绑定 `HYPERDRIVE`，Agent 限流绑定 `AGENT_RATE_LIMITER`）
 - 入口：`src/worker.ts`
 - 生产 URL：<https://api-server.promise-zb.workers.dev>
+- Secret：`ARK_API_KEY`（Agent 对话）
+- 部署时 `ratelimits` 与 Worker 代码一起发布；缺少 `AGENT_RATE_LIMITER` 时 `/agent/gate` 与 `/agent/chat` 返回 503
 - 本地开发仍用上面的 `deno task`，不要卸 Deno

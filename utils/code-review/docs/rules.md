@@ -29,7 +29,7 @@
 | `generic.aws-key` | P1 | `AKIA` 开头的 AWS Access Key |
 | `generic.generic-secret` | P1 | `api_key` / `secret` / `token` / `password` 被赋成较长字符串 |
 | `generic.wecom-webhook` | P1 | 企业微信机器人 Webhook 写进了仓库 |
-| `generic.eval` | P2 | 新增 eval 调用 |
+| `generic.eval` | P2 | 新增独立的 eval 调用。`self.eval(`、`fn eval(` 这类方法或函数定义不会报 |
 | `generic.child-process-exec` | P2 | 新增独立的 shell exec 或 execSync 调用。`regex.exec` 不会报 |
 
 这是启发式扫描，可能误报，也可能漏报。它不能替代正式的密钥扫描服务。

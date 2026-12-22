@@ -26,10 +26,8 @@ impl Theme {
                         b"minorFont" => slot = Slot::Minor,
                         b"latin" => theme.set_latin(slot, attr(&event, b"typeface")),
                         b"ea" => theme.set_east(slot, attr(&event, b"typeface"), false),
-                        b"font" => {
-                            if attr(&event, b"script").as_deref() == Some("Hans") {
-                                theme.set_east(slot, attr(&event, b"typeface"), true);
-                            }
+                        b"font" if attr(&event, b"script").as_deref() == Some("Hans") => {
+                            theme.set_east(slot, attr(&event, b"typeface"), true);
                         }
                         _ => {}
                     }

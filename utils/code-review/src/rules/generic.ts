@@ -17,7 +17,7 @@ const secretPatterns: { readonly id: string; readonly re: RegExp; readonly title
 ];
 
 const dangerPatterns: { readonly id: string; readonly re: RegExp; readonly title: string }[] = [
-  { id: 'generic.eval', re: /\beval\s*\(/, title: '新增了 eval 调用' },
+  { id: 'generic.eval', re: /(?<!fn\s)(?<![.\w])eval\s*\(/, title: '新增了 eval 调用' },
   { id: 'generic.child-process-exec', re: /(?<![.\w])(?:exec|execSync)\s*\(/, title: '新增了 shell exec 调用' },
 ];
 

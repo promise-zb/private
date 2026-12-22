@@ -8,6 +8,7 @@ publish.workspace = true
 [dependencies]
 cosmic-text = "0.19"
 excel-app = { path = "../excel/app" }
+pdf-app = { path = "../pdf/app" }
 ppt-app = { path = "../ppt/app" }
 rfd = "0.15"
 softbuffer = "0.4"

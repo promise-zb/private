@@ -1,4 +1,4 @@
-//! 开始页：新建、打开，以及最近用过的文档。
+//! 开始页：打开文档，以及最近看过的文件。
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -16,10 +16,10 @@ pub(super) enum Kind {
     Word,
     Excel,
     Ppt,
+    Pdf,
 }
 
 pub(super) enum Action {
-    Blank(Kind),
     Back(Kind),
     Open(PathBuf),
     Dialog,
@@ -55,6 +55,7 @@ pub(super) struct Home {
     back_word: bool,
     back_excel: bool,
     back_ppt: bool,
+    back_pdf: bool,
 }
 
 impl Home {
@@ -71,6 +72,7 @@ impl Home {
             back_word: false,
             back_excel: false,
             back_ppt: false,
+            back_pdf: false,
         }
     }
 
@@ -93,10 +95,11 @@ impl Home {
         self.window.is_some()
     }
 
-    pub(super) fn set_back(&mut self, word: bool, excel: bool, ppt: bool) {
+    pub(super) fn set_back(&mut self, word: bool, excel: bool, ppt: bool, pdf: bool) {
         self.back_word = word;
         self.back_excel = excel;
         self.back_ppt = ppt;
+        self.back_pdf = pdf;
     }
 
     pub(super) fn take_action(&mut self) -> Option<Action> {
@@ -124,10 +127,10 @@ impl Home {
                     self.redraw();
                 }
             }
-            WindowEvent::MouseInput { state, button, .. } => {
-                if *button == MouseButton::Left && *state == ElementState::Pressed {
-                    self.press(self.pointer.x as f32, self.pointer.y as f32);
-                }
+            WindowEvent::MouseInput { state, button, .. }
+                if *button == MouseButton::Left && *state == ElementState::Pressed =>
+            {
+                self.press(self.pointer.x as f32, self.pointer.y as f32);
             }
             _ => {}
         }
@@ -143,7 +146,7 @@ impl Home {
         };
         if matches!(row.action, Action::Dialog) {
             if let Some(path) = rfd::FileDialog::new()
-                .add_filter("文档", &["docx", "xlsx", "pptx"])
+                .add_filter("文档", &["docx", "xlsx", "pptx", "pdf"])
                 .pick_file()
             {
                 self.action = Some(Action::Open(path));
@@ -157,22 +160,15 @@ impl Home {
         let scale = self.scale();
         let mut rows = Vec::new();
         let mut y = 92.0 * scale;
-        for (label, action) in [
-            ("新建文字", Action::Blank(Kind::Word)),
-            ("新建表格", Action::Blank(Kind::Excel)),
-            ("新建演示", Action::Blank(Kind::Ppt)),
-            ("打开", Action::Dialog),
-        ] {
-            rows.push(button(
-                label,
-                28.0 * scale,
-                y,
-                168.0 * scale,
-                32.0 * scale,
-                action,
-            ));
-            y += 44.0 * scale;
-        }
+        rows.push(button(
+            "打开",
+            28.0 * scale,
+            y,
+            168.0 * scale,
+            32.0 * scale,
+            Action::Dialog,
+        ));
+        y += 44.0 * scale;
         y += 8.0 * scale;
         if self.back_word {
             rows.push(button(
@@ -204,6 +200,17 @@ impl Home {
                 168.0 * scale,
                 32.0 * scale,
                 Action::Back(Kind::Ppt),
+            ));
+            y += 40.0 * scale;
+        }
+        if self.back_pdf {
+            rows.push(button(
+                "返回 PDF",
+                28.0 * scale,
+                y,
+                168.0 * scale,
+                32.0 * scale,
+                Action::Back(Kind::Pdf),
             ));
         }
         let mut y = 92.0 * scale;

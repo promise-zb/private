@@ -84,6 +84,28 @@ pub(super) fn set_strike(face: &mut Face, event: &BytesStart<'_>) {
         .unwrap_or(true);
 }
 
+pub(super) fn set_highlight(face: &mut Face, event: &BytesStart<'_>) {
+    face.highlight = match attr(event, b"val").as_deref() {
+        Some("yellow") => 0x00FF_FF00,
+        Some("green") => 0x0000_FF00,
+        Some("cyan") => 0x0000_FFFF,
+        Some("magenta") => 0x00FF_00FF,
+        Some("blue") => 0x0000_00FF,
+        Some("red") => 0x00FF_0000,
+        Some("darkBlue") => 0x0000_0080,
+        Some("darkCyan") => 0x0000_8080,
+        Some("darkGreen") => 0x0000_8000,
+        Some("darkMagenta") => 0x0080_0080,
+        Some("darkRed") => 0x0080_0000,
+        Some("darkYellow") => 0x0080_8000,
+        Some("darkGray") => 0x0080_8080,
+        Some("lightGray") => 0x00C0_C0C0,
+        Some("black") => 0x0000_0000,
+        Some("white") | Some("none") | None => 0,
+        Some(_) => 0x00FF_FF00,
+    };
+}
+
 pub(super) fn set_color(face: &mut Face, event: &BytesStart<'_>) {
     if let Some(value) = attr(event, b"val") {
         if value.eq_ignore_ascii_case("auto") {

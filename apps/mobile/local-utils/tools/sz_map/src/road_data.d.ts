@@ -1,4 +1,4 @@
-import type { PackedRoad } from './roads'
+import type { PackedRoad } from './roads';
 
-declare const roads: PackedRoad[]
-export default roads
+declare const roads: PackedRoad[];
+export default roads;

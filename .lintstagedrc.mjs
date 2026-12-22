@@ -4,6 +4,7 @@ export default {
 
   // stylelint 我们只针对源码目录；仍然跑一次全局 stylelint（它会读 .stylelintignore）
   '**/*.{css,scss}': () => 'pnpm lint:style',
+  '**/*.{json,md}': () => 'pnpm lint',
 
   // 子应用列表或同步逻辑变更时，对齐 deploy.yml 下拉（无差异则瞬时跳过）
   'apps/console/**/package.json': () => 'pnpm deploy:sync-workflow-options',

@@ -303,4 +303,63 @@ mod tests {
             Value::Number(9.0)
         );
     }
+
+    #[test]
+    fn sample_keeps_fill_percent_and_merge() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../../web/office/demo/public/sample.xlsx");
+        let book = load(&path).unwrap();
+        let header = book.sheet(0).cell(CellRef { column: 0, row: 0 }).unwrap();
+        assert_eq!(header.value, Value::Text("项目".to_string()));
+        assert_eq!(header.look.fill, 0x001F_4E79);
+        assert!(header.look.bold);
+        assert_eq!(header.look.color, 0x00FF_FFFF);
+        let rate = book.sheet(0).cell(CellRef { column: 1, row: 1 }).unwrap();
+        assert_eq!(rate.value, Value::Number(0.86));
+        assert_eq!(rate.look.num_fmt, 10);
+        let merge = book.sheet(0).merges()[0];
+        assert_eq!(merge.start, CellRef { column: 0, row: 2 });
+        assert_eq!(merge.end, CellRef { column: 1, row: 2 });
+        assert!((book.sheet(0).col_width(0) - 8.43).abs() < 0.01);
+    }
+
+    #[test]
+    fn sheet_keeps_frozen_pane() {
+        let path =
+            std::env::temp_dir().join(format!("office-engine-freeze-{}.xlsx", std::process::id()));
+        write_freeze_xlsx(&path);
+        let book = load(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        assert_eq!(book.sheet(0).freeze_cols(), 1);
+        assert_eq!(book.sheet(0).freeze_rows(), 2);
+    }
+
+    fn write_freeze_xlsx(path: &std::path::Path) {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::{CompressionMethod, ZipWriter};
+
+        let file = std::fs::File::create(path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let options = SimpleFileOptions::default().compression_method(CompressionMethod::Deflated);
+        let parts = [
+            (
+                "xl/workbook.xml",
+                r#"<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/></sheets></workbook>"#,
+            ),
+            (
+                "xl/_rels/workbook.xml.rels",
+                r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>"#,
+            ),
+            (
+                "xl/worksheets/sheet1.xml",
+                r#"<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView><pane xSplit="1" ySplit="2" state="frozen"/></sheetView></sheetViews><sheetData/></worksheet>"#,
+            ),
+        ];
+        for (name, xml) in parts {
+            zip.start_file(name, options).unwrap();
+            zip.write_all(xml.as_bytes()).unwrap();
+        }
+        zip.finish().unwrap();
+    }
 }

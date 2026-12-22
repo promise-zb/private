@@ -1,10 +1,7 @@
-//! 查找，以及往当前格插入本地日期或时间。
-
-use std::process::Command;
-use std::time::{SystemTime, UNIX_EPOCH};
+//! 查找，以及按列筛选时的输入条。
 
 use excel_calc::show;
-use excel_model::{CellRef, Sheet, Value};
+use excel_model::{CellRef, Sheet};
 use winit::keyboard::{Key, NamedKey};
 
 use super::super::App;
@@ -62,30 +59,6 @@ pub(super) fn seek(
             })
             .or_else(|| cells.last().copied())
     }
-}
-
-pub(super) fn format_unix(secs: i64, clock: bool) -> String {
-    let day = secs.div_euclid(86_400);
-    let tod = secs.rem_euclid(86_400);
-    if clock {
-        return format!("{:02}:{:02}", tod / 3600, (tod % 3600) / 60);
-    }
-    let (year, month, day) = civil_from_days(day);
-    format!("{year:04}-{month:02}-{day:02}")
-}
-
-pub(super) fn civil_from_days(days: i64) -> (i32, u32, u32) {
-    let z = days + 719_468;
-    let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
-    let doe = (z - era * 146_097) as u64;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146_096) / 365;
-    let year = yoe as i64 + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = (doy - (153 * mp + 2) / 5 + 1) as u32;
-    let month = (if mp < 10 { mp + 3 } else { mp - 9 }) as u32;
-    let year = if month <= 2 { year + 1 } else { year };
-    (year as i32, month, day)
 }
 
 impl App {
@@ -158,7 +131,6 @@ impl App {
             self.step_find(false);
             return;
         }
-        self.commit();
         self.query = Some(Query::Find(String::new()));
         self.note = "输入要查找的文字，回车下一个".to_string();
         self.wake_caret();
@@ -172,21 +144,6 @@ impl App {
         };
         let query = query.clone();
         self.place_find(&query, !backward, false);
-    }
-
-    pub(in super::super) fn insert_now(&mut self, clock: bool) {
-        let stamp = local_stamp(clock);
-        if self.editing.is_some() {
-            self.insert_chars(&stamp);
-            return;
-        }
-        self.push_undo(self.mark());
-        self.book
-            .sheet_mut(self.sheet)
-            .set_cell(self.cursor, Value::Text(stamp), None);
-        excel_calc::recalc(&mut self.book);
-        self.wake_caret();
-        self.request_redraw();
     }
 
     fn accept_query(&mut self) {
@@ -259,8 +216,6 @@ impl App {
         let index = hits.iter().position(|cell| *cell == at).unwrap_or(0) + 1;
         self.note = format!("{index}/{}", hits.len());
         self.cursor = at;
-        self.editing = None;
-        self.revising = false;
         self.reveal();
         self.wake_caret();
         self.request_redraw();
@@ -290,43 +245,12 @@ impl App {
     }
 }
 
-fn local_stamp(clock: bool) -> String {
-    let utc = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|span| span.as_secs() as i64)
-        .unwrap_or(0);
-    format_unix(utc + local_offset(), clock)
-}
-
-fn local_offset() -> i64 {
-    let Ok(output) = Command::new("date").arg("+%z").output() else {
-        return 0;
-    };
-    let Ok(text) = String::from_utf8(output.stdout) else {
-        return 0;
-    };
-    let text = text.trim();
-    let sign = if text.starts_with('-') { -1 } else { 1 };
-    let digits = text.trim_start_matches(['+', '-']);
-    let Some(hours) = digits.get(0..2).and_then(|text| text.parse::<i64>().ok()) else {
-        return 0;
-    };
-    let mins = digits
-        .get(2..4)
-        .and_then(|text| text.parse::<i64>().ok())
-        .unwrap_or(0);
-    sign * (hours * 3600 + mins * 60)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn unix_epoch_is_1970_and_seek_wraps() {
-        assert_eq!(format_unix(0, false), "1970-01-01");
-        assert_eq!(format_unix(0, true), "00:00");
-        assert_eq!(format_unix(86_400 + 3_660, true), "01:01");
+    fn seek_wraps_around_the_hit_list() {
         let cells = [
             CellRef { column: 0, row: 0 },
             CellRef { column: 1, row: 0 },

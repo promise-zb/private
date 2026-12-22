@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Button, Space, Tag, Typography } from 'antd'
+import { useState } from 'react';
+import { Button, Space, Tag, Typography } from 'antd';
 import {
   compareCovers,
   coverMessage,
@@ -9,9 +9,9 @@ import {
   netSideOf,
   saveHistory,
   type CoverStatus,
-} from '../src/index'
-import CidrField from './components/cidr_field'
-import './index.css'
+} from '../src/index';
+import CidrField from './components/cidr_field';
+import './index.css';
 
 const coverColor: Record<CoverStatus, string> = {
   same: 'blue',
@@ -19,32 +19,32 @@ const coverColor: Record<CoverStatus, string> = {
   covered: 'cyan',
   overlap: 'default',
   apart: 'default',
-}
+};
 
 const netColor = {
   internal: 'green',
   external: 'blue',
   mixed: 'default',
-} as const
+} as const;
 
 function readHistory(): string[] {
   try {
-    return loadHistory(localStorage.getItem(historyKey))
+    return loadHistory(localStorage.getItem(historyKey));
   } catch {
-    return []
+    return [];
   }
 }
 
 export default function CidrPage() {
-  const [base, setBase] = useState('')
-  const [others, setOthers] = useState<string[]>([])
-  const [history, setHistory] = useState<string[]>(readHistory)
-  const rows = compareCovers(base, others)
+  const [base, setBase] = useState('');
+  const [others, setOthers] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(readHistory);
+  const rows = compareCovers(base, others);
 
   function remember(cidr: string) {
-    const next = saveHistory(readHistory(), cidr)
-    localStorage.setItem(historyKey, JSON.stringify(next))
-    setHistory(next)
+    const next = saveHistory(readHistory(), cidr);
+    localStorage.setItem(historyKey, JSON.stringify(next));
+    setHistory(next);
   }
 
   return (
@@ -59,8 +59,8 @@ export default function CidrPage() {
         history={history}
         keep
         onCommit={(cidr) => {
-          setBase(cidr)
-          remember(cidr)
+          setBase(cidr);
+          remember(cidr);
         }}
       />
       {base ? (
@@ -69,31 +69,28 @@ export default function CidrPage() {
           action="加入对比"
           history={history}
           onCommit={(cidr) => {
-            setOthers((list) => (list.includes(cidr) ? list : [...list, cidr]))
-            remember(cidr)
+            setOthers((list) => (list.includes(cidr) ? list : [...list, cidr]));
+            remember(cidr);
           }}
         />
       ) : null}
       {rows.length > 0 ? (
         <Space direction="vertical" size={8} style={{ display: 'flex' }}>
           {rows.map((row) => {
-            const side = netSideOf(row.cidr)
+            const side = netSideOf(row.cidr);
             return (
               <Space key={row.cidr} className="cidr-row">
                 <Typography.Text code>{row.cidr}</Typography.Text>
                 {side ? <Tag color={netColor[side]}>{netMessage[side]}</Tag> : null}
                 <Tag color={coverColor[row.status]}>{coverMessage[row.status]}</Tag>
-                <Button
-                  type="text"
-                  onClick={() => setOthers((list) => list.filter((item) => item !== row.cidr))}
-                >
+                <Button type="text" onClick={() => setOthers((list) => list.filter((item) => item !== row.cidr))}>
                   移除
                 </Button>
               </Space>
-            )
+            );
           })}
         </Space>
       ) : null}
     </main>
-  )
+  );
 }

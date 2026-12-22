@@ -485,6 +485,100 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /agent/gate:
+    get:
+      tags:
+        - Agent
+      summary: 领取 Agent 对话短期门牌
+      description: 公开工作台先领取服务端签名门牌，再调用 /agent/chat。门牌绑定领取 IP，请求须带来源 Origin，并按 IP 限流。
+      operationId: agentGate
+      responses:
+        '200':
+          description: 短期门牌
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentGateResponse'
+        '400':
+          description: 无法识别客户端 IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origin 不是本站页面
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 同一 IP 请求过于频繁
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 未配置 ARK_API_KEY 或限流绑定
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /agent/chat:
+    post:
+      tags:
+        - Agent
+      summary: 代理方舟模型的流式对话
+      description: 浏览器只把用户内容发给本服务。API Key 只留在服务端，响应为 text/event-stream。请求须带来源 Origin、绑定当前 IP 的 X-Agent-Gate，并按 IP 限流。
+      operationId: agentChat
+      parameters:
+        - name: X-Agent-Gate
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentChatRequest'
+      responses:
+        '200':
+          description: 模型增量，SSE 每条 data 是一段 delta JSON，结束时为 [DONE]
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '400':
+          description: 请求体非法，或无法识别客户端 IP
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Origin 不是本站页面，或门牌无效
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '413':
+          description: 请求体过大
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '429':
+          description: 同一 IP 请求过于频繁
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '503':
+          description: 未配置 ARK_API_KEY、限流绑定，或上游调用失败
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 components:
   schemas:
     BlogListPage:
@@ -762,6 +856,28 @@ components:
           example: 987
       required:
         - total
+    AgentGateResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        expiresAt:
+          type: string
+      required:
+        - token
+        - expiresAt
+    AgentChatRequest:
+      type: object
+      properties:
+        content:
+          description: 用户输入。可以是纯文本，或 text / image_url 片段数组。
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: object
+      required:
+        - content
     ErrorResponse:
       type: object
       properties:

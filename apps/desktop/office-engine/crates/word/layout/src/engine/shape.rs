@@ -8,6 +8,9 @@ use word_model::{Align, Face, LineRule};
 
 use super::{Rule, ShapedLine};
 
+#[path = "shape/deco.rs"]
+mod deco;
+
 pub(super) fn shape_paragraph(
     fonts: &mut FontSystem,
     paragraph: &word_model::Paragraph,
@@ -123,7 +126,20 @@ fn shape_range(
                 .last()
                 .map(|glyph| glyph.end)
                 .unwrap_or(byte_start - start);
-        let rules = rules_of(&run);
+        let mut rules = deco::highlights_of(paragraph, run.glyphs, start);
+        if paragraph.flow.shade != 0 && paragraph.flow.row == 0 {
+            rules.insert(
+                0,
+                Rule {
+                    x: 0.0,
+                    y: -((run.line_y - run.line_top).max(0.0)),
+                    w: measure,
+                    h: run.line_height.max(1.0),
+                    color: 0xFF00_0000 | paragraph.flow.shade,
+                },
+            );
+        }
+        rules.extend(deco::rules_of(&run));
         let mut glyphs = run.glyphs.to_vec();
         super::track::tune(&mut glyphs, paragraph, start);
         lines.push(blank_line(
@@ -218,65 +234,6 @@ fn line_box(shaped: f32, format: &word_model::ParagraphFormat, scale: f32) -> f3
         LineRule::Exact => twip_to_px(format.line.max(1), scale).max(1.0),
         LineRule::AtLeast => shaped.max(twip_to_px(format.line, scale)),
     }
-}
-
-fn rules_of(run: &cosmic_text::LayoutRun<'_>) -> Vec<Rule> {
-    let mut rules = Vec::new();
-    for span in run.decorations {
-        let glyphs = &run.glyphs[span.glyph_range.clone()];
-        if glyphs.is_empty() {
-            continue;
-        }
-        let mut x0 = f32::MAX;
-        let mut x1 = f32::MIN;
-        for glyph in glyphs {
-            x0 = x0.min(glyph.x);
-            x1 = x1.max(glyph.x + glyph.w);
-        }
-        if x1 <= x0 {
-            continue;
-        }
-        let decoration = &span.data.text_decoration;
-        let color = decoration
-            .underline_color_opt
-            .or(decoration.strikethrough_color_opt)
-            .or(span.color_opt);
-        let (red, green, blue) = color
-            .map(|color| (color.r(), color.g(), color.b()))
-            .unwrap_or((0, 0, 0));
-        let packed = ((red as u32) << 16) | ((green as u32) << 8) | blue as u32 | 0xFF00_0000;
-        if decoration.underline != UnderlineStyle::None {
-            let thickness = (span.data.underline_metrics.thickness * span.font_size).max(1.0);
-            let y = -span.data.underline_metrics.offset * span.font_size;
-            rules.push(Rule {
-                x: x0,
-                y,
-                w: x1 - x0,
-                h: thickness,
-                color: packed,
-            });
-            if decoration.underline == UnderlineStyle::Double {
-                rules.push(Rule {
-                    x: x0,
-                    y: y + thickness * 2.0,
-                    w: x1 - x0,
-                    h: thickness,
-                    color: packed,
-                });
-            }
-        }
-        if decoration.strikethrough {
-            let thickness = (span.data.strikethrough_metrics.thickness * span.font_size).max(1.0);
-            rules.push(Rule {
-                x: x0,
-                y: -span.data.strikethrough_metrics.offset * span.font_size,
-                w: x1 - x0,
-                h: thickness,
-                color: packed,
-            });
-        }
-    }
-    rules
 }
 
 fn px_of(face: &Face, scale: f32) -> f32 {

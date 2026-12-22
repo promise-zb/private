@@ -1,4 +1,4 @@
-//! 同一个窗口里的开始页、文字、表格和演示。
+//! 同一个窗口里的开始页、文字、表格、演示和 PDF。
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,6 +17,7 @@ enum Face {
     Word,
     Excel,
     Ppt,
+    Pdf,
 }
 
 pub fn run() {
@@ -32,9 +33,11 @@ struct Desk {
     word: word_app::App,
     excel: excel_app::App,
     ppt: ppt_app::App,
+    pdf: pdf_app::App,
     word_open: bool,
     excel_open: bool,
     ppt_open: bool,
+    pdf_open: bool,
     noted: Option<PathBuf>,
 }
 
@@ -46,9 +49,11 @@ impl Desk {
             word: word_app::App::new(),
             excel: excel_app::App::new(),
             ppt: ppt_app::App::new(),
+            pdf: pdf_app::App::new(),
             word_open: false,
             excel_open: false,
             ppt_open: false,
+            pdf_open: false,
             noted: None,
         }
     }
@@ -59,6 +64,7 @@ impl Desk {
             Face::Word => self.word.release(),
             Face::Excel => self.excel.release(),
             Face::Ppt => self.ppt.release(),
+            Face::Pdf => self.pdf.release(),
         };
         self.face = face;
         let Some(window) = window else {
@@ -66,8 +72,12 @@ impl Desk {
         };
         match face {
             Face::Home => {
-                self.home
-                    .set_back(self.word_open, self.excel_open, self.ppt_open);
+                self.home.set_back(
+                    self.word_open,
+                    self.excel_open,
+                    self.ppt_open,
+                    self.pdf_open,
+                );
                 self.home.adopt(window);
             }
             Face::Word => {
@@ -82,6 +92,10 @@ impl Desk {
                 self.ppt_open = true;
                 self.ppt.adopt(window);
             }
+            Face::Pdf => {
+                self.pdf_open = true;
+                self.pdf.adopt(window);
+            }
         }
     }
 
@@ -91,6 +105,7 @@ impl Desk {
             Face::Word => self.word.take_home(),
             Face::Excel => self.excel.take_home(),
             Face::Ppt => self.ppt.take_home(),
+            Face::Pdf => self.pdf.take_home(),
             Face::Home => false,
         };
         if back {
@@ -99,10 +114,6 @@ impl Desk {
         }
         if let Some(action) = self.home.take_action() {
             match action {
-                Action::Blank(kind) => {
-                    self.blank(kind);
-                    self.show(face_of(kind));
-                }
                 Action::Back(kind) => self.show(face_of(kind)),
                 Action::Open(path) => self.open_doc(&path),
                 Action::Dialog => {}
@@ -111,18 +122,9 @@ impl Desk {
         self.note_path();
     }
 
-    fn blank(&mut self, kind: Kind) {
-        self.noted = None;
-        match kind {
-            Kind::Word => self.word.blank(),
-            Kind::Excel => self.excel.blank(),
-            Kind::Ppt => self.ppt.blank(),
-        }
-    }
-
     fn open_doc(&mut self, path: &Path) {
         let Some(face) = face_of_path(path) else {
-            self.home.fail("只能打开 docx、xlsx、pptx");
+            self.home.fail("只能打开 docx、xlsx、pptx、pdf");
             return;
         };
         self.show(face);
@@ -130,6 +132,7 @@ impl Desk {
             Face::Word => self.word.open_path(path),
             Face::Excel => self.excel.open_path(path),
             Face::Ppt => self.ppt.open_path(path),
+            Face::Pdf => self.pdf.open_path(path),
             Face::Home => {}
         }
         self.note_path();
@@ -140,6 +143,7 @@ impl Desk {
             Face::Word => self.word.document_path().map(Path::to_path_buf),
             Face::Excel => self.excel.document_path().map(Path::to_path_buf),
             Face::Ppt => self.ppt.document_path().map(Path::to_path_buf),
+            Face::Pdf => self.pdf.document_path().map(Path::to_path_buf),
             Face::Home => None,
         };
         if path.is_some() && path != self.noted {
@@ -151,7 +155,11 @@ impl Desk {
     }
 
     fn attached(&self) -> bool {
-        self.home.attached() || self.word.attached() || self.excel.attached() || self.ppt.attached()
+        self.home.attached()
+            || self.word.attached()
+            || self.excel.attached()
+            || self.ppt.attached()
+            || self.pdf.attached()
     }
 }
 
@@ -160,6 +168,7 @@ fn face_of(kind: Kind) -> Face {
         Kind::Word => Face::Word,
         Kind::Excel => Face::Excel,
         Kind::Ppt => Face::Ppt,
+        Kind::Pdf => Face::Pdf,
     }
 }
 
@@ -173,6 +182,7 @@ fn face_of_path(path: &Path) -> Option<Face> {
         Some("docx") => Some(Face::Word),
         Some("xlsx") => Some(Face::Excel),
         Some("pptx") => Some(Face::Ppt),
+        Some("pdf") => Some(Face::Pdf),
         _ => None,
     }
 }
@@ -186,7 +196,7 @@ impl ApplicationHandler for Desk {
             .with_title("Office")
             .with_inner_size(LogicalSize::new(1100.0, 720.0));
         let window = Arc::new(event_loop.create_window(attributes).expect("创建窗口"));
-        window.set_ime_allowed(true);
+        window.set_ime_allowed(false);
         self.home.adopt(window);
         self.face = Face::Home;
     }
@@ -201,6 +211,7 @@ impl ApplicationHandler for Desk {
             Face::Word => ApplicationHandler::window_event(&mut self.word, event_loop, id, event),
             Face::Excel => ApplicationHandler::window_event(&mut self.excel, event_loop, id, event),
             Face::Ppt => ApplicationHandler::window_event(&mut self.ppt, event_loop, id, event),
+            Face::Pdf => ApplicationHandler::window_event(&mut self.pdf, event_loop, id, event),
         }
         self.follow();
     }
@@ -209,7 +220,7 @@ impl ApplicationHandler for Desk {
         match self.face {
             Face::Word => ApplicationHandler::about_to_wait(&mut self.word, event_loop),
             Face::Excel => ApplicationHandler::about_to_wait(&mut self.excel, event_loop),
-            Face::Home | Face::Ppt => event_loop.set_control_flow(ControlFlow::Wait),
+            Face::Home | Face::Ppt | Face::Pdf => event_loop.set_control_flow(ControlFlow::Wait),
         }
     }
 }

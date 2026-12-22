@@ -1,38 +1,38 @@
-import { useEffect, useState } from 'react'
-import { Alert, Button, Modal, Typography, Upload } from 'antd'
-import { areaStatus, calcAreas, formatResult, type AreaResult } from '../src/index'
-import { recognize } from './ocr'
-import './index.css'
+import { useEffect, useState } from 'react';
+import { Alert, Button, Modal, Typography, Upload } from 'antd';
+import { areaStatus, calcAreas, formatResult, type AreaResult } from '../src/index';
+import { recognize } from './ocr';
+import './index.css';
 
 export default function FloorAreaPage() {
-  const [file, setFile] = useState<File | null>(null)
-  const [preview, setPreview] = useState('')
-  const [result, setResult] = useState<AreaResult | null>(null)
-  const [notice, setNotice] = useState(false)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
+  const [file, setFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState('');
+  const [result, setResult] = useState<AreaResult | null>(null);
+  const [notice, setNotice] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!file) return undefined
-    const next = URL.createObjectURL(file)
-    setPreview(next)
-    return () => URL.revokeObjectURL(next)
-  }, [file])
+    if (!file) return undefined;
+    const next = URL.createObjectURL(file);
+    setPreview(next);
+    return () => URL.revokeObjectURL(next);
+  }, [file]);
 
   async function onFile(next: File) {
-    setFile(next)
-    setLoading(true)
-    setError('')
-    setResult(null)
+    setFile(next);
+    setLoading(true);
+    setError('');
+    setResult(null);
     try {
-      const boxes = await recognize(next)
-      const areas = calcAreas(boxes)
-      setResult(areas)
-      setNotice(areas.status !== areaStatus.ok)
+      const boxes = await recognize(next);
+      const areas = calcAreas(boxes);
+      setResult(areas);
+      setNotice(areas.status !== areaStatus.ok);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : '识别失败')
+      setError(reason instanceof Error ? reason.message : '识别失败');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -45,8 +45,8 @@ export default function FloorAreaPage() {
         showUploadList={false}
         disabled={loading}
         beforeUpload={(next) => {
-          void onFile(next)
-          return false
+          void onFile(next);
+          return false;
         }}
       >
         <Button type="primary" disabled={loading}>
@@ -73,5 +73,5 @@ export default function FloorAreaPage() {
         {result?.message}
       </Modal>
     </main>
-  )
+  );
 }

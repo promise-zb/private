@@ -7,7 +7,6 @@ use super::find::cell_blob;
 
 impl App {
     pub(in super::super) fn toggle_filter(&mut self) {
-        self.commit();
         self.query = None;
         if self.filter_on {
             self.filter_on = false;
@@ -58,7 +57,7 @@ impl App {
         self.request_redraw();
     }
 
-    pub(super) fn row_hidden(&self, row: u32) -> bool {
+    pub(in super::super) fn row_hidden(&self, row: u32) -> bool {
         if !self.filter_on {
             return false;
         }
@@ -137,13 +136,21 @@ impl App {
             self.cursor.row = self.nearest_visible(self.cursor.row, 1);
         }
         let slots = slots.max(1);
-        if self.cursor.row < self.origin.row {
+        let freeze = self.book.sheet(self.sheet).freeze_rows();
+        if self.cursor.row < freeze {
+            return;
+        }
+        if self.cursor.row < self.origin.row.max(freeze) {
             self.origin.row = self.cursor.row;
             return;
         }
-        let last = self.sheet_row(self.origin.row, slots - 1);
+        let start = self.origin.row.max(freeze);
+        let last = self.sheet_row(start, slots.saturating_sub(freeze).saturating_sub(1));
         if self.cursor.row > last {
-            self.origin.row = self.retreat_row(self.cursor.row, slots - 1);
+            self.origin.row = self.retreat_row(
+                self.cursor.row,
+                slots.saturating_sub(freeze).saturating_sub(1),
+            );
         }
     }
 

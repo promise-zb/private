@@ -10,6 +10,9 @@ use zip::{CompressionMethod, ZipWriter};
 
 use crate::PptxError;
 
+#[cfg(test)]
+mod sample;
+
 pub fn save(path: &Path, deck: &Deck) -> Result<(), PptxError> {
     if let Some(parent) = path.parent() {
         if !parent.as_os_str().is_empty() {
@@ -155,7 +158,9 @@ fn slide_xml(slide: &Slide) -> String {
         r#"<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>"#,
     );
     for (index, shape) in slide.shapes().iter().enumerate() {
-        let Shape::TextBox { place, text, style } = shape;
+        let Shape::TextBox { place, text, style } = shape else {
+            continue;
+        };
         let id = index + 2;
         let sz = u32::from(style.half_points.max(1)) * 50;
         let bold = if style.bold { " b=\"1\"" } else { "" };
@@ -286,7 +291,12 @@ mod tests {
             TextStyle {
                 half_points: 48,
                 bold: true,
+                italic: false,
                 align: Align::Center,
+                color: 0,
+                fill: 0,
+                line: 0,
+                lined: false,
             },
         );
         let second = deck.add_slide();
@@ -313,12 +323,48 @@ mod tests {
                 assert!(style.bold);
                 assert_eq!(style.align, Align::Center);
             }
+            Shape::Picture { .. } => panic!("文本框"),
         }
         match &loaded.slide(1).shapes()[0] {
             Shape::TextBox { text, style, .. } => {
                 assert_eq!(text, "第二页");
                 assert_eq!(style.half_points, 36);
             }
+            Shape::Picture { .. } => panic!("文本框"),
+        }
+    }
+
+    #[test]
+    fn sample_keeps_background_fill_and_text_color() {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../../../web/office/demo/public/sample.pptx");
+        let deck = load(&path).unwrap();
+        assert_eq!(deck.slide(0).background, 0x00F4_F7FB);
+        match &deck.slide(0).shapes()[0] {
+            Shape::TextBox { text, style, .. } => {
+                assert_eq!(text, "产品发布");
+                assert_eq!(style.fill, 0x001F_4E79);
+                assert_eq!(style.color, 0x00FF_FFFF);
+                assert!(style.bold);
+                assert_eq!(style.align, Align::Center);
+            }
+            Shape::Picture { .. } => panic!("文本框"),
+        }
+    }
+
+    #[test]
+    fn slide_keeps_embedded_picture() {
+        let path =
+            std::env::temp_dir().join(format!("office-engine-pic-{}.pptx", std::process::id()));
+        super::sample::write_picture_pptx(&path);
+        let deck = load(&path).unwrap();
+        let _ = std::fs::remove_file(&path);
+        match &deck.slide(0).shapes()[0] {
+            Shape::Picture { place, bytes } => {
+                assert_eq!(place.x, 914_400);
+                assert!(!bytes.is_empty());
+            }
+            Shape::TextBox { .. } => panic!("图片"),
         }
     }
 }

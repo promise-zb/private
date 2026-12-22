@@ -43,15 +43,15 @@ export const roomName = {
   茶室: '茶室',
   衣帽间: '衣帽间',
   影音室: '影音室',
-} as const
+} as const;
 
-const roomKeys = Object.keys(roomName)
+const roomKeys = Object.keys(roomName);
 
 export function lookupRoom(text: string) {
-  if (text in roomName) return roomName[text as keyof typeof roomName]
-  return ''
+  if (text in roomName) return roomName[text as keyof typeof roomName];
+  return '';
 }
 
 export function isRoomPrefix(text: string) {
-  return text.length > 0 && roomKeys.some((name) => name.startsWith(text))
+  return text.length > 0 && roomKeys.some((name) => name.startsWith(text));
 }

@@ -19,8 +19,8 @@ export const tools = [
     name: '深圳规划地图',
     summary: '把地籍图图例和法定图则公布标在深圳市地图上',
   },
-] as const
+] as const;
 
-export type ToolId = (typeof tools)[number]['id']
+export type ToolId = (typeof tools)[number]['id'];
 
-export type RootStack = { Home: undefined } & Record<ToolId, undefined>
+export type RootStack = { Home: undefined } & Record<ToolId, undefined>;

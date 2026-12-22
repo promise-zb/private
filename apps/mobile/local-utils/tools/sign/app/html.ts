@@ -59,15 +59,6 @@ export const signHtml = `<!doctype html>
     <script type="module">
       const boxAspect = 0.38
       const defaultPlacement = { x: 0.58, y: 0.78, width: 0.16 }
-      const mapProto = Map.prototype
-      if (typeof mapProto.getOrInsertComputed !== 'function') {
-        mapProto.getOrInsertComputed = function (key, callback) {
-          if (this.has(key)) return this.get(key)
-          const value = callback(key)
-          this.set(key, value)
-          return value
-        }
-      }
       if (typeof Promise.withResolvers !== 'function') {
         Promise.withResolvers = function () {
           let resolve, reject
@@ -412,4 +403,4 @@ export const signHtml = `<!doctype html>
       reply({ type: 'ready' })
     </script>
   </body>
-</html>`
+</html>`;

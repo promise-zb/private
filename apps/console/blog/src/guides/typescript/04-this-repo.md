@@ -347,7 +347,7 @@ interface ImportMetaEnv {
 }
 ```
 
-同一文件里还有 `Window` 上的 `VITE_ARK_API_KEY?`，以及一个全局的 `VITE_ARK_API_KEY: string | undefined`。`ImportMeta.env` 指向 `ImportMetaEnv`。要加一个新的 `VITE_` 变量，改这个 `common.d.ts`，应用的 `types.d.ts` 不用每个都再写一遍。
+`ImportMeta.env` 指向 `ImportMetaEnv`。要加一个新的 `VITE_` 变量，改这个 `common.d.ts`，应用的 `types.d.ts` 不用每个都再写一遍。
 
 ### 能收窄就收窄
 

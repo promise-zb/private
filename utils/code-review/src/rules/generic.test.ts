@@ -32,6 +32,36 @@ test('scanPatch 能发现新增私钥和 eval', () => {
   assert.match(evalFinding?.suggestion ?? '', /eval/);
 });
 
+test('scanPatch 不把方法调用 self.eval 当成 eval', () => {
+  const patch = `diff --git a/src/eval.rs b/src/eval.rs
+--- a/src/eval.rs
++++ b/src/eval.rs
+@@ -1,1 +1,2 @@
+ fn run() {}
++    let value = self.eval(sheet, inner);
+`;
+  const findings = scanPatch(patch);
+  assert.equal(
+    findings.some((item) => item.ruleId === 'generic.eval'),
+    false,
+  );
+});
+
+test('scanPatch 不把函数定义 fn eval 当成 eval', () => {
+  const patch = `diff --git a/src/eval.rs b/src/eval.rs
+--- a/src/eval.rs
++++ b/src/eval.rs
+@@ -1,1 +1,2 @@
+ fn run() {}
++    fn eval(&mut self, sheet: usize, expr: &Expr) -> Value {
+`;
+  const findings = scanPatch(patch);
+  assert.equal(
+    findings.some((item) => item.ruleId === 'generic.eval'),
+    false,
+  );
+});
+
 test('scanPatch 能发现企业微信 Webhook', () => {
   const webhookUrl = [
     'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=',

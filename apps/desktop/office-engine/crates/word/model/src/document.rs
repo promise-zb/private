@@ -1,6 +1,11 @@
 //! 页面、段落和一段里的字符格式。光标和撤销不在这里。
 
-use unicode_segmentation::UnicodeSegmentation;
+mod text;
+
+pub(crate) use text::{
+    apply_pieces, floor_boundary, insert_pieces, next_boundary, ordered, pieces_of, prev_boundary,
+    Piece,
+};
 
 /// A4，页边距 1 英寸。单位是 twip（1/1440 英寸），和 docx 一致。
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -44,6 +49,8 @@ pub struct Face {
     pub underline: bool,
     pub strike: bool,
     pub color: u32,
+    /// 高亮底色。0 表示没有。
+    pub highlight: u32,
     /// 字间距，twip。正数拉开。
     pub spacing: i32,
     /// 字符宽度百分比，100 为原宽。
@@ -62,6 +69,7 @@ impl Face {
             underline: false,
             strike: false,
             color: 0,
+            highlight: 0,
             spacing: 0,
             width: 100,
             rise: 0,
@@ -109,6 +117,14 @@ impl ParagraphFormat {
     }
 }
 
+/// 嵌入图片。宽高用 twip。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Picture {
+    pub bytes: Vec<u8>,
+    pub width_twip: i32,
+    pub height_twip: i32,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Paragraph {
     pub align: Align,
@@ -117,6 +133,7 @@ pub struct Paragraph {
     pub spans: Vec<Span>,
     pub generation: u64,
     pub flow: crate::Flow,
+    pub picture: Option<Picture>,
 }
 
 impl Paragraph {
@@ -128,6 +145,7 @@ impl Paragraph {
             spans: Vec::new(),
             generation: 1,
             flow: crate::Flow::plain(),
+            picture: None,
         }
     }
 }
@@ -155,6 +173,8 @@ impl Block {
 pub struct Document {
     pub page: PageSetup,
     pub blocks: Vec<Block>,
+    pub header: Vec<Block>,
+    pub footer: Vec<Block>,
 }
 
 impl Document {
@@ -162,6 +182,8 @@ impl Document {
         Self {
             page: PageSetup::a4(),
             blocks: vec![Block::Paragraph(Paragraph::empty())],
+            header: Vec::new(),
+            footer: Vec::new(),
         }
     }
 
@@ -182,7 +204,7 @@ impl Document {
         hash = mix(hash, self.page.margin_right as u64);
         hash = mix(hash, self.page.margin_bottom as u64);
         hash = mix(hash, self.page.margin_left as u64);
-        for block in &self.blocks {
+        for block in self.blocks.iter().chain(&self.header).chain(&self.footer) {
             let Block::Paragraph(paragraph) = block;
             hash = mix(hash, paragraph.generation);
             hash = mix(hash, align_id(paragraph.align));
@@ -195,6 +217,11 @@ impl Document {
             hash = mix(hash, paragraph.format.indent_first as u64);
             hash = mix(hash, paragraph.flow.stamp());
             hash = mix(hash, paragraph.spans.len() as u64);
+            if let Some(picture) = &paragraph.picture {
+                hash = mix(hash, picture.bytes.len() as u64);
+                hash = mix(hash, picture.width_twip as u64);
+                hash = mix(hash, picture.height_twip as u64);
+            }
             for byte in paragraph.text.as_bytes() {
                 hash = mix(hash, *byte as u64);
             }
@@ -243,153 +270,4 @@ impl Position {
             offset: 0,
         }
     }
-}
-
-#[derive(Clone)]
-pub(crate) struct Piece {
-    pub(crate) text: String,
-    pub(crate) face: Face,
-}
-
-pub(crate) fn pieces_of(paragraph: &Paragraph) -> Vec<Piece> {
-    if paragraph.text.is_empty() {
-        return Vec::new();
-    }
-    if paragraph.spans.is_empty() {
-        return vec![Piece {
-            text: paragraph.text.clone(),
-            face: Face::body(),
-        }];
-    }
-    paragraph
-        .spans
-        .iter()
-        .filter(|span| span.end > span.start && span.end <= paragraph.text.len())
-        .map(|span| Piece {
-            text: paragraph.text[span.start..span.end].to_string(),
-            face: span.face.clone(),
-        })
-        .collect()
-}
-
-pub(crate) fn apply_pieces(paragraph: &mut Paragraph, pieces: Vec<Piece>) {
-    let mut text = String::new();
-    let mut spans: Vec<Span> = Vec::new();
-    for piece in pieces {
-        if piece.text.is_empty() {
-            continue;
-        }
-        if let Some(span) = spans.last_mut() {
-            let same = span.end == text.len()
-                && span.face.bold == piece.face.bold
-                && span.face.italic == piece.face.italic
-                && span.face.underline == piece.face.underline
-                && span.face.strike == piece.face.strike
-                && span.face.half_points == piece.face.half_points
-                && span.face.color == piece.face.color
-                && span.face.font == piece.face.font
-                && span.face.spacing == piece.face.spacing
-                && span.face.width == piece.face.width
-                && span.face.rise == piece.face.rise;
-            if same {
-                text.push_str(&piece.text);
-                span.end = text.len();
-                continue;
-            }
-        }
-        let start = text.len();
-        text.push_str(&piece.text);
-        spans.push(Span {
-            start,
-            end: text.len(),
-            face: piece.face,
-        });
-    }
-    paragraph.text = text;
-    paragraph.spans = spans;
-    paragraph.generation = paragraph.generation.wrapping_add(1);
-}
-
-pub(crate) fn insert_pieces(pieces: &[Piece], offset: usize, text: &str, face: Face) -> Vec<Piece> {
-    let mut out = Vec::new();
-    let mut cursor = 0;
-    let mut inserted = false;
-    for piece in pieces {
-        let next = cursor + piece.text.len();
-        if !inserted && offset <= next {
-            let local = offset - cursor;
-            let (left, right) = piece.text.split_at(local);
-            if !left.is_empty() {
-                out.push(Piece {
-                    text: left.to_string(),
-                    face: piece.face.clone(),
-                });
-            }
-            out.push(Piece {
-                text: text.to_string(),
-                face: face.clone(),
-            });
-            if !right.is_empty() {
-                out.push(Piece {
-                    text: right.to_string(),
-                    face: piece.face.clone(),
-                });
-            }
-            inserted = true;
-        } else {
-            out.push(piece.clone());
-        }
-        cursor = next;
-    }
-    if !inserted {
-        out.push(Piece {
-            text: text.to_string(),
-            face,
-        });
-    }
-    out
-}
-
-pub(crate) fn ordered(a: Position, b: Position) -> (Position, Position) {
-    if (a.paragraph, a.offset) <= (b.paragraph, b.offset) {
-        (a, b)
-    } else {
-        (b, a)
-    }
-}
-
-pub(crate) fn floor_boundary(text: &str, mut offset: usize) -> usize {
-    if offset > text.len() {
-        offset = text.len();
-    }
-    while offset > 0 && !text.is_char_boundary(offset) {
-        offset -= 1;
-    }
-    offset
-}
-
-pub(crate) fn prev_boundary(text: &str, offset: usize) -> usize {
-    let offset = floor_boundary(text, offset);
-    let mut last = 0;
-    for (index, _) in text.grapheme_indices(true) {
-        if index >= offset {
-            break;
-        }
-        last = index;
-    }
-    if offset == 0 {
-        0
-    } else {
-        last
-    }
-}
-
-pub(crate) fn next_boundary(text: &str, offset: usize) -> usize {
-    let offset = floor_boundary(text, offset);
-    for (index, grapheme) in text.grapheme_indices(true) {
-        if index >= offset {
-            return index + grapheme.len();
-        }
-    }
-    text.len()
 }

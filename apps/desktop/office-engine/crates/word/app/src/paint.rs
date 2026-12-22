@@ -165,6 +165,7 @@ impl App {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn present(
     surface: &mut Surface,
     scene: &Scene,
@@ -270,6 +271,7 @@ fn present(
     true
 }
 
+#[allow(clippy::too_many_arguments)]
 fn fill_rect(
     buffer: &mut [u32],
     stride: i32,

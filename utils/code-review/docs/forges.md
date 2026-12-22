@@ -25,10 +25,10 @@ pnpm --filter @local/code-review review -- --base <base>
 
 | 事件 | 是否运行 |
 | --- | --- |
-| 新建 `pull_request` | 先自动打上 `code-review` 标签，再审查。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
+| 新建 `pull_request` | 直接审查，并自动打上 `code-review` 标签。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
 | 勾选 `code-review` | 是 |
-| 往 PR 推新提交，且仍勾选 `code-review` | 是，作为复检 |
-| 重新打开 PR，且仍勾选 `code-review` | 是 |
+| 往 PR 推新提交 | 是，作为复检 |
+| 重新打开 PR | 是 |
 | 审查中去掉 `code-review` | 中止本次审查 |
 | 仍有 P1 / P2 | 检查失败，不得合并 |
 | 复检后没有 P1 / P2 | 检查通过，可以合并 |
@@ -36,7 +36,7 @@ pnpm --filter @local/code-review review -- --base <base>
 | `workflow_dispatch` | 是 |
 | push 到任意分支，包括 `main` | 否 |
 
-CI 只在勾选 `code-review` 时审查。有 P1 / P2 时检查失败。处理完并推送后自动复检，通过才可合并。P3 不阻塞。PR 合并后会通知企业微信群。直接 push 不会跑。`main` 需要把 `code-review` 设为必过检查，否则 GitHub 仍允许点合并。
+新建 PR、推送新提交和重新打开 PR 都会审查。有 P1 / P2 时检查失败。处理完并推送后自动复检，通过才可合并。P3 不阻塞。去掉标签只中止当前进行中的审查。PR 合并后会通知企业微信群。直接 push 不会跑。`main` 需要把 `code-review` 设为必过检查，否则 GitHub 仍允许点合并。
 
 ### 需要的 Secret
 
@@ -85,9 +85,9 @@ POST https://gitee.com/api/v5/repos/{owner}/{repo}/pulls/{number}/comments
 
 ## CI 和本地的差别
 
-| 项目 | 本地 | CI |
-| --- | --- | --- |
-| diff | 含工作区和未跟踪文件 | 只含已提交的三点 diff |
-| 回写 | 不回写 | GitHub PR / Gitee PR 可回写 |
-| 密钥 | `utils/code-review/.env` | 平台 Secret |
-| Node | 本机 22.13+ | GitHub workflow 使用 Node 22 |
+| 项目 | 本地                     | CI                           |
+| ---- | ------------------------ | ---------------------------- |
+| diff | 含工作区和未跟踪文件     | 只含已提交的三点 diff        |
+| 回写 | 不回写                   | GitHub PR / Gitee PR 可回写  |
+| 密钥 | `utils/code-review/.env` | 平台 Secret                  |
+| Node | 本机 22.13+              | GitHub workflow 使用 Node 22 |

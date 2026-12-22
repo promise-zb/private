@@ -58,4 +58,4 @@ export const ocrHtml = `<!doctype html>
       reply({ type: 'ready' })
     </script>
   </body>
-</html>`
+</html>`;
