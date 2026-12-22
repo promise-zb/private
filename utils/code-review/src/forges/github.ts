@@ -369,6 +369,11 @@ export const githubForge: Forge = {
     if (needsAction(report.findings)) {
       return `已在 GitHub PR #${number} 拆出审查卡片；P1/P2 未复检通过前不得合并`;
     }
+    threads = await readThreads(repo, number, token);
+    if (!threads) return failListThreads(repo, number, token);
+    if (report.findings.length === 0 && !canApprove(report.findings, threads)) {
+      return 'PUBLISH_FAILED: 仍有未 resolve 的审查卡片，无法核准；请评论「刷新审查」重试';
+    }
     return `已在 GitHub PR #${number} 留下审查卡片，待全部 resolve 且复审通过后核准`;
   },
 };

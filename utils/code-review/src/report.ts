@@ -210,14 +210,6 @@ function clip(text: string, max: number): string {
   return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
 }
 
-function clipBlock(text: string, max: number): string {
-  const value = text
-    .replace(/[ \t]+/g, ' ')
-    .replace(/\n{2,}/g, '\n')
-    .trim();
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
-}
-
 export function pullRequestNumber(report: ReviewReport): number | undefined {
   if (report.links?.number && report.links.number > 0) return report.links.number;
   const matched = /\/pull\/(\d+)/.exec(report.links?.pageUrl || '');
@@ -300,13 +292,6 @@ export function renderWecom(report: ReviewReport): string | undefined {
   return `[!${number}](${url}) ${view.mention}`;
 }
 
-export function renderWecomMention(report: ReviewReport): string | undefined {
-  const user = wecomUser(report.links?.author);
-  const text = renderWecom(report);
-  if (!user || !text) return undefined;
-  return `<@${user.userid}> ${text}`;
-}
-
 export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
   const number = pullRequestNumber(report);
   const url = report.links?.pageUrl;
@@ -315,21 +300,12 @@ export function renderWecomCard(report: ReviewReport): Record<string, unknown> |
   const user = wecomUser(report.links?.author);
   const author = user?.name || report.links?.author;
   const title = report.links?.title?.trim() || `PR #${number}`;
-  const rows: Record<string, unknown>[] = [];
-  if (user) rows.push({ type: 3, keyname: '作者', value: user.name, userid: user.userid });
-  else if (author) rows.push({ keyname: '作者', value: clip(author, 26) });
-  rows.push({ keyname: '状态', value: clip(view.quote, 26) });
+  const body = [author ? `@${author}` : '', `!${number}`, title].filter(Boolean).join(' ');
   return {
     card_type: 'text_notice',
     source: { desc: 'code-bot', desc_color: view.color },
-    main_title: { title: view.title, desc: clip(report.repo, 30) },
-    quote_area: {
-      type: 1,
-      url,
-      title: `!${number} ${clip(title, 40)}`,
-      quote_text: author ? `作者 ${author}\n${view.quote}` : view.quote,
-    },
-    horizontal_content_list: rows,
+    main_title: { title: clip(view.title, 26), desc: clip(view.quote, 30) },
+    sub_title_text: clip(body, 112),
     jump_list: [{ type: 1, url, title: view.color === 3 ? '去合并' : '查看 PR' }],
     card_action: { type: 1, url },
   };
@@ -356,16 +332,16 @@ export function renderMergedWecom(pr: MergedPullRequest): string {
 }
 
 export function renderMergedWecomCard(pr: MergedPullRequest): Record<string, unknown> {
+  const user = wecomUser(pr.mergedBy);
+  const author = user?.name || pr.mergedBy;
+  const body = [author ? `@${author}` : '', `!${pr.number}`, pr.title, `${pr.head} → ${pr.base}`]
+    .filter(Boolean)
+    .join(' ');
   return {
     card_type: 'text_notice',
     source: { desc: 'code-bot', desc_color: 3 },
     main_title: { title: 'PR 已合并', desc: clip(pr.repo, 30) },
-    quote_area: {
-      type: 1,
-      url: pr.url,
-      title: `#${pr.number} ${clip(pr.title, 40)}`,
-      quote_text: clipBlock(`${pr.head} → ${pr.base}${pr.mergedBy ? `\n${pr.mergedBy} 合并` : ''}`, 120),
-    },
+    sub_title_text: clip(body, 112),
     jump_list: [{ type: 1, url: pr.url, title: '查看 PR' }],
     card_action: { type: 1, url: pr.url },
   };

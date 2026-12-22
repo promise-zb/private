@@ -9,7 +9,6 @@ import {
   renderSummary,
   renderWecom,
   renderWecomCard,
-  renderWecomMention,
   findingKey,
   wrapDisplay,
 } from './report.js';
@@ -211,39 +210,13 @@ test('审查通知卡片带上标题、作者和跳转', () => {
     },
   });
   assert.equal(card?.card_type, 'text_notice');
-  assert.deepEqual(card?.main_title, { title: '新 PR · 请及时处理', desc: 'promise-zb/private' });
-  assert.match(JSON.stringify(card), /!4 feat: AI工作台改用 grok 4.7/);
-  assert.match(JSON.stringify(card), /Promise/);
+  assert.deepEqual(card?.main_title, { title: '新 PR · 请及时处理', desc: 'P1 0 / P2 1 / P3 0' });
+  assert.equal(card?.sub_title_text, '@Promise !4 feat: AI工作台改用 grok 4.7');
+  assert.equal(card?.quote_area, undefined);
+  assert.equal(card?.horizontal_content_list, undefined);
   assert.equal(
     (card?.card_action as { url?: string } | undefined)?.url,
     'https://github.com/promise-zb/private/pull/4',
-  );
-  assert.equal(
-    renderWecomMention({
-      repo: 'promise-zb/private',
-      base: 'aaa',
-      head: 'bbb',
-      engine: 'cursor',
-      findings: [
-        {
-          severity: 'P2',
-          file: 'src/a.ts',
-          line: 2,
-          title: '缺少错误处理',
-          detail: '失败后没有提示',
-          source: 'engine',
-          ruleId: 'engine.cursor',
-        },
-      ],
-      skippedEngineReason: undefined,
-      links: {
-        pageUrl: 'https://github.com/promise-zb/private/pull/4',
-        number: 4,
-        author: 'promise-zb',
-        trigger: 'opened',
-      },
-    }),
-    '<@Promise> [!4](https://github.com/promise-zb/private/pull/4) 新 PR 已评论，请处理!',
   );
 });
 
@@ -298,6 +271,13 @@ test('不同 PR 状态会换成对应卡片标题', () => {
   const passed = renderWecomCard({ ...base, findings: [], links: { ...base.links, trigger: 'updated' } });
   assert.equal((passed?.main_title as { title?: string }).title, 'PR 复检通过，可以合并');
   assert.equal((passed?.source as { desc_color?: number }).desc_color, 3);
+  const longTitle = 'feat: AI工作台改用 grok 4.7，并约定用 pnpm dev 启动本地开发服务';
+  const longCard = renderWecomCard({
+    ...base,
+    findings: [finding],
+    links: { ...base.links, title: longTitle, trigger: 'updated' },
+  });
+  assert.equal(longCard?.sub_title_text, `@Promise !4 ${longTitle}`);
 });
 
 test('合并通知带上 PR 标题和链接', () => {

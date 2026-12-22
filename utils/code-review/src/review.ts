@@ -5,8 +5,8 @@ import { loadConfig } from './config.js';
 import { getEngine } from './engines/index.js';
 import { detectForge, getForge } from './forges/index.js';
 import { collectDiff, resolveBase } from './git.js';
-import { sendWecomCard, sendWecomMarkdown } from './notify/wecom.js';
-import { renderMarkdown, renderWecomCard, renderWecomMention } from './report.js';
+import { sendWecomCard } from './notify/wecom.js';
+import { renderMarkdown, renderWecomCard } from './report.js';
 import { runRulePacks } from './rules/index.js';
 import type { Finding, ReviewLinks, ReviewReport, ReviewTrigger } from './types.js';
 
@@ -56,8 +56,6 @@ export async function runReview(
       if (!card) notes.push('当前不是 Pull Request，跳过企业微信通知');
       else {
         notes.push(await sendWecomCard(webhook, card));
-        const mention = renderWecomMention(report);
-        if (mention) notes.push(await sendWecomMarkdown(webhook, mention));
       }
     }
   }
