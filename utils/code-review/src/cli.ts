@@ -57,6 +57,10 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
+  if (notes.some((note) => note.startsWith('企业微信通知失败'))) {
+    console.error('审查结果未能发到企业微信');
+    process.exit(1);
+  }
   if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
     console.error('审查卡片没有写回成功，复检通过前不得合并');
     process.exit(1);
