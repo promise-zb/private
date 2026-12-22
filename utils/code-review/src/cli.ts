@@ -45,6 +45,7 @@ async function main(): Promise<void> {
       ? await notifyOpenedPullRequest(cwd)
       : await notifyMergedPullRequest(cwd);
     for (const note of notes) console.error(note);
+    if (notes.some((note) => note.startsWith('企业微信通知失败'))) process.exit(1);
     return;
   }
   const { report, markdown, notes } = await runReview({

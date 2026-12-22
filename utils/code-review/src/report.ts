@@ -214,21 +214,18 @@ function wecomNotice(input: {
   readonly title: string;
   readonly author?: string;
   readonly extra?: string;
+  readonly counts?: string;
   readonly tone: 'warn' | 'ok';
 }): string {
   const color = input.tone === 'ok' ? 'info' : 'warning';
   const user = wecomUser(input.author);
   const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
-  const title = (input.title.trim() || `PR #${input.number}`)
-    .split('\n')
-    .map((line) => `## ${escapeWecomMarkdownInline(line)}`);
-  const extra = input.extra ? input.extra.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`) : [];
-  const lines = [
-    `## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
-    '',
-    ...title,
-    ...extra,
-  ];
+  const quoted = [input.title.trim() || `PR #${input.number}`, input.extra]
+    .filter((line): line is string => Boolean(line))
+    .flatMap((text) => text.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));
+  const lines = [`## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`];
+  if (input.counts) lines.push(input.counts);
+  lines.push('', ...quoted);
   if (mention) lines.push('', mention);
   return lines.join('\n');
 }
@@ -277,6 +274,7 @@ export function renderWecom(report: ReviewReport): string | undefined {
     status,
     title: report.links?.title?.trim() || `PR #${number}`,
     author: report.links?.author,
+    counts: countsLine(report.findings),
     tone: wecomReviewState(report) === 'merge' ? 'ok' : 'warn',
   });
 }

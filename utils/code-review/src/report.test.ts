@@ -62,8 +62,9 @@ test('报告带出改动行和修改建议', () => {
     wecom,
     [
       '## **PR** [!1](https://github.com/demo/pull/1) <font color="warning">PR 已评论，请处理</font>',
+      'P1 1，P2 0，P3 0',
       '',
-      '## PR #1',
+      '> PR #1',
     ].join('\n'),
   );
   const comment = renderFindingComment(finding);
@@ -178,8 +179,9 @@ test('还有审查卡片时群消息不提示可以合并', () => {
     text,
     [
       '## **PR** [!1](https://github.com/demo/pull/1) <font color="warning">完成一轮评审，请先处理审查卡片</font>',
+      'P1 0，P2 0，P3 1',
       '',
-      '## PR #1',
+      '> PR #1',
     ].join('\n'),
   );
 });
@@ -198,8 +200,9 @@ test('复检通过时群消息提示可以合并', () => {
     text,
     [
       '## **PR** [!2344](https://github.com/demo/pull/2344) <font color="info">PR 复检通过，可以合并</font>',
+      'P1 0，P2 0，P3 0',
       '',
-      '## PR #2344',
+      '> PR #2344',
     ].join('\n'),
   );
 });
@@ -234,8 +237,9 @@ test('审查通知带上标题、作者和跳转', () => {
     text,
     [
       '## **PR** [!4](https://github.com/promise-zb/private/pull/4) <font color="warning">PR 已评论，请处理</font>',
+      'P1 0，P2 1，P3 0',
       '',
-      '## feat: AI工作台改用 grok 4.7',
+      '> feat: AI工作台改用 grok 4.7',
       '',
       '<@Promise>',
     ].join('\n'),
@@ -307,7 +311,7 @@ test('新建 PR 立刻发出提醒', () => {
     [
       '## **PR** [!5](https://github.com/promise-zb/private/pull/5) <font color="warning">新 PR · 请及时处理</font>',
       '',
-      '## fix: 按通行本校订楚辞',
+      '> fix: 按通行本校订楚辞',
       '',
       '<@Promise>',
     ].join('\n'),
@@ -326,7 +330,7 @@ test('未映射企业微信账号时仍写出 GitHub 作者', () => {
     [
       '## **PR** [!8](https://github.com/promise-zb/private/pull/8) <font color="warning">新 PR · 请及时处理</font>',
       '',
-      '## fix: demo',
+      '> fix: demo',
       '',
       '@other-user',
     ].join('\n'),
@@ -350,8 +354,8 @@ test('群消息会转义标题里的 markdown 特殊字符', () => {
     url: 'https://github.com/promise-zb/private/pull/9',
     author: 'promise-zb',
   });
-  assert.match(text, /## feat: \\\[click\\\]\(https:\/\/evil\.example\) \\\*\\\*bold\\\*\\\* ＜@Promise>/);
-  assert.doesNotMatch(text, /## feat: \[click\]/);
+  assert.match(text, /> feat: \\\[click\\\]\(https:\/\/evil\.example\) \\\*\\\*bold\\\*\\\* ＜@Promise>/);
+  assert.doesNotMatch(text, /> feat: \[click\]/);
   assert.match(text, /<@Promise>$/);
 });
 
@@ -370,7 +374,7 @@ test('合并通知带上 PR 标题和链接', () => {
     [
       '## **PR** [!1](https://github.com/promise-zb/private/pull/1) <font color="info">PR 已合并</font>',
       '',
-      '## fix: 代码优化',
+      '> fix: 代码优化',
       '> dev → main',
       '',
       '<@Promise>',
