@@ -200,6 +200,22 @@ async function resolveThread(token: string, id: string): Promise<void> {
   if (!data?.resolveReviewThread?.thread?.isResolved) console.error(`审查卡片 resolve 失败：${id}`);
 }
 
+async function readThreads(repo: string, number: number, token: string): Promise<ReviewThread[] | undefined> {
+  try {
+    return await listThreads(repo, number, token);
+  } catch {
+    return undefined;
+  }
+}
+
+async function failListThreads(repo: string, number: number, token: string): Promise<string> {
+  process.env.REVIEW_WECOM_STATE = 'cards';
+  await githubJson(`https://api.github.com/repos/${repo}/issues/${number}/comments`, token, 'POST', {
+    body: '无法列出审查线程，审查卡片未能写回。请评论「刷新审查」重试。',
+  });
+  return 'PUBLISH_FAILED: 无法列出审查线程，请评论「刷新审查」重试';
+}
+
 async function closeFixedThreads(
   repo: string,
   number: number,
@@ -294,9 +310,11 @@ export const githubForge: Forge = {
     }
 
     await dismissPreviousReviews(repo, number, token);
-    let threads = await listThreads(repo, number, token);
+    let threads = await readThreads(repo, number, token);
+    if (!threads) return failListThreads(repo, number, token);
     await closeFixedThreads(repo, number, token, staleThreads(report.findings, threads));
-    threads = await listThreads(repo, number, token);
+    threads = await readThreads(repo, number, token);
+    if (!threads) return failListThreads(repo, number, token);
 
     if (canApprove(report.findings, threads)) {
       process.env.REVIEW_WECOM_STATE = 'merge';
@@ -341,7 +359,8 @@ export const githubForge: Forge = {
         return `已评论 GitHub PR #${number}`;
       }
       postedSummary = true;
-      threads = await listThreads(repo, number, token);
+      threads = await readThreads(repo, number, token);
+      if (!threads) return failListThreads(repo, number, token);
       const left = pendingCards(report.findings, threads);
       if (left.some((item) => before.has(findingKey(item))) && left.length >= pending.length) {
         return 'PUBLISH_FAILED: GitHub 审查卡片没有全部发出，请评论「刷新审查」重试';
