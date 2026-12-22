@@ -234,7 +234,8 @@ function wecomNotice(input: {
   const color = input.tone === 'ok' ? 'info' : 'warning';
   const user = wecomUser(input.author);
   const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
-  const quoted = [input.counts, input.title.trim() || `PR #${input.number}`, input.extra]
+  const title = (input.title || `PR #${input.number}`).replace(/\s+/g, ' ').trim() || `PR #${input.number}`;
+  const quoted = [input.counts, title, input.extra]
     .filter((line): line is string => Boolean(line))
     .flatMap((text) => text.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));
   const lines = [

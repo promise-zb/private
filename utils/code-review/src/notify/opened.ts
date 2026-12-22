@@ -13,15 +13,24 @@ interface GitHubOpenedEvent {
     readonly number?: number;
     readonly title?: string;
     readonly html_url?: string;
+    readonly created_at?: string;
     readonly user?: { readonly login?: string };
-    readonly head?: { readonly repo?: { readonly full_name?: string } | null };
+    readonly head?: { readonly ref?: string; readonly repo?: { readonly full_name?: string } | null };
     readonly base?: { readonly repo?: { readonly full_name?: string } };
   };
 }
 
-export function shouldSendOpenedNotice(action: string | undefined, alreadyNotified: boolean): boolean {
+export type OpenedNotifyAttempt = 'success' | 'failure' | 'cancelled' | 'skipped' | 'absent' | 'unknown';
+
+export function shouldSendOpenedNotice(
+  action: string | undefined,
+  alreadyNotified: boolean,
+  prior: OpenedNotifyAttempt = 'absent',
+): boolean {
   if (alreadyNotified) return false;
-  return action === 'opened' || action === 'synchronize';
+  if (action === 'opened') return true;
+  if (action !== 'synchronize') return false;
+  return prior !== 'success' && prior !== 'unknown';
 }
 
 export function shouldSendOpenedNoticeWhenUnknown(action: string | undefined): boolean {
@@ -44,7 +53,7 @@ export async function notifyOpenedPullRequest(cwd: string): Promise<string[]> {
   if (sent.startsWith('企业微信通知失败')) return [sent];
   if (await markOpenedNotice(pr.number)) return [sent];
   if ((await hasOpenedNotice(pr.number)) === true) return [sent];
-  return ['企业微信通知失败：新 PR 通知已发出，但未能记下发送标记'];
+  return [`${sent}；未能记下发送标记`];
 }
 
 async function readOpenedPullRequest(): Promise<OpenedPullRequest | 'skip-unknown' | undefined> {
@@ -65,6 +74,11 @@ async function readOpenedPullRequest(): Promise<OpenedPullRequest | 'skip-unknow
   const already = await hasOpenedNotice(pr.number);
   if (already === undefined) {
     if (!shouldSendOpenedNoticeWhenUnknown(event.action)) return 'skip-unknown';
+  } else if (event.action === 'synchronize' && !already) {
+    const prior = await previousNotifyAttempt(pr.number, pr.head?.ref, pr.created_at);
+    if (!shouldSendOpenedNotice(event.action, false, prior)) {
+      return prior === 'unknown' ? 'skip-unknown' : undefined;
+    }
   } else if (!shouldSendOpenedNotice(event.action, already)) {
     return undefined;
   }
@@ -115,7 +129,67 @@ async function pagedSome(path: string, matched: (item: unknown) => boolean): Pro
   return undefined;
 }
 
+async function previousNotifyAttempt(
+  number: number,
+  headRef: string | undefined,
+  createdAt: string | undefined,
+): Promise<OpenedNotifyAttempt> {
+  const current = process.env.GITHUB_RUN_ID?.trim();
+  const branch = headRef?.trim() ? `&branch=${encodeURIComponent(headRef.trim())}` : '';
+  const payload = await githubJson(`/actions/workflows/code-review.yml/runs?per_page=20&event=pull_request${branch}`);
+  const runs = (payload as { workflow_runs?: unknown[] } | undefined)?.workflow_runs;
+  if (!Array.isArray(runs)) return 'unknown';
+  const openedAt = createdAt ? Date.parse(createdAt) : Number.NaN;
+  const matched = runs.filter((run) => {
+    const item = run as {
+      id?: number;
+      created_at?: string;
+      head_branch?: string;
+      pull_requests?: { number?: number }[];
+    };
+    if (current && String(item.id) === current) return false;
+    if (Number.isFinite(openedAt) && item.created_at && Date.parse(item.created_at) + 60_000 < openedAt) return false;
+    if (item.pull_requests?.some((pr) => pr.number === number)) return true;
+    return Boolean(headRef) && item.head_branch === headRef && (item.pull_requests?.length ?? 0) === 0;
+  });
+  if (matched.length === 0) return 'absent';
+  let sawFailure = false;
+  let sawGap = false;
+  for (const run of matched.slice(0, 8)) {
+    const id = (run as { id?: number }).id;
+    if (!id) return 'unknown';
+    const jobs = await githubJson(`/actions/runs/${id}/jobs?per_page=20`);
+    const list = (jobs as { jobs?: unknown[] } | undefined)?.jobs;
+    if (!Array.isArray(list)) return 'unknown';
+    const step = list
+      .flatMap((job) => (job as { steps?: { name?: string; conclusion?: string | null }[] }).steps || [])
+      .find((item) => item.name === 'Notify opened PR');
+    const conclusion = step?.conclusion;
+    if (conclusion === 'success') return 'success';
+    if (conclusion === 'skipped') continue;
+    if (conclusion === 'failure') sawFailure = true;
+    else sawGap = true;
+  }
+  if (sawFailure) return 'failure';
+  if (sawGap) return 'cancelled';
+  return 'absent';
+}
+
 async function markOpenedNotice(number: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const commented = await githubJson(`/issues/${number}/comments`, 'POST', {
+      body: `已发送企业微信新 PR 通知。\n${OPENED_NOTICE_MARKER}`,
+    });
+    if (commented || (await hasOpenedComment(number)) === true) {
+      await addOpenedLabel(number);
+      return true;
+    }
+    await wait(200 * (attempt + 1));
+  }
+  return addOpenedLabel(number);
+}
+
+async function addOpenedLabel(number: number): Promise<boolean> {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     await githubJson('/labels', 'POST', {
       name: OPENED_NOTICE_LABEL,
@@ -126,10 +200,7 @@ async function markOpenedNotice(number: number): Promise<boolean> {
     if (Array.isArray(added) || (await hasOpenedLabel(number)) === true) return true;
     await wait(200 * (attempt + 1));
   }
-  const commented = await githubJson(`/issues/${number}/comments`, 'POST', {
-    body: `已发送企业微信新 PR 通知。\n${OPENED_NOTICE_MARKER}`,
-  });
-  return Boolean(commented) || (await hasOpenedComment(number)) === true;
+  return false;
 }
 
 async function githubJson(path: string, method = 'GET', body?: unknown): Promise<unknown> {

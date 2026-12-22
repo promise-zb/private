@@ -348,6 +348,17 @@ test('未映射企业微信账号时仍写出 GitHub 作者', () => {
   assert.match(merged, /@other-user/);
 });
 
+test('标题里的换行会收成一行引用', () => {
+  const text = renderOpenedWecom({
+    number: 9,
+    title: 'feat: 第一行\n第二行',
+    url: 'https://github.com/promise-zb/private/pull/9',
+    author: 'promise-zb',
+  });
+  assert.match(text, /> feat: 第一行 第二行/);
+  assert.doesNotMatch(text, /> 第二行/);
+});
+
 test('群消息会转义标题里的 markdown 特殊字符', () => {
   const text = renderOpenedWecom({
     number: 9,
