@@ -47,6 +47,13 @@ function inline(text: string): string {
   return text.replaceAll('`', "'").replace(/\s+/g, ' ').trim();
 }
 
+function escapeWecomMarkdownInline(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/</g, '＜')
+    .replace(/([\[\]`*])/g, '\\$1');
+}
+
 function countsLine(findings: readonly Finding[]): string {
   return `P1 ${countSeverity(findings, 'P1')}，P2 ${countSeverity(findings, 'P2')}，P3 ${countSeverity(findings, 'P3')}`;
 }
@@ -212,13 +219,15 @@ function wecomNotice(input: {
   const color = input.tone === 'ok' ? 'info' : 'warning';
   const user = wecomUser(input.author);
   const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
-  const quoted = [input.title.trim() || `PR #${input.number}`, input.extra]
-    .filter((line): line is string => Boolean(line))
-    .flatMap((text) => text.split('\n').map((line) => `> ${line}`));
+  const title = (input.title.trim() || `PR #${input.number}`)
+    .split('\n')
+    .map((line) => `## ${escapeWecomMarkdownInline(line)}`);
+  const extra = input.extra ? input.extra.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`) : [];
   const lines = [
-    `## **code-bot** **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
+    `## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
     '',
-    ...quoted,
+    ...title,
+    ...extra,
   ];
   if (mention) lines.push('', mention);
   return lines.join('\n');
