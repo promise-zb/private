@@ -79,6 +79,10 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。复检确认已修复的卡片会由机器人回复并 resolve。仍存在的 P3 需要手动 resolve，并且没有 P1 / P2，才会出现核准。
 
+## 机器人回复了已修复，卡片仍未 resolve
+
+审查任务的 `GITHUB_TOKEN` 需要 `contents: write`。只有 `pull-requests: write` 时可以回复「复检确认已修复。」，`resolveReviewThread` 会被拒绝，卡片保持展开。
+
 ## 复审通过了，但 PR 上没有核准
 
 1. 是否还有未 resolve 的审查卡片。

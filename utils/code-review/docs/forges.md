@@ -44,7 +44,7 @@ pnpm --filter @local/code-review review -- --base <base>
 - `CURSOR_API_KEY`
 - `WECOM_WEBHOOK_URL`
 
-`GITHUB_TOKEN` 由 Actions 自动提供，评论和核准显示为 `github-actions[bot]`。workflow 需要 `contents: read`、`pull-requests: write` 和 `issues: write`，用来回写评论、resolve 卡片、提交核准，并给 PR 打 `code-review` 标签。仓库还要允许 GitHub Actions 批准 Pull Request。`if` 条件里不要写 `secrets`，否则整份 workflow 会被判为无效。
+`GITHUB_TOKEN` 由 Actions 自动提供，评论和核准显示为 `github-actions[bot]`。审查任务需要 `contents: write`、`pull-requests: write` 和 `issues: write`。回复评论只要 `pull-requests: write`，但 resolve 卡片必须有 `contents: write`。仓库还要允许 GitHub Actions 批准 Pull Request。`if` 条件里不要写 `secrets`，否则整份 workflow 会被判为无效。
 
 ### 回写行为
 

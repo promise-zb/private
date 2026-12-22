@@ -65,6 +65,11 @@ jobs:
 
   review:
     name: code-review
+    # resolveReviewThread 需要 contents: write。只有 pull-requests: write 时回复能成功，resolve 会被拒绝。
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
     if: |
       github.event_name == 'workflow_dispatch' ||
       (
