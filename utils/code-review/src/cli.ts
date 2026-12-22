@@ -32,6 +32,10 @@ async function main(): Promise<void> {
     return;
   }
   const cwd = resolve(readFlag(args, '--cwd') ?? process.env.INIT_CWD ?? process.cwd());
+  if (hasFlag(args, '--notify-opened') && hasFlag(args, '--notify-merged')) {
+    console.error('--notify-opened 与 --notify-merged 不能同时使用');
+    process.exit(1);
+  }
   if (hasFlag(args, '--notify-opened') || hasFlag(args, '--notify-merged')) {
     if (hasFlag(args, '--no-notify')) {
       console.error('已跳过企业微信通知');

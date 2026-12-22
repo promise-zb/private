@@ -210,15 +210,16 @@ function wecomNotice(input: {
   readonly tone: 'warn' | 'ok';
 }): string {
   const color = input.tone === 'ok' ? 'info' : 'warning';
-  const brand = `<font color="${color}">**code-bot**</font> <font color="${color}">**PR**</font>`;
   const user = wecomUser(input.author);
-  const mention = user ? `<@${user.userid}>` : '';
+  const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
+  const quoted = [input.title.trim() || `PR #${input.number}`, input.extra]
+    .filter((line): line is string => Boolean(line))
+    .flatMap((text) => text.split('\n').map((line) => `> ${line}`));
   const lines = [
-    `${brand} [!${input.number}](${input.url}) ${input.status}`,
+    `## **code-bot** **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
     '',
-    input.title.trim() || `PR #${input.number}`,
+    ...quoted,
   ];
-  if (input.extra) lines.push(input.extra);
   if (mention) lines.push('', mention);
   return lines.join('\n');
 }

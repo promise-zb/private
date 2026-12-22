@@ -39,7 +39,7 @@ publish: true
 | `--no-notify` | 这次不发企业微信 |
 | `--no-publish` | 这次不回写 PR / MR |
 | `--notify-opened` | 读取 GitHub 的 PR 打开事件；若是同仓库新建 PR，则立刻向企业微信群发提醒 |
-| `--notify-merged` | 读取 GitHub 的 PR 关闭事件；若已合并，则向企业微信群发合并提醒 |
+| `--notify-merged` | 读取 GitHub 的 PR 关闭事件；若已合并，则向企业微信群发合并提醒。不能和 `--notify-opened` 同时使用 |
 | `--base <ref>` | 指定比较起点 |
 | `--cwd <dir>` | 指定从哪个目录向上找 git 根 |
 | `-h` / `--help` | 打印用法 |
