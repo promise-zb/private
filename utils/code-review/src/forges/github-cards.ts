@@ -13,7 +13,11 @@ export interface ReviewThread {
   readonly id: string;
   readonly isResolved: boolean;
   readonly key: string;
+  readonly commentId?: number;
+  readonly repliedFixed?: boolean;
 }
+
+export const FIXED_REPLY = '复检确认已修复。';
 
 export function commentTarget(item: Finding, fallbackPath: string): ReviewCommentPayload {
   const path = item.file || fallbackPath;

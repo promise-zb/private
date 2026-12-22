@@ -7,6 +7,7 @@ import { currentRequestScope } from '../core/runtime-env.ts';
 import { clientIp as proxyClientIp } from '../visit/ip.ts';
 import { agentGateValid, issueAgentGate } from './gate.ts';
 
+// 官方当前入口是 api.grok.com；api.x.ai 仍可用，但默认主机已经切到这里。
 const GROK_URL = 'https://api.grok.com/v1/chat/completions';
 const GROK_MODEL = 'grok-4.7';
 const GROK_SYSTEM = '你是 AI 工作台里的助手。用用户使用的语言回答，内容准确、直接。';

@@ -25,7 +25,7 @@ pnpm --filter @local/code-review review -- --base <base>
 
 | 事件 | 是否运行 |
 | --- | --- |
-| 新建 `pull_request` | 直接审查，并自动打上 `code-review` 标签。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码 |
+| 新建 `pull_request` | 直接审查，并自动打上 `code-review` 标签。fork PR 用 `pull_request_target` 只打标，不检出 PR 代码，审查任务跳过 |
 | 勾选 `code-review` | 是，强制复检 |
 | 在 PR 评论 `刷新审查` 或 `/code-review` | 是，强制复检。这条触发读默认分支上的 workflow |
 | 往 PR 推新提交 | 是，作为复检 |
@@ -48,7 +48,7 @@ pnpm --filter @local/code-review review -- --base <base>
 
 ### 回写行为
 
-- PR：发一条总结评论。每条 P1 / P2 / P3 单独成一张可 resolve 的审查卡片。有 P1 / P2 时提交 Request changes。复检后问题消失的卡片会自动 resolve。全部卡片 resolve 且没有 P1 / P2 后，提交核准。已 resolve 的卡片不会因为问题仍在而重复发送。
+- PR：发一条总结评论。每条 P1 / P2 / P3 单独成一张可 resolve 的审查卡片。有 P1 / P2 时提交 Request changes。复检确认已修复时，机器人会在卡片下回复「复检确认已修复。」并 resolve。GitHub 会把已 resolve 的卡片收起，手动展开后刷新页面仍会收起。全部卡片 resolve 且没有 P1 / P2 后，提交核准。已 resolve 的卡片不会因为问题仍在而重复发送。
 - 手动运行且当前不是 PR：跳过评论，结果写在 Actions 日志里，并通知企业微信。
 
 ### 其他 GitHub 仓库

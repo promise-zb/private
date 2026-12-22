@@ -22,7 +22,7 @@ Cursor 已改名为 Grok Build。审查引擎仍使用 `@cursor/sdk`，环境变
 
 不要用下面这些：
 
-- `xai-` 开头的 Grok API key。它能调 `api.x.ai`，SDK 会返回 `Invalid User API Key`。
+- `xai-` 开头的 Grok API key。它能调 `api.grok.com`，SDK 会返回 `Invalid User API Key`。
 - 团队 Admin key。SDK 目前不接受。
 
 创建步骤：
@@ -107,7 +107,7 @@ Secret 配好后，还要把审查代码推到远程，CI 才能读到工作流�
 工作流推到远程之后：
 
 1. 打开仓库 **Actions**，确认出现 **Code Review**。
-2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 也会自动打标。
+2. 开一个 Pull Request。工作流会默认打上 `code-review` 标签，然后触发审查。fork PR 只打标，不检出代码，审查任务跳过。
 3. 企业微信群应收到摘要，PR 上应出现评论。
 4. 有 P1 / P2 时，Actions 里的 `code-review` 检查失败。处理完并推送后会自动复检。
 5. 在仓库 **Settings → Branches** 把 `code-review` 设为 `main` 的必过检查，否则检查失败时仍能点合并。

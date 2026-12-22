@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { findingKey } from '../report.js';
 import type { Finding } from '../types.js';
-import { canApprove, commentTarget, pendingCards, staleThreads } from './github-cards.js';
+import { canApprove, commentTarget, FIXED_REPLY, pendingCards, staleThreads } from './github-cards.js';
 
 const finding: Finding = {
   severity: 'P3',
@@ -40,4 +40,5 @@ test('已有卡片不重复发，消失的问题对应卡片视为过期', () =>
   assert.equal(canApprove([finding], resolved), true);
   assert.equal(canApprove([finding], []), false);
   assert.equal(canApprove([{ ...finding, severity: 'P2' }], resolved), false);
+  assert.equal(FIXED_REPLY, '复检确认已修复。');
 });

@@ -5,7 +5,7 @@
 按这个顺序查：
 
 1. `.github/workflows/code-review.yml` 是否已经在远程默认分支上。只存在于本地时，开 PR 也不会触发。
-2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交会自动复检。fork PR 也会自动打标；如果没打上，到 Actions 里看 `label` 任务是否失败。
+2. 这次有没有开 Pull Request。只 push、不开 PR，包括推到 `main`，都不会跑。往已有 PR 推新提交会自动复检。fork PR 也会自动打标，但不会检出代码，审查任务会跳过。如果没打上，到 Actions 里看 `label` 任务是否失败。
 3. 仓库 Actions 是否被关闭。
 4. workflow 文件是否有语法错误。到 Actions 页面看有没有失败的 workflow 记录。
 
@@ -77,7 +77,7 @@ JavaScript 规则把工具输出整段放进一条 finding，所以位置会显�
 
 `code-review` 检查失败后，如果仓库没有把这项检查设为 `main` 的必过检查，GitHub 仍允许点合并。到 **Settings → Branches** 打开保护，并勾选 `code-review`。
 
-只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。GitHub 上仍要把 P3 卡片 resolve，并且没有 P1 / P2，才会出现核准。
+只有 P3 时检查会通过，这是预期行为。P3 不阻塞合并。复检确认已修复的卡片会由机器人回复并 resolve。仍存在的 P3 需要手动 resolve，并且没有 P1 / P2，才会出现核准。
 
 ## 复审通过了，但 PR 上没有核准
 

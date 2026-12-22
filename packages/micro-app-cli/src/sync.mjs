@@ -39,7 +39,10 @@ export function generateMainShell(registry) {
     .map((a) => `  { key: '${a.name}', label: '${a.menuLabel}', sub: true },`)
     .join('\n');
   const pathEntries = apps.map((a) => `  ${a.name}: '${menuPathForApp(a)}',`).join('\n');
-  const blogKeys = apps.filter((a) => a.blogSurface).map((a) => `'${a.name}'`).join(', ');
+  const blogKeys = apps
+    .filter((a) => a.blogSurface)
+    .map((a) => `'${a.name}'`)
+    .join(', ');
 
   return `${GENERATED_BANNER}
 export const microAppMenuEntries = [

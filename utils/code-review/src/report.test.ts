@@ -63,6 +63,8 @@ test('报告带出改动行和修改建议', () => {
   assert.match(comment, /当前改动：/);
   assert.match(comment, /建议改为：/);
   assert.match(comment, /resolve 这张卡片/);
+  assert.doesNotMatch(comment, /src\/a\.ts:8/);
+  assert.match(markdown, /src\/a\.ts:8/);
   assert.equal(parseCardKey(comment), findingKey(finding));
   const summary = renderSummary(report);
   assert.match(summary, /每条问题单独成卡/);

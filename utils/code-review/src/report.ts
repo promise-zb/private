@@ -120,7 +120,8 @@ export function findingFix(item: Finding): string {
 export function renderFindingComment(item: Finding): string {
   const change = findingChange(item);
   const fix = findingFix(item);
-  const lines = [`**[${item.severity}] ${item.title}**`, '', `\`${location(item)}\``];
+  const lines = [`**[${item.severity}] ${item.title}**`];
+  if (!item.file) lines.push('', `\`${location(item)}\``);
   if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
   if (change) lines.push('', '当前改动：', ...renderQuoted(change, false));
   if (fix) lines.push('', '建议改为：', ...renderQuoted(fix, isProse(fix) || !/[;{}=()]/.test(fix)));

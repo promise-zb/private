@@ -11,6 +11,7 @@ import type { Finding, ReviewReport } from '../types.js';
 import {
   canApprove,
   commentTarget,
+  FIXED_REPLY,
   pendingCards,
   staleThreads,
   type ReviewCommentPayload,
@@ -53,7 +54,10 @@ async function githubGraphql<T>(
   const res = await githubJson('https://api.github.com/graphql', token, 'POST', { query, variables });
   if (!res.ok) return undefined;
   const payload = (await res.json()) as { data?: T; errors?: unknown };
-  if (payload.errors || !payload.data) return undefined;
+  if (payload.errors || !payload.data) {
+    console.error('GitHub GraphQL 失败', payload.errors ?? res.status);
+    return undefined;
+  }
   return payload.data;
 }
 
@@ -121,52 +125,90 @@ async function fallbackPath(repo: string, number: number, token: string): Promis
 async function listThreads(repo: string, number: number, token: string): Promise<ReviewThread[]> {
   const [owner, name] = repo.split('/');
   if (!owner || !name) return [];
-  const data = await githubGraphql<{
-    repository?: {
-      pullRequest?: {
-        reviewThreads?: {
-          nodes?: {
-            id?: string;
-            isResolved?: boolean;
-            comments?: { nodes?: { body?: string; author?: { login?: string } }[] };
-          }[];
+  const threads: ReviewThread[] = [];
+  let cursor: string | undefined;
+  for (;;) {
+    const data = await githubGraphql<{
+      repository?: {
+        pullRequest?: {
+          reviewThreads?: {
+            pageInfo?: { hasNextPage?: boolean; endCursor?: string };
+            nodes?: {
+              id?: string;
+              isResolved?: boolean;
+              comments?: { nodes?: { databaseId?: number; body?: string }[] };
+            }[];
+          };
         };
       };
-    };
-  }>(
-    token,
-    `query($owner: String!, $name: String!, $number: Int!) {
-      repository(owner: $owner, name: $name) {
-        pullRequest(number: $number) {
-          reviewThreads(first: 100) {
-            nodes {
-              id
-              isResolved
-              comments(first: 1) { nodes { body author { login } } }
+    }>(
+      token,
+      `query($owner: String!, $name: String!, $number: Int!, $cursor: String) {
+        repository(owner: $owner, name: $name) {
+          pullRequest(number: $number) {
+            reviewThreads(first: 100, after: $cursor) {
+              pageInfo { hasNextPage endCursor }
+              nodes {
+                id
+                isResolved
+                comments(first: 50) { nodes { databaseId body } }
+              }
             }
           }
         }
-      }
-    }`,
-    { owner, name, number },
-  );
-  const nodes = data?.repository?.pullRequest?.reviewThreads?.nodes ?? [];
-  const threads: ReviewThread[] = [];
-  for (const node of nodes) {
-    const body = node.comments?.nodes?.[0]?.body || '';
-    const key = parseCardKey(body);
-    if (!node.id || !key) continue;
-    threads.push({ id: node.id, isResolved: Boolean(node.isResolved), key });
+      }`,
+      { owner, name, number, cursor: cursor ?? null },
+    );
+    const page = data?.repository?.pullRequest?.reviewThreads;
+    if (!page) break;
+    for (const node of page.nodes ?? []) {
+      const comments = node.comments?.nodes ?? [];
+      const key = comments.map((comment) => parseCardKey(comment.body || '')).find(Boolean);
+      if (!node.id || !key) continue;
+      threads.push({
+        id: node.id,
+        isResolved: Boolean(node.isResolved),
+        key,
+        commentId: comments[0]?.databaseId,
+        repliedFixed: comments.some((comment) => (comment.body || '').includes(FIXED_REPLY)),
+      });
+    }
+    if (!page.pageInfo?.hasNextPage || !page.pageInfo.endCursor) break;
+    cursor = page.pageInfo.endCursor;
   }
   return threads;
 }
 
+async function replyFixed(repo: string, number: number, token: string, thread: ReviewThread): Promise<void> {
+  if (!thread.commentId || thread.repliedFixed) return;
+  const res = await githubJson(
+    `https://api.github.com/repos/${repo}/pulls/${number}/comments/${thread.commentId}/replies`,
+    token,
+    'POST',
+    { body: FIXED_REPLY },
+  );
+  if (!res.ok) console.error(`审查卡片回复失败：HTTP ${res.status}`);
+}
+
 async function resolveThread(token: string, id: string): Promise<void> {
-  await githubGraphql(
+  const data = await githubGraphql<{ resolveReviewThread?: { thread?: { isResolved?: boolean } } }>(
     token,
     `mutation($id: ID!) { resolveReviewThread(input: { threadId: $id }) { thread { isResolved } } }`,
     { id },
   );
+  if (!data?.resolveReviewThread?.thread?.isResolved) console.error(`审查卡片 resolve 失败：${id}`);
+}
+
+async function closeFixedThreads(
+  repo: string,
+  number: number,
+  token: string,
+  threads: readonly ReviewThread[],
+): Promise<void> {
+  for (const thread of threads) {
+    await replyFixed(repo, number, token, thread);
+    await resolveThread(token, thread.id);
+  }
 }
 
 function toComment(item: Finding, fallback: string): ReviewCommentPayload | undefined {
@@ -250,7 +292,7 @@ export const githubForge: Forge = {
 
     await dismissPreviousReviews(repo, number, token);
     let threads = await listThreads(repo, number, token);
-    for (const thread of staleThreads(report.findings, threads)) await resolveThread(token, thread.id);
+    await closeFixedThreads(repo, number, token, staleThreads(report.findings, threads));
     threads = await listThreads(repo, number, token);
 
     if (canApprove(report.findings, threads)) {
