@@ -16,8 +16,3 @@ export async function sendWecomMarkdown(webhookUrl: string, content: string): Pr
   });
   return error ? `企业微信通知失败：${error}` : '已发送企业微信通知';
 }
-
-export async function sendWecomCard(webhookUrl: string, card: Record<string, unknown>): Promise<string> {
-  const error = await postWecom(webhookUrl, { msgtype: 'template_card', template_card: card });
-  return error ? `企业微信卡片失败：${error}` : '已发送企业微信卡片';
-}

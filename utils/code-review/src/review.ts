@@ -5,8 +5,8 @@ import { loadConfig } from './config.js';
 import { getEngine } from './engines/index.js';
 import { detectForge, getForge } from './forges/index.js';
 import { collectDiff, resolveBase } from './git.js';
-import { sendWecomCard } from './notify/wecom.js';
-import { renderMarkdown, renderWecomCard } from './report.js';
+import { sendWecomMarkdown } from './notify/wecom.js';
+import { renderMarkdown, renderWecom } from './report.js';
 import { runRulePacks } from './rules/index.js';
 import type { Finding, ReviewLinks, ReviewReport, ReviewTrigger } from './types.js';
 
@@ -52,10 +52,10 @@ export async function runReview(
     const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
     if (!webhook) notes.push('未设置 WECOM_WEBHOOK_URL，跳过企业微信通知');
     else {
-      const card = renderWecomCard(report);
-      if (!card) notes.push('当前不是 Pull Request，跳过企业微信通知');
+      const content = renderWecom(report);
+      if (!content) notes.push('当前不是 Pull Request，跳过企业微信通知');
       else {
-        notes.push(await sendWecomCard(webhook, card));
+        notes.push(await sendWecomMarkdown(webhook, content));
       }
     }
   }

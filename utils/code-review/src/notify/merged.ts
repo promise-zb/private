@@ -2,8 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { basename } from 'node:path';
 import { runCmd } from '../cmd.js';
 import { loadConfig } from '../config.js';
-import { renderMergedWecomCard, type MergedPullRequest } from '../report.js';
-import { sendWecomCard } from './wecom.js';
+import { renderMergedWecom, type MergedPullRequest } from '../report.js';
+import { sendWecomMarkdown } from './wecom.js';
 
 interface GitHubClosedEvent {
   readonly action?: string;
@@ -26,7 +26,7 @@ export async function notifyMergedPullRequest(cwd: string): Promise<string[]> {
   if (!pr) return ['当前不是已合并的 PR，跳过企业微信通知'];
   const webhook = process.env.WECOM_WEBHOOK_URL?.trim();
   if (!webhook) return ['未设置 WECOM_WEBHOOK_URL，跳过企业微信通知'];
-  return [await sendWecomCard(webhook, renderMergedWecomCard(pr))];
+  return [await sendWecomMarkdown(webhook, renderMergedWecom(pr))];
 }
 
 async function readMergedPullRequest(root: string): Promise<MergedPullRequest | undefined> {

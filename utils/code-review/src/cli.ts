@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 import { loadLocalEnv } from './env.js';
 import { notifyMergedPullRequest } from './notify/merged.js';
-import { needsAction } from './report.js';
+import { notifyOpenedPullRequest } from './notify/opened.js';
+import { reviewBlockingMessages } from './report.js';
 import { runReview } from './review.js';
 
 function readFlag(args: string[], name: string): string | undefined {
@@ -18,7 +19,7 @@ async function main(): Promise<void> {
   await loadLocalEnv();
   const args = process.argv.slice(2);
   if (args.includes('-h') || args.includes('--help')) {
-    console.log(`用法: pnpm review -- [--base <ref>] [--engine cursor|none|workbuddy] [--no-notify] [--no-publish] [--notify-merged] [--cwd <dir>]
+    console.log(`用法: pnpm review -- [--base <ref>] [--engine cursor|none|workbuddy] [--no-notify] [--no-publish] [--notify-opened] [--notify-merged] [--cwd <dir>]
 
 环境变量：
   CURSOR_API_KEY         Grok Build SDK 用户 API key
@@ -31,12 +32,20 @@ async function main(): Promise<void> {
     return;
   }
   const cwd = resolve(readFlag(args, '--cwd') ?? process.env.INIT_CWD ?? process.cwd());
-  if (hasFlag(args, '--notify-merged')) {
+  if (hasFlag(args, '--notify-opened') && hasFlag(args, '--notify-merged')) {
+    console.error('--notify-opened 与 --notify-merged 不能同时使用');
+    process.exit(1);
+  }
+  if (hasFlag(args, '--notify-opened') || hasFlag(args, '--notify-merged')) {
     if (hasFlag(args, '--no-notify')) {
       console.error('已跳过企业微信通知');
       return;
     }
-    for (const note of await notifyMergedPullRequest(cwd)) console.error(note);
+    const notes = hasFlag(args, '--notify-opened')
+      ? await notifyOpenedPullRequest(cwd)
+      : await notifyMergedPullRequest(cwd);
+    for (const note of notes) console.error(note);
+    if (notes.some((note) => note.startsWith('企业微信通知失败'))) process.exit(1);
     return;
   }
   const { report, markdown, notes } = await runReview({
@@ -48,14 +57,9 @@ async function main(): Promise<void> {
   });
   console.log(markdown);
   for (const note of notes) console.error(note);
-  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
-    console.error('审查卡片没有写回成功，复检通过前不得合并');
-    process.exit(1);
-  }
-  if (needsAction(report.findings)) {
-    console.error('存在未处理的 P1/P2，复检通过前不得合并');
-    process.exit(1);
-  }
+  const failures = reviewBlockingMessages(notes, report.findings);
+  for (const message of failures) console.error(message);
+  if (failures.length > 0) process.exit(1);
 }
 
 main().catch((err: unknown) => {

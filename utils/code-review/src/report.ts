@@ -19,6 +19,20 @@ export function needsAction(findings: readonly Finding[]): boolean {
   return findings.some((item) => item.severity === 'P1' || item.severity === 'P2');
 }
 
+export function reviewBlockingMessages(notes: readonly string[], findings: readonly Finding[]): string[] {
+  const messages: string[] = [];
+  if (notes.some((note) => note.startsWith('PUBLISH_FAILED'))) {
+    messages.push('审查卡片没有写回成功，复检通过前不得合并');
+  }
+  if (needsAction(findings)) {
+    messages.push('存在未处理的 P1/P2，复检通过前不得合并');
+  }
+  if (notes.some((note) => note.startsWith('企业微信通知失败'))) {
+    messages.push('审查结果未能发到企业微信');
+  }
+  return messages;
+}
+
 export const CARD_MARKER = 'code-review-card';
 
 export function cardFindings(findings: readonly Finding[]): Finding[] {
@@ -47,8 +61,15 @@ function inline(text: string): string {
   return text.replaceAll('`', "'").replace(/\s+/g, ' ').trim();
 }
 
+function escapeWecomMarkdownInline(text: string): string {
+  return text
+    .replace(/\\/g, '\\\\')
+    .replace(/</g, '＜')
+    .replace(/([\[\]`*])/g, '\\$1');
+}
+
 function countsLine(findings: readonly Finding[]): string {
-  return `P1 ${countSeverity(findings, 'P1')}，P2 ${countSeverity(findings, 'P2')}，P3 ${countSeverity(findings, 'P3')}`;
+  return `P1:${countSeverity(findings, 'P1')}，P2:${countSeverity(findings, 'P2')}，P3:${countSeverity(findings, 'P3')}`;
 }
 
 function verdict(findings: readonly Finding[]): string {
@@ -200,14 +221,30 @@ export function renderMarkdown(report: ReviewReport): string {
   return lines.join('\n').trim() + '\n';
 }
 
-function wecomFont(tone: 'ok' | 'warn' | 'muted', text: string): string {
-  const color = tone === 'ok' ? 'info' : tone === 'warn' ? 'warning' : 'comment';
-  return `<font color="${color}">${text.replace(/[<>]/g, '')}</font>`;
-}
-
-function clip(text: string, max: number): string {
-  const value = text.replace(/\s+/g, ' ').trim();
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+function wecomNotice(input: {
+  readonly number: number;
+  readonly url: string;
+  readonly status: string;
+  readonly title: string;
+  readonly author?: string;
+  readonly extra?: string;
+  readonly counts?: string;
+  readonly tone: 'warn' | 'ok';
+}): string {
+  const color = input.tone === 'ok' ? 'info' : 'warning';
+  const user = wecomUser(input.author);
+  const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
+  const title = (input.title || `PR #${input.number}`).replace(/\s+/g, ' ').trim() || `PR #${input.number}`;
+  const quoted = [input.counts, title, input.extra]
+    .filter((line): line is string => Boolean(line))
+    .flatMap((text) => text.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));
+  const lines = [
+    `## **PR** [!${input.number}](${input.url}) <font color="${color}">${input.status}</font>`,
+    '',
+    ...quoted,
+  ];
+  if (mention) lines.push('', mention);
+  return lines.join('\n');
 }
 
 export function pullRequestNumber(report: ReviewReport): number | undefined {
@@ -232,83 +269,49 @@ function wecomReviewState(report: ReviewReport): 'action' | 'cards' | 'merge' | 
   return 'merge';
 }
 
-function wecomReviewView(report: ReviewReport):
-  | {
-      readonly title: string;
-      readonly mention: string;
-      readonly quote: string;
-      readonly color: 0 | 2 | 3;
-    }
-  | undefined {
+function wecomReviewStatus(report: ReviewReport): string | undefined {
   const state = wecomReviewState(report);
   if (!state) return undefined;
   const trigger = report.links?.trigger;
-  const counts = `P1 ${countSeverity(report.findings, 'P1')} / P2 ${countSeverity(report.findings, 'P2')} / P3 ${countSeverity(report.findings, 'P3')}`;
-  if (state === 'merge') {
-    return {
-      title: trigger === 'opened' ? 'PR 已通过评审' : 'PR 复检通过，可以合并',
-      mention: 'PR 可以合并',
-      quote: '审查卡片已处理完，可以合并',
-      color: 3,
-    };
-  }
-  if (state === 'cards') {
-    return {
-      title: '完成一轮评审，请先处理审查卡片',
-      mention: 'PR 已评论，请先处理审查卡片',
-      quote: counts,
-      color: 0,
-    };
-  }
-  if (trigger === 'opened') {
-    return {
-      title: '新 PR · 请及时处理',
-      mention: '新 PR 已评论，请处理!',
-      quote: counts,
-      color: 2,
-    };
-  }
-  if (trigger === 'refresh') {
-    return {
-      title: '已刷新审查 · 请再次处理',
-      mention: '审查已刷新，请处理!',
-      quote: counts,
-      color: 2,
-    };
-  }
-  return {
-    title: trigger === 'updated' ? 'PR 已更新 · 请再次处理' : 'PR 已评论，请处理',
-    mention: trigger === 'updated' ? 'PR 已更新，请处理!' : 'PR 已评论，请处理!',
-    quote: counts,
-    color: 2,
-  };
+  if (state === 'merge') return trigger === 'opened' ? 'PR 已通过评审' : 'PR 复检通过，可以合并';
+  if (state === 'cards') return '完成一轮评审，请先处理审查卡片';
+  if (trigger === 'opened') return 'PR 已评论，请处理';
+  if (trigger === 'refresh') return '已刷新审查 · 请再次处理';
+  return trigger === 'updated' ? 'PR 已更新 · 请再次处理' : 'PR 已评论，请处理';
 }
 
 export function renderWecom(report: ReviewReport): string | undefined {
   const number = pullRequestNumber(report);
   const url = report.links?.pageUrl;
-  const view = wecomReviewView(report);
-  if (!number || !url || !view) return undefined;
-  return `[!${number}](${url}) ${view.mention}`;
+  const status = wecomReviewStatus(report);
+  if (!number || !url || !status) return undefined;
+  return wecomNotice({
+    number,
+    url,
+    status,
+    title: report.links?.title?.trim() || `PR #${number}`,
+    author: report.links?.author,
+    counts: countsLine(report.findings),
+    tone: wecomReviewState(report) === 'merge' ? 'ok' : 'warn',
+  });
 }
 
-export function renderWecomCard(report: ReviewReport): Record<string, unknown> | undefined {
-  const number = pullRequestNumber(report);
-  const url = report.links?.pageUrl;
-  const view = wecomReviewView(report);
-  if (!number || !url || !view) return undefined;
-  const user = wecomUser(report.links?.author);
-  const author = user?.name || report.links?.author;
-  const title = report.links?.title?.trim() || `PR #${number}`;
-  const body = [author ? `@${author}` : '', `!${number}`, title].filter(Boolean).join(' ');
-  return {
-    card_type: 'text_notice',
-    source: { desc: 'code-bot', desc_color: view.color },
-    main_title: { title: clip(view.title, 26), desc: clip(view.quote, 30) },
-    sub_title_text: clip(body, 112),
-    jump_list: [{ type: 1, url, title: view.color === 3 ? '去合并' : '查看 PR' }],
-    card_action: { type: 1, url },
-  };
+export interface OpenedPullRequest {
+  readonly number: number;
+  readonly title: string;
+  readonly url: string;
+  readonly author?: string;
+}
+
+export function renderOpenedWecom(pr: OpenedPullRequest): string {
+  return wecomNotice({
+    number: pr.number,
+    url: pr.url,
+    status: '新 PR · 请及时处理',
+    title: pr.title,
+    author: pr.author,
+    tone: 'warn',
+  });
 }
 
 export interface MergedPullRequest {
@@ -322,27 +325,13 @@ export interface MergedPullRequest {
 }
 
 export function renderMergedWecom(pr: MergedPullRequest): string {
-  return [
-    wecomFont('ok', '**PR 已合并**'),
-    `**${clip(pr.repo, 40)}**`,
-    `#${pr.number} ${clip(pr.title, 80)}`,
-    wecomFont('muted', `${pr.head} → ${pr.base}${pr.mergedBy ? `　${pr.mergedBy}` : ''}`),
-    `[查看 PR](${pr.url})`,
-  ].join('\n');
-}
-
-export function renderMergedWecomCard(pr: MergedPullRequest): Record<string, unknown> {
-  const user = wecomUser(pr.mergedBy);
-  const author = user?.name || pr.mergedBy;
-  const body = [author ? `@${author}` : '', `!${pr.number}`, pr.title, `${pr.head} → ${pr.base}`]
-    .filter(Boolean)
-    .join(' ');
-  return {
-    card_type: 'text_notice',
-    source: { desc: 'code-bot', desc_color: 3 },
-    main_title: { title: 'PR 已合并', desc: clip(pr.repo, 30) },
-    sub_title_text: clip(body, 112),
-    jump_list: [{ type: 1, url: pr.url, title: '查看 PR' }],
-    card_action: { type: 1, url: pr.url },
-  };
+  return wecomNotice({
+    number: pr.number,
+    url: pr.url,
+    status: 'PR 已合并',
+    title: pr.title,
+    author: pr.mergedBy,
+    extra: `${pr.head} → ${pr.base}`,
+    tone: 'ok',
+  });
 }

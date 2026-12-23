@@ -1,7 +1,7 @@
 # AI Code Review。使用 GitHub 托管 runner，不需要自备机器。
 # Secret：CURSOR_API_KEY（AI 审查）、WECOM_WEBHOOK_URL（企业微信群通知）。
 # 未配置时仍会跑静态规则，只是跳过对应步骤。
-# 新建 PR（opened）即运行审查；synchronize/reopened 也直接审查。
+# 新建 PR（opened）即运行审查。同仓库会先发「新 PR」消息，再发审查结果；发出后写标记评论并打 wecom-opened。若通知被取消，synchronize 会在还没有该标签、标记评论和审查总结，并且上一次通知步骤没有成功时补发。
 # 重新勾选 code-review 标签，或在 PR 评论「刷新审查」，都会强制复检。
 # if 条件里不能写 secrets，否则整份 workflow 会被判为无效，推送和改标签都不会跑。
 # P1/P2 未处理完时本检查失败，不得合并。
@@ -70,6 +70,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      actions: read
     if: |
       github.event_name == 'workflow_dispatch' ||
       (
@@ -173,6 +174,19 @@ jobs:
           echo "fork PR 不检出代码，本次审查跳过，检查失败。请在同仓库开 PR 后再审。"
           exit 1
 
+      - name: Notify opened PR
+        id: opened_notify
+        if: |
+          github.event_name == 'pull_request' &&
+          (github.event.action == 'opened' || github.event.action == 'synchronize') &&
+          steps.pr.outputs.fork != 'true'
+        continue-on-error: true
+        env:
+          WECOM_WEBHOOK_URL: ${{ secrets.WECOM_WEBHOOK_URL }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: pnpm --filter @local/code-review review -- --notify-opened
+
       - name: Review
         if: steps.pr.outputs.fork != 'true'
         env:
@@ -188,6 +202,10 @@ jobs:
             BASE="HEAD~1"
           fi
           pnpm --filter @local/code-review review -- --base "$BASE"
+
+      - name: Fail when opened notify failed
+        if: always() && !cancelled() && steps.opened_notify.outcome == 'failure'
+        run: exit 1
 
   notify_merged:
     if: |
