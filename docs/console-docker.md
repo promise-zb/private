@@ -60,7 +60,7 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 
 推送到 `main` 时按 diff 决定应用。也可以在 Actions 里手动选范围，并选择只打镜像、只部署，或两者都做。
 
-镜像推到 `ghcr.io/<owner>/<repo>-console-<app>:<tag>`。生产 Compose 使用同一名字：`${CONSOLE_REGISTRY}-console-<app>`。部署机需要这些 Secret：
+镜像推到 `ghcr.io/<owner>/<repo>-console-<app>:<tag>`。生产 Compose 使用同一名字：`${CONSOLE_REGISTRY}-console-<app>`。未配置部署 Secret 时，推送 `main` 只打镜像。部署机配好后再部署，需要这些 Secret：
 
 | Secret | 说明 |
 | --- | --- |

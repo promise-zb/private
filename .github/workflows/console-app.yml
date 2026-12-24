@@ -32,6 +32,7 @@ jobs:
     outputs:
       tag: ${{ steps.tag.outputs.tag }}
       image: ${{ steps.tag.outputs.image }}
+      can_deploy: ${{ steps.deploy_ready.outputs.can_deploy }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -64,6 +65,20 @@ jobs:
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "image=${IMAGE}" >> "$GITHUB_OUTPUT"
           echo "镜像 ${IMAGE}:${TAG}"
+
+      - name: 检查部署 Secret
+        id: deploy_ready
+        env:
+          HOST: ${{ secrets.CONSOLE_DEPLOY_HOST }}
+          USER: ${{ secrets.CONSOLE_DEPLOY_USER }}
+          SSH_KEY: ${{ secrets.CONSOLE_DEPLOY_SSH_KEY }}
+        run: |
+          if [ -n "$HOST" ] && [ -n "$USER" ] && [ -n "$SSH_KEY" ]; then
+            echo "can_deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "can_deploy=false" >> "$GITHUB_OUTPUT"
+            echo "未配置部署 Secret，本次只打镜像"
+          fi
 
   build:
     needs: prepare
@@ -141,7 +156,7 @@ jobs:
 
   deploy:
     needs: [prepare, build, image]
-    if: ${{ always() && inputs.do_deploy && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
+    if: ${{ always() && inputs.do_deploy && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.prepare.outputs.can_deploy == 'true' || !inputs.do_image) && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

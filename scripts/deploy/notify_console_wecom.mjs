@@ -46,6 +46,18 @@ export function notifyOutcome(env = process.env) {
   const doDeploy = (env.DO_DEPLOY ?? '').trim() === 'true';
   const doImage = (env.DO_IMAGE ?? '').trim() === 'true';
   if (!doDeploy && !doImage) return undefined;
+  const prepareOk = (env.RESULT_PREPARE ?? 'success').trim() === 'success';
+  const buildOk = (env.RESULT_BUILD ?? 'success').trim() === 'success';
+  if (!prepareOk || !buildOk) {
+    return { action: doImage ? 'image' : 'deploy', ok: false };
+  }
+  if (doDeploy && doImage) {
+    const imageOk = (env.RESULT_IMAGE ?? '').trim() === 'success';
+    const deployResult = (env.RESULT_DEPLOY ?? '').trim();
+    if (!imageOk) return { action: 'image', ok: false };
+    if (deployResult === 'skipped' || deployResult === '') return { action: 'image', ok: true };
+    return { action: 'deploy', ok: deployResult === 'success' };
+  }
   const action = doDeploy ? 'deploy' : 'image';
   const ok = doDeploy ? (env.RESULT_DEPLOY ?? '').trim() === 'success' : (env.RESULT_IMAGE ?? '').trim() === 'success';
   return { action, ok };

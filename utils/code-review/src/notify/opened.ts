@@ -184,6 +184,7 @@ async function markOpenedNotice(number: number): Promise<boolean> {
     if (commented || (await hasOpenedComment(number)) === true) return true;
     await wait(200 * (attempt + 1));
   }
+  if (await addOpenedLabel(number)) return true;
   return false;
 }
 

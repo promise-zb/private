@@ -52,10 +52,13 @@ test('markdown 回退带上字段和 @', () => {
 });
 
 test('按流水线结果判断通知成败', () => {
-  assert.deepEqual(notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'true', RESULT_DEPLOY: 'success' }), {
-    action: 'deploy',
-    ok: true,
-  });
+  assert.deepEqual(
+    notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'true', RESULT_IMAGE: 'success', RESULT_DEPLOY: 'success' }),
+    {
+      action: 'deploy',
+      ok: true,
+    },
+  );
   assert.deepEqual(notifyOutcome({ DO_DEPLOY: 'true', RESULT_DEPLOY: 'failure' }), {
     action: 'deploy',
     ok: false,
@@ -64,5 +67,19 @@ test('按流水线结果判断通知成败', () => {
     action: 'image',
     ok: true,
   });
+  assert.deepEqual(
+    notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'true', RESULT_IMAGE: 'failure', RESULT_DEPLOY: 'skipped' }),
+    {
+      action: 'image',
+      ok: false,
+    },
+  );
+  assert.deepEqual(
+    notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'true', RESULT_IMAGE: 'success', RESULT_DEPLOY: 'skipped' }),
+    {
+      action: 'image',
+      ok: true,
+    },
+  );
   assert.equal(notifyOutcome({ DO_DEPLOY: 'false', DO_IMAGE: 'false' }), undefined);
 });
