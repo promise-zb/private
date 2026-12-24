@@ -42,39 +42,43 @@ export async function getLLMOutput(
     const token = await agentGateToken();
     let sseError: unknown;
     let gotResponse = false;
-    const { stream } = await apiServer.agentChat({
-      body: { content: userContent },
-      headers: { 'X-Agent-Gate': token },
-      bodySerializer: (body) => JSON.stringify(body),
-      sseMaxRetryAttempts: 1,
-      // 生成类型没列出 fetch，但 SSE 运行时会把它传给 createSseClient。
-      fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
-        const response = await fetch(input, init);
-        if (response.ok) return response;
-        const text = await response.text();
-        let message = '';
-        try {
-          const body = JSON.parse(text) as { message?: unknown };
-          if (typeof body.message === 'string') message = body.message;
-        } catch {
-          /* 非 JSON 时退回原文 */
+    try {
+      const { stream } = await apiServer.agentChat({
+        body: { content: userContent },
+        headers: { 'X-Agent-Gate': token },
+        bodySerializer: (body) => JSON.stringify(body),
+        sseMaxRetryAttempts: 1,
+        // 生成类型没列出 fetch，但 SSE 运行时会把它传给 createSseClient。
+        fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
+          const response = await fetch(input, init);
+          if (response.ok) return response;
+          const text = await response.text();
+          let message = '';
+          try {
+            const body = JSON.parse(text) as { message?: unknown };
+            if (typeof body.message === 'string') message = body.message;
+          } catch {
+            /* 非 JSON 时退回原文 */
+          }
+          throw new Error(message || text.trim() || `HTTP ${response.status}`);
+        },
+        onSseError: (error) => {
+          sseError = error;
+        },
+      } as Parameters<typeof apiServer.agentChat>[0]);
+      for await (const event of stream) {
+        if (event === '[DONE]') continue;
+        const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta; finish_reason?: string | null }> };
+        const choice = chunk.choices?.[0];
+        const delta = choice?.delta;
+        if (delta) {
+          onDelta(delta);
+          if (deltaToContent(delta) || deltaToReasoning(delta)) gotResponse = true;
         }
-        throw new Error(message || text.trim() || `HTTP ${response.status}`);
-      },
-      onSseError: (error) => {
-        sseError = error;
-      },
-    } as Parameters<typeof apiServer.agentChat>[0]);
-    for await (const event of stream) {
-      if (event === '[DONE]') continue;
-      const chunk = event as { choices?: Array<{ delta?: LLMStreamDelta; finish_reason?: string | null }> };
-      const choice = chunk.choices?.[0];
-      const delta = choice?.delta;
-      if (delta) {
-        onDelta(delta);
-        if (deltaToContent(delta) || deltaToReasoning(delta)) gotResponse = true;
+        if (choice?.finish_reason) gotResponse = true;
       }
-      if (choice?.finish_reason) gotResponse = true;
+    } catch (error) {
+      sseError ??= error;
     }
     if (sseError) {
       const err = sseError instanceof Error ? sseError : new Error(String(sseError));
