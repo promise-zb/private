@@ -1,6 +1,6 @@
 # 4. 本仓库的 TypeScript
 
-根 `package.json` 把 TypeScript 锁在 **`typescript: ~6.0.3`**，并用 `pnpm.overrides` 把整份工作区也锁在这一支。`@packages/openapi` 的 `devDependencies` 同样是 `~6.0.3`。这仍是 JavaScript 版的 `tsc`，带 `import 'typescript'`。7.x 是 Go 原生编译器，稳定版还没有这套接口，`@hey-api/openapi-ts` 用不上，所以不升。
+根 `package.json` 把 TypeScript 锁在 **`typescript: ~6.0.3`**，并用 `pnpm.overrides` 把整份工作区也锁在这一支。`@packages/openapi` 的 `devDependencies` 同样是 `~6.0.3`。这仍是 JavaScript 版的 `tsc`，带 `import 'typescript'`。7.x 是 Go 原生编译器，稳定版还没有这套接口。`@packages/openapi` 用 `openapi-gen` 生成 SDK，类型检查仍吃这份 6.0.3，所以不升。
 
 共享配置在 `packages/ts-config/`。下面按文件里真实写着的项来说。含义见 [编译选项与工程](./03-compiler-and-project.md)。6 和 7 的差别见 [6.0 与 7.0](./05-ts-6-and-7.md)。
 
@@ -403,7 +403,7 @@ function textOf(el: HTMLElement | null) {
 
 ### 停在 6.0.3 是因为编译器接口
 
-7.0 没有稳定的 `import 'typescript'`。`@hey-api/openapi-ts` 还要这套接口。7.1 才计划另一套新的 API。官方那种「`typescript` 指向 6、另装一个 7 的 `tsc`」的并存方式，这里不采用。细节见 [6.0 与 7.0](./05-ts-6-and-7.md)。
+7.0 没有稳定的 `import 'typescript'`。生成 SDK 和类型检查还走 JavaScript 版编译器。7.1 才计划另一套新的 API。官方那种「`typescript` 指向 6、另装一个 7 的 `tsc`」的并存方式，这里不采用。细节见 [6.0 与 7.0](./05-ts-6-and-7.md)。
 
 ```json
 {

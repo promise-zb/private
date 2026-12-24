@@ -4,7 +4,7 @@
 
 **7.0（2026-07）** 是同一套类型逻辑的 Go 原生移植。预览包曾经叫 `@typescript/native-preview`。7 不是一套新的类型语法。能干净通过 6.0、并且打开 `stableTypeOrdering`、又不设置 `ignoreDeprecations` 的代码，到 7.0 里应按同样的结果通过。
 
-本仓库停在 `~6.0.3`。根 `package.json` 的 `devDependencies` 和 `pnpm.overrides` 都是这一支，`@packages/openapi` 也是。原因见 [和本仓库](./04-this-repo.md)：稳定版还没有 `import 'typescript'`，`@hey-api/openapi-ts` 用不上。
+本仓库停在 `~6.0.3`。根 `package.json` 的 `devDependencies` 和 `pnpm.overrides` 都是这一支，`@packages/openapi` 也是。原因见 [和本仓库](./04-this-repo.md)：稳定版还没有 `import 'typescript'`，`openapi-gen` 和类型检查仍用 6.0.3。
 
 ## 入门
 
@@ -217,7 +217,7 @@ import ts from 'typescript';
 const source = ts.createSourceFile('a.ts', 'export const n = 1;', ts.ScriptTarget.Latest, true);
 ```
 
-这段依赖 JavaScript 版的 `typescript` 包。`@hey-api/openapi-ts` 用的就是这种接口，所以本仓库不把 `typescript` 换成 7。生成命令本身在 `@packages/openapi` 里是 `openapi-gen`，类型检查仍吃这份 `~6.0.3`。
+这段依赖 JavaScript 版的 `typescript` 包。本仓库不把 `typescript` 换成 7。生成命令本身在 `@packages/openapi` 里是 `openapi-gen`，类型检查仍吃这份 `~6.0.3`。
 
 ### 官方的两份并存，本仓库不用
 

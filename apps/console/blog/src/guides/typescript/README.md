@@ -1,6 +1,6 @@
 # TypeScript
 
-给会一点 JavaScript 的人补类型和编译选项。本仓库的 `tsc` 是 **`typescript: ~6.0.3`**（JavaScript 编译器，带编译器接口）。7.x 是 Go 原生编译器，稳定版还没有 `import 'typescript'` 这套接口，`@hey-api/openapi-ts` 用不上，所以先不升。
+给会一点 JavaScript 的人补类型和编译选项。本仓库的 `tsc` 是 **`typescript: ~6.0.3`**（JavaScript 编译器，带编译器接口）。7.x 是 Go 原生编译器，稳定版还没有 `import 'typescript'` 这套接口。`@packages/openapi` 的 `openapi-gen` 和类型检查仍用 6.0.3，所以先不升。
 
 官方：[typescriptlang.org](https://www.typescriptlang.org/) · [7.0 公告](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/) · [6.0 公告](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/)
 
@@ -100,7 +100,7 @@ hi('Ada');
 
 这一层结束时，你能判断要不要升 7，并认得读库类型时才会出现的写法。日常页面可以晚一点用，但这些点在 [6.0 与 7.0](./05-ts-6-and-7.md) 和 [类型系统](./02-type-system.md) 的高级里是讲完的，不是省略。
 
-6（2026-03）仍是 JavaScript 编译器，改的是默认值和弃用项。7（2026-07）是 Go 原生编译器，检查结果对齐 6，速度大约是全量 `tsc` 的数倍。7.0 没有稳定的 `import 'typescript'`。需要编译器接口的工具（例如 `@hey-api/openapi-ts`）还要和 6 并存。本仓库用 Oxlint 做检查，并且生成 SDK 要直接使用 6.0.3，所以不升。
+6（2026-03）仍是 JavaScript 编译器，改的是默认值和弃用项。7（2026-07）是 Go 原生编译器，检查结果对齐 6，速度大约是全量 `tsc` 的数倍。7.0 没有稳定的 `import 'typescript'`。需要编译器接口的工具还要和 6 并存。本仓库用 Oxlint 做检查，并且 `openapi-gen` 生成 SDK 要直接使用 6.0.3，所以不升。
 
 升 7 之前要先在 6 里清掉弃用选项。`ignoreDeprecations` 压住的警告，到 7 会变成硬错误。`baseUrl` 就是其中一件。
 

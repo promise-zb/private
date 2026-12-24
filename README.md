@@ -9,7 +9,9 @@
 - **多语言**：[`docs/i18n.md`](docs/i18n.md)（全应用已接 Provider；页面文案目前仅 login 完成迁移）
 - **SEO**：[`docs/seo.md`](docs/seo.md)
 - **Turborepo**：[`docs/turbo.md`](docs/turbo.md)
-- **后端 api-server**：[`backend/api-server/README.md`](backend/api-server/README.md)
+- **Cloudflare 部署**：[`docs/cloudflare-deploy.md`](docs/cloudflare-deploy.md)
+- **GitHub Pages**：[`docs/github-pages-deploy.md`](docs/github-pages-deploy.md)
+- **后端**：[`backend/README.md`](backend/README.md)（`api-server`、`bot-server`）
 
 ## 技术栈（摘要）
 
@@ -30,38 +32,42 @@
 
 - **Node.js**：GitHub Pages 构建用 **24**，Cloudflare 部署用 **22**（见 `.github/workflows`）。本地建议 22 及以上。
 - **pnpm**：使用根 `packageManager` 指定版本（见根 `package.json`）。
+- **Deno**：本地跑 `api-server`、`bot-server` 需要。生产这两个服务在 Cloudflare Workers。
 
 ## 快速开始
 
 ```bash
 pnpm install
 
-# 交互式选择要启动的 app（支持 ↑/↓ + Space 多选 + Enter 运行）
+# 交互式选择要启动的站点应用（支持 ↑/↓ + Space 多选 + Enter 运行）
+# 打开页面时勾选 main 和对应子应用，浏览器走 http://localhost:9000/
 pnpm dev
 
 # 构建 apps/console/*（Turbo 调度），产物汇总到仓库根 dist/
 pnpm build
 ```
 
-### 只跑部分应用（Turbo filter）
+站点接口另开：
 
 ```bash
-# 只启动一个 app
-pnpm exec turbo run dev --filter=resume
-
-# 启动 main + resume
-pnpm exec turbo run dev --filter=main --filter=resume
-
-# 包含依赖链一起跑（常用）
-pnpm exec turbo run dev --filter=resume...
+pnpm --filter api-server dev:db    # 读 backend/api-server/.env.local
 ```
 
-单个应用：
+公众号工作台、Office 预览：
 
 ```bash
-pnpm --filter main dev
-# 或
-cd apps/console/main && pnpm dev
+pnpm dev:wechat
+pnpm start:office
+```
+
+### 只跑部分应用（Turbo filter）
+
+日常启动用上面的 `pnpm dev`。需要直接调 Turbo 时：
+
+```bash
+pnpm exec turbo run dev --filter=resume
+pnpm exec turbo run dev --filter=main --filter=resume
+pnpm exec turbo run dev --filter=resume...
 ```
 
 ### 新增 / 删除微前端子应用
@@ -87,8 +93,9 @@ pnpm micro-app:remove
 │   │   └── office/            # Office 网页预览
 │   ├── mobile/local-utils/    # Expo 手机端和工具源码
 │   └── desktop/               # office-engine、电脑自检
-├── backend/                   # 后端（当前为 api-server，Deno + Hono）
-│   └── api-server/
+├── backend/                   # 后端：api-server、bot-server（Deno + Hono，生产在 Workers）
+│   ├── api-server/
+│   └── bot-server/
 ├── packages/                  # workspace 共享包
 │   ├── ts-config/             # @packages/ts-config — TS 基础配置
 │   ├── style-config/          # @packages/style-config — 公共 SCSS 变量与主题
@@ -115,7 +122,10 @@ pnpm micro-app:remove
 
 | 命令              | 说明                                                                                      |
 | ----------------- | ----------------------------------------------------------------------------------------- |
-| `pnpm dev`        | 交互式选择 apps 后启动（内部执行 `pnpm exec turbo run dev --filter=./apps/console/<name>...`）    |
+| `pnpm dev`        | 交互式选择 `apps/console/*` 后启动（内部执行 `pnpm exec turbo run dev --filter=./apps/console/<name>...`） |
+| `pnpm dev:wechat` | 公众号本机接口 + 工作台，工作台在 http://127.0.0.1:5173 |
+| `pnpm wechat`     | 公众号命令行，例如 `pnpm wechat -- draft list` |
+| `pnpm start:office` | 编译并打开 Office 桌面预览 |
 | `pnpm generate`   | 仅执行 `@packages/openapi#generate`（OpenAPI 生成）                                       |
 | `pnpm typecheck`  | apps + `@packages/openapi` 的类型检查（Turbo 调度）                                       |
 | `pnpm build`      | 构建 apps（Turbo 调度），并清理/写入根 `dist/`                                            |
@@ -149,13 +159,13 @@ pnpm micro-app:remove
 - 通过 **Whistle 走线上域名** 联调：见 [`docs/local-dev-whistle-qiankun.md`](docs/local-dev-whistle-qiankun.md)（主应用 9000 代理子路径，勿在 Whistle 剥前缀）。
 - 常见问题：**Target container not existed** — 先确认容器 DOM 已渲染，再注册/挂载；必要时延后到布局/路由就绪之后。
 
-## 部署（GitHub Pages）
+## 部署
 
-`.github/workflows/deploy.yml` 在推送到 `main` 时自动跑，也可以手动触发：
+线上主站是 Cloudflare Workers：前端 `https://private.promise-zb.workers.dev`，接口 `https://api-server.promise-zb.workers.dev`，机器人 `https://bot-server.promise-zb.workers.dev`。说明见 [`docs/cloudflare-deploy.md`](docs/cloudflare-deploy.md)。
+
+GitHub Pages 是另一份静态镜像：`https://promise-zb.github.io/`。`.github/workflows/deploy.yml` 在推送到 `main` 时自动跑，也可以手动触发：
 
 - **all**：等同本地 `pnpm build` + `pnpm postbuild`，只把 `dist/` 发到 `promise-zb.github.io` 的 `gh-pages`
 - **单个子应用**：下拉选项由 `apps/console/*` 同步至 `deploy.yml`（只覆盖对应目录，其它目录从 `promise-zb.github.io` 的 `gh-pages` 合并）
 
----
-
-若需把某一段落拆成「贡献者指南」或补充各 `apps/console/<name>` 的端口表，可在对应应用 README 或此处按需追加。
+细节见 [`docs/github-pages-deploy.md`](docs/github-pages-deploy.md)。

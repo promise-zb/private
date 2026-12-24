@@ -2,7 +2,7 @@
 
 本文描述 `private` 仓库如何把静态产物发到 GitHub Pages。线上地址是 **https://promise-zb.github.io/** 。这个地址只能由仓库 `promise-zb/promise-zb.github.io` 提供，`private` 自己的 Pages 做不到。
 
-推送到 `main` 时，`.github/workflows/deploy.yml` 构建 `dist/`，再把它推到 `promise-zb.github.io` 的 `gh-pages` 分支。源码留在 `private`。Cloudflare 由 `.github/workflows/cloudflare.yml` 另外部署。
+推送到 `main` 时，`.github/workflows/deploy.yml` 构建 `dist/`，再把它推到 `promise-zb.github.io` 的 `gh-pages` 分支。源码留在 `private`。线上主站是 Cloudflare Workers，见 [cloudflare-deploy.md](./cloudflare-deploy.md)。
 
 ## 前置条件
 
@@ -118,3 +118,8 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 
 - **`concurrency.group: pages-deploy`**：避免多次部署互相踩踏(`cancel-in-progress: false` 表示排队执行而非取消)。
 - **`permissions: contents: write`**：只作用于 `private` 仓库。推到 `promise-zb.github.io` 用的是 Secret **`GH_PAGES_TOKEN`**。
+
+## 相关文档
+
+- [Cloudflare 部署](./cloudflare-deploy.md)
+- [文档索引](./README.md)

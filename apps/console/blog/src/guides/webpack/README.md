@@ -12,7 +12,7 @@ Webpack 是老的应用打包器。Rollup 打库。Rolldown 是 Rust 写的 Roll
 | 2 | [核心概念](./02-concepts.md) |
 | 3 | [配置与拆包](./03-config.md) |
 
-本仓库根 `package.json` 和应用的 `package.json` 都没有 `webpack` 依赖，也没有 `webpack.config.js`。下面的 `npx webpack` 是在老项目里执行的命令，不是本仓库的脚本。本仓库启动页面用根上的 `pnpm dev`，或应用目录里已有的 `vite`。
+本仓库根 `package.json` 和应用的 `package.json` 都没有 `webpack` 依赖，也没有 `webpack.config.js`。下面的 `npx webpack` 是在老项目里执行的命令，不是本仓库的脚本。本仓库启动页面用根上的 `pnpm dev`。
 
 ## 入门
 

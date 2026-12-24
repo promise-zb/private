@@ -71,7 +71,7 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 │       ├── openapi.config.ts     #     ★ 生成配置（packages/openapi/openapi.config.ts）
 │       ├── package.json          #     ★ scripts: generate / typecheck
 │       └── gen/                  #     ★ 生成产物（gitignore，pnpm generate 后才有）
-│           ├── index.ts          #         聚合 OpenApiBlog、OpenApiApiServer …
+│           ├── index.ts          #         聚合 OpenApiApiServer 等工厂
 │           ├── api-server-gen/   #         单 spec：sdk.gen.ts、types.ts
 │           ├── blog-gen/
 │           └── login-gen/
@@ -83,7 +83,8 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 │   ├── admin/                    #     访客列表走 OpenApiApiServer
 │   └── agent/                    #     对话走 /agent/gate 与 /agent/chat
 ├── backend/
-│   └── api-server/               #     本地 Deno，生产 Cloudflare Workers
+│   ├── api-server/               #     本地 Deno，生产 Cloudflare Workers
+│   └── bot-server/               #     企业微信定时通知
 ├── turbo.json                    #     dev/build 依赖 ^generate
 ├── pnpm-workspace.yaml
 └── package.json                  #     根脚本：pnpm run generate`;
