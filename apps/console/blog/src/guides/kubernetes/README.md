@@ -254,10 +254,10 @@ kubectl config current-context
 
 ### 本仓库有镜像，没有清单
 
-单应用看根 `Dockerfile`，整站看 `Dockerfile.cvm`。Deployment、Service、Helm chart 都还没进仓库。
+单应用看 `configs/docker/Dockerfile`，整站看 `configs/docker/Dockerfile.cvm`。Deployment、Service、Helm chart 都还没进仓库。
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
 qiankun 生产 base 是 `/main/`、`/login/` 等，整站用这一份。私有仓库在 Pod 上写 `imagePullSecrets`。腾讯云单机步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。

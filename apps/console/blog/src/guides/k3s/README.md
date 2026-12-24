@@ -66,10 +66,10 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=v1.36 sh -
 单应用镜像仍是：
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
-推上仓库之后，再 apply Deployment、Service、Ingress。整站用 `Dockerfile.cvm`。节点上不必再装 Docker。
+推上仓库之后，再 apply Deployment、Service、Ingress。整站用 `configs/docker/Dockerfile.cvm`。节点上不必再装 Docker。
 
 ## 看完你应该能
 

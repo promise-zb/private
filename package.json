@@ -15,7 +15,7 @@
     "lint": "turbo run lint --filter=./apps/console/*",
     "typecheck": "turbo run typecheck --filter=./apps/console/* --filter=@packages/openapi",
     "generate": "turbo run generate --filter=@packages/openapi",
-    "lint:style": "stylelint \"{apps,packages}/**/*.{css,scss}\" --fix --allow-empty-input",
+    "lint:style": "stylelint \"{apps,packages}/**/*.{css,scss}\" --config configs/stylelint.config.mjs --ignore-path configs/stylelintignore --fix --allow-empty-input",
     "format": "oxfmt",
     "prepare": "husky",
     "postbuild": "bash ./scripts/postbuild.sh",

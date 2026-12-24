@@ -6,8 +6,8 @@ apps/console/agent/.env.local
 .pnpm-store/
 packages/openapi/gen/
 .turbo/
-.env.deploy.local
-.env.compose.local
+configs/.env.deploy.local
+configs/.env.compose.local
 **/.expo/
 apps/mobile/local-utils/android/
 apps/mobile/local-utils/ios/

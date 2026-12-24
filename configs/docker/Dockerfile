@@ -1,6 +1,6 @@
 # 单个 console 应用镜像。产物保留 /main/、/login/ 等前缀，给网关按路径转发。
-# 用法：docker build --build-arg APP=login -t private-login:dev .
-# 整站一个容器仍用 Dockerfile.cvm。按子应用部署见 docker-compose.yml。
+# 用法：docker build -f configs/docker/Dockerfile --build-arg APP=login -t private-login:dev .
+# 整站一个容器仍用 configs/docker/Dockerfile.cvm。按子应用部署见 configs/docker/docker-compose.yml。
 
 # -------- build stage --------
 FROM node:24-bookworm-slim AS builder
@@ -18,6 +18,7 @@ COPY api ./api
 COPY scripts ./scripts
 COPY backend ./backend
 COPY utils ./utils
+COPY configs ./configs
 
 RUN pnpm install --frozen-lockfile
 
@@ -40,7 +41,7 @@ ARG APP=main
 ENV APP=$APP
 ENV PORT=80
 
-COPY nginx.main.conf.template nginx.micro.conf.template /tmp/
+COPY configs/nginx/nginx.main.conf.template configs/nginx/nginx.micro.conf.template /tmp/
 COPY --from=builder /repo/dist/${APP} /tmp/app
 RUN mkdir -p /etc/nginx/templates "/usr/share/nginx/html/${APP}" \
   && cp -a /tmp/app/. "/usr/share/nginx/html/${APP}/" \

@@ -1,6 +1,6 @@
 # 腾讯云 CVM / 轻量：整站静态镜像（qiankun dist/）
-# 与根目录 Dockerfile 不同：全量 build + postbuild，拷贝整棵 dist，保留 /main/ /login/ 等前缀。
-# 用法：docker build -f Dockerfile.cvm -t <tcr>/web:<tag> .
+# 与 configs/docker/Dockerfile 不同：全量 build + postbuild，拷贝整棵 dist，保留 /main/ /login/ 等前缀。
+# 用法：docker build -f configs/docker/Dockerfile.cvm -t <tcr>/web:<tag> .
 # 运行：docker run --rm -e PORT=80 -p 80:80 <image>
 
 # -------- build stage --------
@@ -19,6 +19,7 @@ COPY api ./api
 COPY scripts ./scripts
 COPY backend ./backend
 COPY utils ./utils
+COPY configs ./configs
 
 RUN pnpm install --frozen-lockfile
 
@@ -31,7 +32,7 @@ FROM nginx:alpine
 
 ENV PORT=80
 
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY configs/nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /repo/dist /usr/share/nginx/html
 
 # 默认听 80；需要时再用 -e PORT=8080 覆盖

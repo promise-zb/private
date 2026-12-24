@@ -2,7 +2,7 @@
 
 console 里每个应用单独出镜像。改了哪个，就只重建并重启哪个。浏览器仍走同一个站点，网关按 `/login/`、`/skill/` 这类路径转发。
 
-整站打成一个容器时，继续用 [`Dockerfile.cvm`](../Dockerfile.cvm)，见 [tencent-cvm-docker.md](./tencent-cvm-docker.md)。
+整站打成一个容器时，继续用 [`configs/docker/Dockerfile.cvm`](../configs/docker/Dockerfile.cvm)，见 [tencent-cvm-docker.md](./tencent-cvm-docker.md)。
 
 ## 版本和 tag
 
@@ -27,7 +27,7 @@ node scripts/deploy/console_image_tag.mjs login
 
 ```bash
 node scripts/deploy/emit_compose_image_tags.mjs
-docker compose --env-file .env.compose.local up -d --build
+docker compose -f configs/docker/docker-compose.yml --env-file configs/.env.compose.local up -d --build
 ```
 
 打开 `http://127.0.0.1:8080`。第一次要把全部应用都拉起来。
@@ -36,7 +36,7 @@ docker compose --env-file .env.compose.local up -d --build
 
 ```bash
 node scripts/deploy/emit_compose_image_tags.mjs
-docker compose --env-file .env.compose.local up -d --build login
+docker compose -f configs/docker/docker-compose.yml --env-file configs/.env.compose.local up -d --build login
 ```
 
 网关和其它子应用不用动。改了 `main` 时同样只重建 `main`，站点根的 `index.html` 会一起更新。
@@ -45,7 +45,7 @@ docker compose --env-file .env.compose.local up -d --build login
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs login)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "private-console-login:${TAG}" .
+docker buildx build -f configs/docker/Dockerfile --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "private-console-login:${TAG}" .
 ```
 
 这个镜像只提供 `/login/` 下的真实文件。单独 `docker run` 它不能当整站用，前面要有网关。
@@ -53,7 +53,7 @@ docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login --b
 生产机用已推送的镜像：
 
 ```bash
-docker compose -f docker-compose.prod.yml up -d --no-deps login
+docker compose -f configs/docker/docker-compose.prod.yml up -d --no-deps login
 ```
 
 ## GitHub Actions

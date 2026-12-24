@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * 为本地 docker compose 生成各子应用镜像 tag，写入 `.env.compose.local`。
+ * 为本地 docker compose 生成各子应用镜像 tag，写入 `configs/.env.compose.local`。
  * 用法：
  *   node scripts/deploy/emit_compose_image_tags.mjs
- *   docker compose --env-file .env.compose.local up -d --build
+ *   docker compose -f configs/docker/docker-compose.yml --env-file configs/.env.compose.local up -d --build
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { listWorkspaceAppNames, REPO_ROOT } from './repo_apps.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const outfile = path.join(REPO_ROOT, '.env.compose.local');
+const outfile = path.join(REPO_ROOT, 'configs/.env.compose.local');
 const time = execFileSync('node', [path.join(__dirname, 'console_image_tag.mjs'), '--time'], {
   cwd: REPO_ROOT,
   encoding: 'utf8',

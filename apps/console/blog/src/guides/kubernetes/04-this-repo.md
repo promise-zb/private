@@ -6,15 +6,15 @@
 
 ## 入门
 
-上集群之前，本仓库已经能交出的是镜像，不是 YAML。单应用用根 [`Dockerfile`](../../Dockerfile)，整站用 [`Dockerfile.cvm`](../../Dockerfile.cvm)（全量 `dist/`，和生产静态资源布局一致）。
+上集群之前，本仓库已经能交出的是镜像，不是 YAML。单应用用 [`configs/docker/Dockerfile`](../../configs/docker/Dockerfile)，整站用 [`configs/docker/Dockerfile.cvm`](../../configs/docker/Dockerfile.cvm)（全量 `dist/`，和生产静态资源布局一致）。
 
 先确认打的是哪一种：
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
-这是单应用。`APP` 默认 `main`。qiankun 的 `/main/`、`/login/` 整站不要用这条，改 `-f Dockerfile.cvm`。概念见 [Docker · 本仓库](../docker/04-this-repo.md)。
+这是单应用。`APP` 默认 `main`。qiankun 的 `/main/`、`/login/` 整站不要用这条，改 `-f configs/docker/Dockerfile.cvm`。概念见 [Docker · 本仓库](../docker/04-this-repo.md)。
 
 ## 初级
 
@@ -31,15 +31,15 @@ docker run --rm -e PORT=80 -p 8080:80 private-main:dev
 整站镜像：
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
-`Dockerfile.cvm` 跑 `pnpm run build` 和 `postbuild`，拷贝整棵 `dist`。腾讯云单机步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
+`configs/docker/Dockerfile.cvm` 跑 `pnpm run build` 和 `postbuild`，拷贝整棵 `dist`。腾讯云单机步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
 
-换一个子应用仍然用根文件，只改 `APP`：
+换一个子应用仍然用 `configs/docker/Dockerfile`，只改 `APP`：
 
 ```bash
-docker build --build-arg APP=login -t private-login:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=login -t private-login:dev .
 ```
 
 产物是 `dist/login`。仓库里没有 Deployment 文件，不要假设某条 `deploy.yaml` 已经写好。
@@ -68,7 +68,7 @@ spec:
           env: [{ name: PORT, value: "80" }]
 ```
 
-什么时候用：镜像已经推上去，tag 是 git sha，集群 Server 认 `apps/v1`。什么时候别用：还在改组件；或要发整站却推了只含 `dist/main` 的根镜像。整站推 `Dockerfile.cvm` 的产物，页面路径才是 `/main/`、`/login/`。上 k8s 时最少还有：Service（ClusterIP）、Ingress 或 Gateway（Host / TLS）、私有仓的 `imagePullSecrets`。写法见 [工作负载与流量](./03-workloads-and-network.md)。
+什么时候用：镜像已经推上去，tag 是 git sha，集群 Server 认 `apps/v1`。什么时候别用：还在改组件；或要发整站却推了只含 `dist/main` 的根镜像。整站推 `configs/docker/Dockerfile.cvm` 的产物，页面路径才是 `/main/`、`/login/`。上 k8s 时最少还有：Service（ClusterIP）、Ingress 或 Gateway（Host / TLS）、私有仓的 `imagePullSecrets`。写法见 [工作负载与流量](./03-workloads-and-network.md)。
 
 ## 高级
 
@@ -104,7 +104,7 @@ CONTAINER-RUNTIME 是 containerd 就够。**≥1.24** 不必把 Docker Engine �
 
 ## 看完你应该能
 
-- 分清根 `Dockerfile` 的单应用镜像和 `Dockerfile.cvm` 的整站镜像
+- 分清 `configs/docker/Dockerfile` 的单应用镜像和 `configs/docker/Dockerfile.cvm` 的整站镜像
 - 用 `-e PORT=80` 在本机验证，再把同一个变量写进 Pod
 - 指出仓库里还没有 Deployment / Service / Helm chart
 - 写出带不可变 tag 和 `PORT` 的一份 `apps/v1` Deployment

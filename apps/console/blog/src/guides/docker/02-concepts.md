@@ -248,7 +248,7 @@ COPY . .
 RUN pnpm exec turbo run build --filter=main
 ```
 
-根 `Dockerfile` 在安装前已经把 `apps`、`packages`、`api`、`scripts`、`backend`、`utils` 拷进镜像，这些目录一变，安装层会重跑。最终仍是 `pnpm exec turbo run build --filter=${APP}`，`APP` 默认 `main`。
+`configs/docker/Dockerfile` 在安装前已经把 `apps`、`packages`、`api`、`scripts`、`backend`、`utils`、`configs` 拷进镜像，这些目录一变，安装层会重跑。最终仍是 `pnpm exec turbo run build --filter=${APP}`，`APP` 默认 `main`。
 
 ### 多阶段把编译器留在前面
 
@@ -305,7 +305,7 @@ docker run -d --name api --network site nginx:alpine
 docker run --rm --network site curlimages/curl:8.5.0 http://api
 ```
 
-Compose 会给一个项目建这样的网络。本仓库没有 `docker-compose.yml`，单页用默认 bridge 即可。
+Compose 会给一个项目建这样的网络。本仓库的 Compose 文件在 `configs/docker/docker-compose.yml`，单页用默认 bridge 即可。
 
 ### 环境变量可以烤进镜像
 
@@ -412,7 +412,7 @@ HEALTHCHECK --interval=30s --timeout=3s --retries=3 \
   CMD wget -q -O- http://127.0.0.1/ || exit 1
 ```
 
-退出码 0 是健康。这条从 Engine **1.12** 起可用，并且要求镜像里有 `wget` 或 `curl`。本仓库根 Dockerfile 没有写它；集群里对应的是探针，见 [Kubernetes](../kubernetes/)。
+退出码 0 是健康。这条从 Engine **1.12** 起可用，并且要求镜像里有 `wget` 或 `curl`。本仓库 `configs/docker/Dockerfile` 没有写它；集群里对应的是探针，见 [Kubernetes](../kubernetes/)。
 
 ### 日志默认落在本机 json 文件
 

@@ -1,8 +1,8 @@
 # 4. 和本仓库
 
-本仓库是前端 monorepo，**用 Docker 只做生产镜像**，开发仍是本机 Node + Vite。按子应用一起拉起用根目录 `docker-compose.yml`，没有 k8s 清单。
+本仓库是前端 monorepo，**用 Docker 只做生产镜像**，开发仍是本机 Node + Vite。按子应用一起拉起用 `configs/docker/docker-compose.yml`，没有 k8s 清单。
 
-根目录 `Dockerfile` 打**一个**子应用，并保留 `/login/`、`/main/` 前缀。整站一个容器用 [`Dockerfile.cvm`](../../Dockerfile.cvm)：全量构建，拷贝整棵 `dist`。镜像、层和 Compose 的读法在 [概念](./02-concepts.md) 与 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
+`configs/docker/Dockerfile` 打**一个**子应用，并保留 `/login/`、`/main/` 前缀。整站一个容器用 [`configs/docker/Dockerfile.cvm`](../../configs/docker/Dockerfile.cvm)：全量构建，拷贝整棵 `dist`。镜像、层和 Compose 的读法在 [概念](./02-concepts.md) 与 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
 
 ## 入门
 
@@ -13,7 +13,7 @@ Docker 在这里只回答一件事：页面构建完以后，用什么文件对�
 `APP` 不传也是 `main`。得到的镜像里是 nginx 和 `dist/main`，不是 Vite 开发服务器。
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
 在仓库根目录执行。末尾的 `.` 把整个 monorepo 当作构建上下文。
@@ -64,10 +64,10 @@ docker run --rm -e PORT=80 -p 8080:80 private-main:dev
 qiankun 生产 base 是 `/main/`、`/login/` 等，发布物是整棵 `dist/`。
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
-按子应用分别更新时，用根 `Dockerfile` 加 `docker compose`，见 [docs/console-docker.md](../../docs/console-docker.md)。
+按子应用分别更新时，用 `configs/docker/Dockerfile` 加 `docker compose`，见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ## 初级
 
@@ -136,10 +136,10 @@ COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 
 ### 模板在启动时写成真正的配置
 
-`nginx.conf.template` 放进 nginx 镜像约定的模板目录，启动命令再用 `envsubst` 写出 `listen`。
+`configs/nginx/nginx.conf.template` 放进 nginx 镜像约定的模板目录，启动命令再用 `envsubst` 写出 `listen`。
 
 ```dockerfile
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY configs/nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
 CMD ["/bin/sh", "-c", "envsubst '$$PORT' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
 ```
 
@@ -160,7 +160,7 @@ try_files $uri $uri/ /index.html;
 标签是你起的名字，Turbo 过滤哪一个包由 `APP` 决定。
 
 ```bash
-docker build --build-arg APP=login -t private-login:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=login -t private-login:dev .
 docker run --rm -e PORT=80 -p 8080:80 private-login:dev
 ```
 
@@ -202,7 +202,7 @@ RUN pnpm exec turbo run build --filter=${APP}
 
 ### 整站构建多一步 postbuild
 
-`Dockerfile.cvm` 的 builder 在安装之后跑全量构建，再跑 postbuild。
+`configs/docker/Dockerfile.cvm` 的 builder 在安装之后跑全量构建，再跑 postbuild。
 
 ```dockerfile
 ENV NODE_ENV=production
@@ -219,33 +219,33 @@ runtime 不再按 `APP` 取子目录，网站根就是 monorepo 的 `dist`。
 COPY --from=builder /repo/dist /usr/share/nginx/html
 ```
 
-这样 html 下面有 `main/`、`login/` 等目录，和 qiankun 生产 base `/main/`、`/login/` 对得上。启动命令仍是 `envsubst` 写 `${PORT}`，模板仍是同一份 `nginx.conf.template`。
+这样 html 下面有 `main/`、`login/` 等目录，和 qiankun 生产 base `/main/`、`/login/` 对得上。启动命令仍是 `envsubst` 写 `${PORT}`，模板仍是同一份 `configs/nginx/nginx.conf.template`。
 
 ### 本机用 8080 看整站
 
 映射可以放在高位端口，容器里继续听 80。
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 docker run --rm -e PORT=80 -p 8080:80 private-site:dev
 ```
 
 浏览器看 `http://localhost:8080/main/` 这一类路径。根路径上没有单应用那种「整个站点就是 main」的布局。
 
-### 什么时候用根 Dockerfile
+### 什么时候用 configs/docker/Dockerfile
 
-只构建某一个 console 应用时用根文件。
+只构建某一个 console 应用时用这份文件。
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs main)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=main --build-arg IMAGE_TAG="$TAG" -t "private-console-main:${TAG}" .
+docker buildx build -f configs/docker/Dockerfile --platform linux/amd64,linux/arm64 --build-arg APP=main --build-arg IMAGE_TAG="$TAG" -t "private-console-main:${TAG}" .
 ```
 
 `APP` 默认 `main`。平台注入的 `PORT` 由同一条 `envsubst` 写进 `listen`。
 
-### 什么时候改用 Dockerfile.cvm
+### 什么时候改用 configs/docker/Dockerfile.cvm
 
-腾讯云上要整站、浏览器路径是 `/main/` 和 `/login/` 时，用 `Dockerfile.cvm`。
+腾讯云上要整站、浏览器路径是 `/main/` 和 `/login/` 时，用 `configs/docker/Dockerfile.cvm`。
 
 ```bash
 docker run --rm -e PORT=80 -p 80:80 private-site:dev
@@ -255,10 +255,10 @@ docker run --rm -e PORT=80 -p 80:80 private-site:dev
 
 ### 按子应用用 Compose
 
-根目录 `docker-compose.yml` 拉起网关和各个子应用。改了哪个，就 `docker compose up -d --build <服务名>`。镜像 tag 用 `v版本-年月日时分-commit前8位-hybrid`，hybrid 只含 `linux/amd64` 和 `linux/arm64`。GitHub Actions 按应用单独打镜像、单独部署，见 [docs/console-docker.md](../../docs/console-docker.md)。
+`configs/docker/docker-compose.yml` 拉起网关和各个子应用。改了哪个，就 `docker compose -f configs/docker/docker-compose.yml up -d --build <服务名>`。镜像 tag 用 `v版本-年月日时分-commit前8位-hybrid`，hybrid 只含 `linux/amd64` 和 `linux/arm64`。GitHub Actions 按应用单独打镜像、单独部署，见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ```bash
-docker compose up -d --build
+docker compose -f configs/docker/docker-compose.yml --env-file configs/.env.compose.local up -d --build
 ```
 
 读 `services`、`volumes`、`networks` 的写法在 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
@@ -275,7 +275,7 @@ docker images private-main
 
 ### 构建上下文很大时先看拷了什么
 
-根 Dockerfile 拷贝 `apps`、`packages`、`api`、`scripts`、`backend`、`utils`，这些目录都会进构建上下文。
+`configs/docker/Dockerfile` 拷贝 `apps`、`packages`、`api`、`scripts`、`backend`、`utils`、`configs`，这些目录都会进构建上下文。
 
 ```text
 node_modules
@@ -293,7 +293,7 @@ COPY apps ./apps
 RUN pnpm install --frozen-lockfile
 ```
 
-这是根文件的实际顺序。常见的「先安装、后拷源码」能让页面改动只重编，那是另一份写法；看本仓库时以文件里的顺序为准。
+这是 `configs/docker/Dockerfile` 的实际顺序。常见的「先安装、后拷源码」能让页面改动只重编，那是另一份写法；看本仓库时以文件里的顺序为准。
 
 ## 高级
 
@@ -315,7 +315,7 @@ docker push registry.example.com/private/site:abc1234
 Apple 芯片上直接 `docker build` 得到的是 arm64。腾讯云 CVM 若是 amd64，要在构建时指定平台。
 
 ```bash
-docker build --platform linux/amd64 -f Dockerfile.cvm -t private-site:dev .
+docker build --platform linux/amd64 -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
 只跑在和本机相同的 CPU 上时，可以不写 `--platform`。两边都要跑时，用 buildx 的多平台参数，见 [版本时间线](./01-version-timeline.md)。
@@ -337,7 +337,7 @@ env:
 镜像是 OCI 格式，k3s 和 k8s 的节点用自带的 containerd 就能拉起来。
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
 构建留在装了 Engine 的本机或 CI。不要把 Docker 或 kubectl 装进前端镜像，也不要在镜像里放管理员 kubeconfig。
@@ -354,9 +354,9 @@ Ingress / Traefik 提供域名
 
 `try_files … /index.html` 仍然在镜像里完成。不必为每个前端路由写一条入口规则。写法见 [kubernetes](../kubernetes/) 与 [k3s](../k3s/)。
 
-### 健康检查不在根文件里
+### 健康检查不在这份 Dockerfile 里
 
-根 Dockerfile 和 `Dockerfile.cvm` 都没有 `HEALTHCHECK`。本机用日志和 HTTP 看它是否活着。
+`configs/docker/Dockerfile` 和 `configs/docker/Dockerfile.cvm` 都没有 `HEALTHCHECK`。本机用日志和 HTTP 看它是否活着。
 
 ```bash
 docker logs page
@@ -380,18 +380,18 @@ pnpm exec vite
 两份菜谱的 runtime 都是 `nginx:alpine`，差异在构建命令和拷贝范围。
 
 ```text
-根 Dockerfile     turbo --filter=${APP}    拷贝 dist/${APP}
-Dockerfile.cvm    build 并且 postbuild     拷贝整棵 dist
+configs/docker/Dockerfile      turbo --filter=${APP}    拷贝 dist/${APP}
+configs/docker/Dockerfile.cvm  build 并且 postbuild     拷贝整棵 dist
 ```
 
 pnpm 版本、`frozen-lockfile`、`envsubst` 和 `try_files … /index.html` 两边相同。选错文件时，页面能开，路径会错。
 
 ## 看完你应该能
 
-- 用 `docker build --build-arg APP=login -t private-login:dev .` 打出单应用镜像
-- 用 `docker compose up -d --build` 拉起网关和全部子应用
+- 用 `docker build -f configs/docker/Dockerfile --build-arg APP=login -t private-login:dev .` 打出单应用镜像
+- 用 `docker compose -f configs/docker/docker-compose.yml up -d --build` 拉起网关和全部子应用
 - 说清 builder 用 `node:24-bookworm-slim`、`pnpm@10.13.1` 和 Turbo，runtime 只有 nginx
 - 读懂启动命令里的 `envsubst`
-- 整站一个容器改打 `Dockerfile.cvm`，因为生产 base 是 `/main/`、`/login/`
+- 整站一个容器改打 `configs/docker/Dockerfile.cvm`，因为生产 base 是 `/main/`、`/login/`
 - 指出本仓库有按子应用部署的 Compose，还没有 k8s 清单
 - 把同一份镜像交给 containerd 来跑，构建仍留在 Docker Engine

@@ -2,7 +2,7 @@ export default {
   // turbo 的 lint 不接受文件参数；用函数忽略 lint-staged 传入的文件列表
   '**/*.{js,jsx,ts,tsx,vue}': () => 'pnpm lint',
 
-  // stylelint 我们只针对源码目录；仍然跑一次全局 stylelint（它会读 .stylelintignore）
+  // stylelint 我们只针对源码目录；仍然跑一次全局 stylelint（它会读 configs/stylelintignore）
   '**/*.{css,scss}': () => 'pnpm lint:style',
   '**/*.{json,md}': () => 'pnpm lint',
 

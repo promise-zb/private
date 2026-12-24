@@ -1,5 +1,5 @@
 # 生产：拉取已打好的镜像，按服务单独更新。
-# 例：CONSOLE_REGISTRY=ghcr.io/owner/private IMAGE_TAG_LOGIN=v1.0.0-... docker compose -f docker-compose.prod.yml up -d --no-deps login
+# 例：CONSOLE_REGISTRY=ghcr.io/owner/private IMAGE_TAG_LOGIN=v1.0.0-... docker compose -f configs/docker/docker-compose.prod.yml up -d --no-deps login
 name: private-console
 
 services:

@@ -158,7 +158,7 @@ export default defineConfig((config) => {
 define: deployTagDefine()
 ```
 
-`deployTagDefine()` 把 `import.meta.env.VITE_DEPLOY_TAG` 设成字符串。`loadDeployEnv` 会在配置加载前读仓库根的 `.env.deploy.local` 里以 `VITE_` 开头的行。应用 `build` 脚本会先跑 `emit_deploy_tag_env.mjs`。`define` 的值会出现在浏览器能下载的包里，密钥不要放这里。
+`deployTagDefine()` 把 `import.meta.env.VITE_DEPLOY_TAG` 设成字符串。`loadDeployEnv` 会在配置加载前读 `configs/.env.deploy.local` 里以 `VITE_` 开头的行。应用 `build` 脚本会先跑 `emit_deploy_tag_env.mjs`。`define` 的值会出现在浏览器能下载的包里，密钥不要放这里。
 
 **最常见的错：** 把密钥写成 `VITE_TOKEN`。它会进浏览器能下载的包。密钥留在服务端。
 

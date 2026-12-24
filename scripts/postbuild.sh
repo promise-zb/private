@@ -18,7 +18,7 @@ for dir in dist/*/; do
   echo "[postbuild] ${name}/index.html → entry.html"
 done
 
-# Workers 静态资源用 wrangler.jsonc 的 not_found_handling。
+# Workers 静态资源用 configs/wrangler.jsonc 的 not_found_handling。
 # dist/_redirects 的 /* → /main/index.html 会被判成无限循环，部署直接失败。
 rm -f dist/_redirects
 
