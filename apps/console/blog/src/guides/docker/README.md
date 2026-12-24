@@ -45,7 +45,7 @@ Kubernetes 负责「跑几份、挂了重启」，k3s 是轻量的那一版 Kube
 docker image ls
 ```
 
-`nginx:alpine` 和 `node:20-bookworm-slim` 都是这种标签。本仓库构建阶段用后者，跑起来的阶段用前者。
+`nginx:alpine` 和 `node:24-bookworm-slim` 都是这种标签。本仓库构建阶段用后者，跑起来的阶段用前者。
 
 ### 容器是包跑起来的进程
 
@@ -168,10 +168,10 @@ docker run --rm private-main:dev wget -q -O- http://127.0.0.1/
 
 ### 根 Dockerfile 是两阶段
 
-builder 用 `node:20-bookworm-slim` 编页面，runtime 用 `nginx:alpine` 只接收静态文件。
+builder 用 `node:24-bookworm-slim` 编页面，runtime 用 `nginx:alpine` 只接收静态文件。
 
 ```dockerfile
-FROM node:20-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 WORKDIR /repo
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 RUN pnpm install --frozen-lockfile

@@ -172,7 +172,11 @@ async function main() {
   }
   const actor = actorOf(input.actor);
   if (actor?.userid) {
-    await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
+    try {
+      await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
+    } catch (err) {
+      console.error(`@ 通知发送失败：${err instanceof Error ? err.message : err}`);
+    }
   }
   console.error('已发送企业微信通知');
 }

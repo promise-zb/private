@@ -20,10 +20,10 @@ docker build --build-arg APP=main -t private-main:dev .
 
 ### 两阶段各用一个基础镜像
 
-builder 从 `node:20-bookworm-slim` 开始，runtime 从 `nginx:alpine` 重新开始。
+builder 从 `node:24-bookworm-slim` 开始，runtime 从 `nginx:alpine` 重新开始。
 
 ```dockerfile
-FROM node:20-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 FROM nginx:alpine
 ```
 
@@ -209,7 +209,7 @@ ENV NODE_ENV=production
 RUN pnpm run build && pnpm run postbuild
 ```
 
-基础镜像同样是 `node:20-bookworm-slim`，pnpm 同样是 **10.13.1**，安装同样是 `pnpm install --frozen-lockfile`。
+基础镜像同样是 `node:24-bookworm-slim`，pnpm 同样是 **10.13.1**，安装同样是 `pnpm install --frozen-lockfile`。
 
 ### 整站拷贝的是整棵 dist
 
@@ -390,7 +390,7 @@ pnpm 版本、`frozen-lockfile`、`envsubst` 和 `try_files … /index.html` 两
 
 - 用 `docker build --build-arg APP=login -t private-login:dev .` 打出单应用镜像
 - 用 `docker compose up -d --build` 拉起网关和全部子应用
-- 说清 builder 用 `node:20-bookworm-slim`、`pnpm@10.13.1` 和 Turbo，runtime 只有 nginx
+- 说清 builder 用 `node:24-bookworm-slim`、`pnpm@10.13.1` 和 Turbo，runtime 只有 nginx
 - 读懂启动命令里的 `envsubst`
 - 整站一个容器改打 `Dockerfile.cvm`，因为生产 base 是 `/main/`、`/login/`
 - 指出本仓库有按子应用部署的 Compose，还没有 k8s 清单

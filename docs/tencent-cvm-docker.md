@@ -49,7 +49,7 @@ sudo docker version
 sudo usermod -aG docker $USER   # 重新登录后可免 sudo
 ```
 
-国内拉 `nginx:alpine`、`node:20` 常慢：在 **容器镜像服务控制台** 看「镜像加速器」，把地址写入 `/etc/docker/daemon.json` 的 `registry-mirrors` 后 `sudo systemctl restart docker`。加速器只加快 **Docker Hub 基础镜像**；你自己的应用镜像走 TCR，不靠加速器。
+国内拉 `nginx:alpine`、`node:24` 常慢：在 **容器镜像服务控制台** 看「镜像加速器」，把地址写入 `/etc/docker/daemon.json` 的 `registry-mirrors` 后 `sudo systemctl restart docker`。加速器只加快 **Docker Hub 基础镜像**；你自己的应用镜像走 TCR，不靠加速器。
 
 ## 3. 镜像仓库（TCR）
 

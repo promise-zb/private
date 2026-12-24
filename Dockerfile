@@ -3,7 +3,7 @@
 # 整站一个容器仍用 Dockerfile.cvm。按子应用部署见 docker-compose.yml。
 
 # -------- build stage --------
-FROM node:20-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 
 WORKDIR /repo
 
