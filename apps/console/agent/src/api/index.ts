@@ -18,8 +18,12 @@ const apiServer = OpenApiApiServer({
 let gateCache: { token: string; expiresAt: number } | null = null;
 
 function apiMessage(result: unknown): string | undefined {
-  const body = result as { error?: { message?: unknown }; response?: { data?: { message?: unknown } } };
-  const message = body.error?.message ?? body.response?.data?.message;
+  const body = result as {
+    data?: { message?: unknown };
+    error?: { message?: unknown };
+    response?: { data?: { message?: unknown } };
+  };
+  const message = body.data?.message ?? body.error?.message ?? body.response?.data?.message;
   return typeof message === 'string' && message.trim() ? message : undefined;
 }
 
