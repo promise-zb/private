@@ -2,7 +2,7 @@
 
 本文描述 `private` 仓库如何把静态产物发到 GitHub Pages。线上地址是 **https://promise-zb.github.io/** 。这个地址只能由仓库 `promise-zb/promise-zb.github.io` 提供，`private` 自己的 Pages 做不到。
 
-推送到 `main` 时，`.github/workflows/deploy.yml` 构建 `dist/`，再把它推到 `promise-zb.github.io` 的 `gh-pages` 分支。源码留在 `private`。Cloudflare 由 `.github/workflows/cloudflare.yml` 另外部署。
+推送到 `main` 时，`.github/workflows/deploy.yml` 构建 `dist/`，再把它推到 `promise-zb.github.io` 的 `gh-pages` 分支。源码留在 `private`。线上主站是 Cloudflare Workers，见 [cloudflare-deploy.md](./cloudflare-deploy.md)。
 
 ## 前置条件
 
@@ -37,7 +37,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 | 顺序 | 步骤 | 说明 |
 | --- | --- | --- |
 | 1 | Checkout | 拉取指定 `branch`。单应用合并时再去拉 `promise-zb.github.io` 的 `gh-pages`。 |
-| 2 | Setup pnpm / Node | 安装 pnpm 与 Node 20，并启用 pnpm 缓存。 |
+| 2 | Setup pnpm / Node | 安装 pnpm 与 Node 24，并启用 pnpm 缓存。 |
 | 3 | Install | `pnpm install`(当前为 `-no-frozen-lockfile`)。 |
 | 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`configs/.env.deploy.local`**。 |
 | 5 | Post-build(全量) | `scope == all`：`pnpm run postbuild`。 |
@@ -118,3 +118,8 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 
 - **`concurrency.group: pages-deploy`**：避免多次部署互相踩踏(`cancel-in-progress: false` 表示排队执行而非取消)。
 - **`permissions: contents: write`**：只作用于 `private` 仓库。推到 `promise-zb.github.io` 用的是 Secret **`GH_PAGES_TOKEN`**。
+
+## 相关文档
+
+- [Cloudflare 部署](./cloudflare-deploy.md)
+- [文档索引](./README.md)

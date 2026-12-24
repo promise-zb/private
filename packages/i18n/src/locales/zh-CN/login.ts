@@ -38,9 +38,9 @@ export const loginZhCN = {
     submit: '注册',
   },
   seo: {
-    title: '管理后台 | 张博',
-    description: '登录后查看访客统计。',
-    keywords: 'zhangbo, 张博, 管理后台, 登录, 访客',
+    title: '登录 | 张博',
+    description: '登录后进入管理后台和教程。',
+    keywords: 'zhangbo, 张博, 登录',
     robots: 'noindex, nofollow',
   },
 } as const;

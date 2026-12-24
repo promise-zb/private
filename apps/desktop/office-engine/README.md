@@ -6,9 +6,10 @@
 
 ## 预览
 
+仓库根目录：
+
 ```bash
-cd apps/desktop/office-engine
-pnpm start
+pnpm start:office
 ```
 
 开始页打开 `.docx`、`.xlsx`、`.pptx`、`.pdf`，也可以从最近列表再打开。

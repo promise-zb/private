@@ -11,7 +11,7 @@ import { agentGateValid, issueAgentGate } from './gate.ts';
 const GROK_URL = 'https://api.grok.com/v1/chat/completions';
 const GROK_MODEL = 'grok-4.7';
 const GROK_SYSTEM = '你是 AI 工作台里的助手。用用户使用的语言回答，内容准确、直接。';
-const WINDOW_MS = 10 * 60 * 1000;
+const WINDOW_MS = 60 * 1000;
 const MAX_HITS = 30;
 const MAX_BODY_BYTES = 2_000_000;
 const hits = new Map<string, number[]>();

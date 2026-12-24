@@ -283,7 +283,7 @@ type Status = 'on' | 'off';
 }
 ```
 
-本仓库停在这一行。`@hey-api/openapi-ts` 要用现在这份编译器接口。并行旗标 `--checkers`、`--builders` 只在 7 的原生 `tsc` 上，见 [6.0 与 7.0](./05-ts-6-and-7.md)。
+本仓库停在这一行。`openapi-gen` 和类型检查要用现在这份编译器接口。并行旗标 `--checkers`、`--builders` 只在 7 的原生 `tsc` 上，见 [6.0 与 7.0](./05-ts-6-and-7.md)。
 
 ## 看完你应该能
 

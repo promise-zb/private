@@ -101,7 +101,7 @@ spec:
 
 什么时候用：无状态静态页，镜像用 git sha 这种不可变 tag。什么时候别用：本机开发；数据库要稳定网名和独立磁盘（那是 StatefulSet）；你只有一份演示 Pod 还想靠它过夜。命令式的 `kubectl run web --image=nginx` 可以临时看一眼，Git 里保存的应是 `kubectl apply -f` 的清单。
 
-清单里永远带 `apiVersion`、`kind`、`metadata.name`，工作负载再加 `spec`。容器端口写在 `ports.containerPort`，这里省略是为了把副本和标签放在同一屏里；本仓库 nginx 听的是 `PORT`，和 Service 的 `targetPort` 要对上。Service 是下一篇的最小 YAML。没有 Service 时，Pod 只有会变的 IP，浏览器进不来。
+清单里永远带 `apiVersion`、`kind`、`metadata.name`，工作负载再加 `spec`。容器端口写在 `ports.containerPort`，这里省略是为了把副本和标签放在同一屏里。若 nginx 听的是 `PORT`，要和 Service 的 `targetPort` 对上。Service 是下一篇的最小 YAML。没有 Service 时，Pod 只有会变的 IP，浏览器进不来。
 
 label 是给控制器找对象用的，比如 `app: web`。注解（annotation）只是贴在对象上的说明，不参与筛选。改副本数可以再 apply；改已经创建的 Deployment 的 `selector` 会被 API 拒绝。Namespace 不写就落在 `default`。系统组件用 `kubectl get pods -n kube-system` 去看，不要和自己的页面 Pod 混在一个列表里猜。
 

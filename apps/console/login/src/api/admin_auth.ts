@@ -1,4 +1,9 @@
-const API_BASE = import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev';
+import { OpenApiApiServer } from '@packages/openapi';
+
+const apiServer = OpenApiApiServer({
+  BASE: import.meta.env.VITE_API_SERVER_BASE?.trim() || 'https://api-server.promise-zb.workers.dev',
+  errorHandling: { reporter: () => {}, debounceMs: 200 },
+});
 
 /** 与管理后台、主应用读取的是同一把登录态。 */
 export const ADMIN_TOKEN_KEY = 'promise-admin-token';
@@ -22,15 +27,18 @@ export function saveAdminToken(token: string, remember: boolean) {
   else localStorage.removeItem(ADMIN_TOKEN_KEY);
 }
 
+function apiMessage(result: unknown): string | undefined {
+  const body = result as {
+    data?: { message?: unknown };
+    error?: { message?: unknown };
+    response?: { data?: { message?: unknown } };
+  };
+  const message = body.data?.message ?? body.error?.message ?? body.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : undefined;
+}
+
 export async function adminLogin(username: string, password: string): Promise<string> {
-  const response = await fetch(`${API_BASE}/admin/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password }),
-  });
-  const body = (await response.json().catch(() => null)) as { token?: string; message?: string } | null;
-  if (!response.ok || !body?.token) {
-    throw new Error(body?.message || '用户名或密码错误');
-  }
-  return body.token;
+  const response = await apiServer.adminLogin({ body: { username, password } });
+  if (response.data?.token) return response.data.token;
+  throw new Error(apiMessage(response) || '登录失败');
 }

@@ -77,7 +77,7 @@ pnpm exec turbo run build --filter=login
 
 ### 单应用部署仍走现有流水线
 
-GitHub Pages 的手动范围可以只发一个子应用。Cloudflare 前端是整站构建。细节见仓库文档里的 Pages 和 Workers 说明。
+GitHub Pages 的手动范围可以只发一个子应用。Cloudflare 前端是整站构建。细节见仓库里的 `docs/github-pages-deploy.md` 和 `docs/cloudflare-deploy.md`。
 
 ### 仓库里也没有集群清单
 

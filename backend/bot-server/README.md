@@ -46,7 +46,7 @@ curl -X POST http://localhost:8787/wecom/on-work
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET  | `/health` | 服务健康 |
+| GET  | `/health` | 服务健康。`runtime` 为 `deno` 或 `cloudflare-workers` |
 | GET  | `/wecom/health` | 各 bot 配置摘要 |
 | POST | `/wecom/off-work` | 手动下班提醒 |
 | POST | `/wecom/on-work` | 手动上班提醒 |

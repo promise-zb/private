@@ -101,12 +101,13 @@ function OpenApiDemo() {
                   <Card title="1. 初始化客户端" size="small">
                     <CodeBlock code={INIT_SNIPPET} title="OpenApiApiServer" />
                   </Card>
-                  <Card title="2. 业务封装（可选）" size="small">
+                  <Card title="2. 调用处处理空 data" size="small">
                     <Typography.Paragraph type="secondary">
-                      可参考 <Typography.Text code>apps/console/utils/src/api/stock_server.ts</Typography.Text>{' '}
-                      对生成方法做薄封装，统一处理 <Typography.Text code>data</Typography.Text> 为空等情况。
+                      生成方法默认不抛 HTTP 错误。调用处直接读 <Typography.Text code>data</Typography.Text>
+                      ；只有同一文件里多处复用时，才参考{' '}
+                      <Typography.Text code>apps/console/utils/src/api/stock_server.ts</Typography.Text>。
                     </Typography.Paragraph>
-                    <CodeBlock code={WRAPPER_SNIPPET} title="封装示例" />
+                    <CodeBlock code={WRAPPER_SNIPPET} title="stock_server.ts" />
                   </Card>
                 </div>
               ),

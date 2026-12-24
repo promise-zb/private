@@ -4,7 +4,7 @@ import { RobotOutlined, UserOutlined } from '@ant-design/icons';
 import { Attachments, Bubble, Prompts, Sender, Think } from '@ant-design/x';
 import type { AttachmentsProps } from '@ant-design/x';
 import Markdown from '@ant-design/x-markdown';
-import { Avatar, message as antdMessage, type GetRef, type UploadFile } from 'antd';
+import { App as AntdApp, Avatar, type GetRef, type UploadFile } from 'antd';
 import { deltaToContent, deltaToReasoning, getLLMOutput, type UserMessageContent } from '@/api';
 import TypingDots from './components/typing_dots';
 import {
@@ -34,6 +34,7 @@ import {
 import './index.scss';
 
 export default function Home() {
+  const { message: antdMessage } = AntdApp.useApp();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
@@ -136,6 +137,7 @@ export default function Home() {
         stream.flushTail();
         setMessages((prev) => fillEmptyAssistantReply(prev, botId));
       } catch (err) {
+        stream.flushTail();
         antdMessage.error(err instanceof Error ? err.message : String(err));
         setMessages((prev) => patchAssistantOnError(prev, botId, err));
       } finally {
@@ -143,7 +145,7 @@ export default function Home() {
         setStreamId(null);
       }
     },
-    [attachItems, busy, clearAttachments],
+    [antdMessage, attachItems, busy, clearAttachments],
   );
 
   useLayoutEffect(() => {
@@ -292,7 +294,7 @@ export default function Home() {
           value={input}
           loading={busy}
           submitType="enter"
-          placeholder="输入问题,Enter 发送 · Shift+Enter 换行 · 可粘贴图片或文件"
+          placeholder="输入问题，Enter 发送 · Shift+Enter 换行 · 可粘贴图片或文件"
           autoSize={{ minRows: 1, maxRows: 6 }}
           header={senderHeader}
           onChange={(v) => setInput(v)}

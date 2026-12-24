@@ -57,13 +57,13 @@ export const OPENAPI_PACKAGE_SCRIPTS: PackageScriptRow[] = [
 export const MONOREPO_INTRO = [
   '本仓库是一个 pnpm workspace + Turborepo 的 Monorepo：多个前端子应用（apps/console/*）与共享包（packages/*）在同一仓库内协作开发。',
   '接口契约统一放在根目录 api/*.yaml；由共享包 @packages/openapi 调用 openapi-axios-sdk 的 openapi-gen 生成 Axios SDK，各子应用通过 workspace 依赖引用，避免每个 app 各自维护一份生成逻辑。',
-  '后端 api-server（Deno + Hono）实现 api/api-server.yaml 中的路由；本演示页对应该文档与 OpenApiApiServer 工厂，不涉及文件上传或服务端 codegen。',
+  '后端 api-server 实现 api/api-server.yaml 中的路由：本地用 Deno + Hono，生产跑在 Cloudflare Workers。本演示页对应该文档与 OpenApiApiServer 工厂，不涉及文件上传或服务端 codegen。',
 ] as const;
 
 /** 仅展示 OpenAPI 链路相关目录，非完整仓库树。 */
 export const REPO_DIR_TREE = `private/                          # Monorepo 根（pnpm workspace）
 ├── api/                          # ★ OpenAPI / Swagger 文档（输入）
-│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock + Visit）
+│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock + Visit + Admin + Agent）
 │   ├── blog.yaml                 #     其它业务 API 文档
 │   └── login.yaml
 ├── packages/
@@ -71,7 +71,7 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 │       ├── openapi.config.ts     #     ★ 生成配置（packages/openapi/openapi.config.ts）
 │       ├── package.json          #     ★ scripts: generate / typecheck
 │       └── gen/                  #     ★ 生成产物（gitignore，pnpm generate 后才有）
-│           ├── index.ts          #         聚合 OpenApiBlog、OpenApiApiServer …
+│           ├── index.ts          #         聚合 OpenApiApiServer 等工厂
 │           ├── api-server-gen/   #         单 spec：sdk.gen.ts、types.ts
 │           ├── blog-gen/
 │           └── login-gen/
@@ -79,9 +79,12 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 │   ├── main/                     #     基座，注册子应用
 │   ├── utils/                    #     本工具箱；stockServer 使用 OpenApiApiServer
 │   ├── blog/                     #     从 0 到 1 教程（本地 Markdown）
-│   └── resume/                   #     示例：OpenApiBlog
+│   ├── login/                    #     登录走 OpenApiApiServer.adminLogin
+│   ├── admin/                    #     访客列表走 OpenApiApiServer
+│   └── agent/                    #     对话走 /agent/gate 与 /agent/chat
 ├── backend/
-│   └── api-server/               #     Deno 实现 api-server.yaml 中的 HTTP 路由
+│   ├── api-server/               #     本地 Deno，生产 Cloudflare Workers
+│   └── bot-server/               #     企业微信定时通知
 ├── turbo.json                    #     dev/build 依赖 ^generate
 ├── pnpm-workspace.yaml
 └── package.json                  #     根脚本：pnpm run generate`;
@@ -109,7 +112,10 @@ export const OPENAPI_CONSUMERS = [
     desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）',
   },
   { path: 'apps/console/blog/', desc: '从 0 到 1 教程站，正文是本地 Markdown，不调用 Blog 接口' },
-  { path: 'apps/console/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
+  { path: 'apps/console/login/src/api/admin_auth.ts', desc: 'OpenApiApiServer.adminLogin' },
+  { path: 'apps/console/admin/src/api/admin_auth.ts', desc: 'OpenApiApiServer 访客列表与城市刷新' },
+  { path: 'apps/console/agent/src/api/index.ts', desc: 'OpenApiApiServer 领取门牌并代理流式对话' },
+  { path: 'apps/console/main/src/api/visit_server.ts', desc: 'OpenApiApiServer 访问统计' },
 ] as const;
 export const FACTORY_NAME = 'OpenApiApiServer';
 export const PROD_BASE = 'https://api-server.promise-zb.workers.dev';
@@ -151,19 +157,30 @@ export const apiServer = OpenApiApiServer({
 export const WRAPPER_SNIPPET = `import type { CreateStockRequest, StockListPage } from '@packages/openapi/api-server-gen-types';
 import { apiServer } from './apiServer';
 
+function apiMessage(result: unknown): string | undefined {
+  const body = result as { error?: { message?: unknown }; response?: { data?: { message?: unknown } } };
+  const message = body.error?.message ?? body.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : undefined;
+}
+
 export async function getStockList(params?: {
   page?: number;
   pageSize?: number;
   stock_code?: string;
 }): Promise<StockListPage> {
-  const { data } = await apiServer.getStockList({ query: params });
-  return data ?? { items: [], total: 0, page: 1, pageSize: 10 };
+  const response = await apiServer.getStockList({ query: params });
+  if (response.data == null) {
+    throw new Error(apiMessage(response) || '加载记录列表失败');
+  }
+  return response.data;
 }
 
 export async function createStock(body: CreateStockRequest) {
-  const { data } = await apiServer.createStock({ body });
-  if (!data) throw new Error('createStock: empty response');
-  return data;
+  const response = await apiServer.createStock({ body });
+  if (response.data == null) {
+    throw new Error(apiMessage(response) || '保存记录失败');
+  }
+  return response.data;
 }`;
 
 export type ApiOperationDemo = {

@@ -122,7 +122,7 @@ proxy: {
 const api = import.meta.env.VITE_API_SERVER_BASE;
 ```
 
-login、admin、main、utils 的请求基址读的就是 `VITE_API_SERVER_BASE`。`apps/console/blog/.env.example` 和 `apps/console/utils/.env.example` 里有这个名字的说明。密钥不要用 `VITE_` 前缀。
+login、admin、agent、main、utils 的请求基址读的就是 `VITE_API_SERVER_BASE`。这些子应用的 `.env.example` 里有这个名字的说明。密钥不要用 `VITE_` 前缀。
 
 ### 内置的模式标记
 

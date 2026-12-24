@@ -13,13 +13,14 @@ export const microAppSeoPresets = {
   },
   agent: {
     title: 'AI 工作台 | 张博',
-    description: '对话式 AI 工作台：流式对话经 api-server 代理，Markdown 渲染。',
+    description: '对话式 AI 工作台：流式对话经 api-server 代理，模型 grok-4.7，Markdown 渲染。',
     keywords: 'zhangbo, 张博, AI, LLM, Markdown, 对话, Agent',
   },
   blog: {
     title: '从 0 到 1 | 张博',
-    description: '给新手的技术教程，从语言、构建工具到容器，按章节阅读。',
+    description: '给新手的技术教程，从语言、构建工具到 Docker、Kubernetes、k3s，按章节阅读。',
     keywords: 'zhangbo, 张博, 教程, 从0到1, TypeScript, React, Vite, Docker',
+    robots: 'noindex, nofollow',
   },
   utils: {
     title: '工具箱 | 张博',
@@ -34,13 +35,13 @@ export const microAppSeoPresets = {
   },
   login: {
     title: '登录 | 张博',
-    description: '登录后进入管理后台。',
+    description: '登录后进入管理后台和教程。',
     keywords: 'zhangbo, 张博, 登录',
     robots: 'noindex, nofollow',
   },
   poetry: {
     title: '诗词赏析 | 张博',
     description: '阅读已整理的诗词曲鉴赏文，按文集分篇预览。',
-    keywords: 'zhangbo, 张博, 诗词, 宋词, 宋诗, 元曲, 赏析',
+    keywords: 'zhangbo, 张博, 诗词, 宋词, 宋诗, 元词, 元诗, 元曲, 赏析',
   },
 } as const;

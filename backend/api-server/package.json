@@ -1,6 +1,6 @@
 {
   "name": "api-server",
-  "description": "monorepo 唯一 Deno 后端（blog / stock 等）：TypeScript + Hono；入口见 src/main.ts。",
+  "description": "站点接口：Deno + Hono，生产在 Cloudflare Workers。入口见 src/main.ts。",
   "version": "0.0.0",
   "private": true,
   "type": "module",

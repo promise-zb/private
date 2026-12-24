@@ -38,9 +38,9 @@ export const loginEn = {
     submit: 'Register',
   },
   seo: {
-    title: 'Admin | Zhang Bo',
-    description: 'Sign in to view visitor statistics.',
-    keywords: 'zhangbo, admin, sign in, visitors',
+    title: 'Sign in | Zhang Bo',
+    description: 'Sign in to open the admin console and tutorials.',
+    keywords: 'zhangbo, sign in',
     robots: 'noindex, nofollow',
   },
 } as const;

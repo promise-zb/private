@@ -83,7 +83,7 @@ spec:
           env: [{ name: PORT, value: "80" }]
 ```
 
-什么时候用：无状态前端，两份可以随便换、没有本地磁盘。本仓库 nginx 在启动时用 `envsubst` 把 `PORT` 写进配置，所以 `env` 要和 `containerPort` 一致。什么时候别用：数据库。那要用 StatefulSet（稳定网络名、有序的盘）。每个节点都要跑一份日志或 CNI 时用 DaemonSet。跑完就停的任务用 Job；定时用 CronJob，API 组是 `batch/v1`（**≥1.21** 稳定，**1.25** 去掉 beta）。
+什么时候用：无状态前端，两份可以随便换、没有本地磁盘。若 nginx 镜像启动时用 `envsubst` 把 `PORT` 写进配置，`env` 要和 `containerPort` 一致。什么时候别用：数据库。那要用 StatefulSet（稳定网络名、有序的盘）。每个节点都要跑一份日志或 CNI 时用 DaemonSet。跑完就停的任务用 Job；定时用 CronJob，API 组是 `batch/v1`（**≥1.21** 稳定，**1.25** 去掉 beta）。
 
 原生 sidecar（同一个 Pod 里的辅助容器）从 **1.28** 起用 initContainer 加 `restartPolicy: Always` 推进，**1.33** GA。老做法是普通的多容器 Pod，谁先退出靠约定。静态页一个 nginx 容器就够。
 

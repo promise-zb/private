@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: api-server API
   version: 1.0.0
-  description: api-server 接口文档（Blog、Stock、访问统计），适配 Swagger / OpenAPI。
+  description: api-server 接口文档（Blog、Stock、访问统计、管理后台、Agent 对话），适配 Swagger / OpenAPI。
 servers:
   - url: http://localhost:8000
     description: 本地 Deno 开发环境
@@ -316,7 +316,7 @@ paths:
       tags:
         - Visit
       summary: 记录一次访问（按请求 IP 累加，并返回总次数）
-      description: 无请求体。服务端从 x-real-ip 或 x-forwarded-for 取客户端 IP，同一 IP 的次数与全站总次数各加 1。
+      description: 无请求体。服务端依次从 cf-connecting-ip、x-real-ip、x-forwarded-for 取客户端 IP，同一 IP 的次数与全站总次数各加 1。
       operationId: recordVisit
       responses:
         '200':
@@ -646,19 +646,19 @@ components:
           maxLength: 128
         init_cost:
           type: number
-          description: 当前成本价 a（smallint）
+          description: 当前成本价 a，最多 3 位小数
         init_num:
           type: integer
           description: 当前持股数 b
         add_cost:
           type: number
-          description: 加仓成本价 c（smallint）
+          description: 加仓成本价 c，最多 3 位小数
         add_num:
           type: integer
           description: 加仓股数 d
         commission:
           type: number
-          description: 佣金，默认 5，最多 2 位小数
+          description: 佣金，必填，最多 2 位小数。页面默认填 5
       required:
         - stock_code
         - stock_name

@@ -45,8 +45,7 @@ function upsertLinkCanonical(doc: Document, href: string) {
 export function applyDocumentSeo(doc: Document, input: DocumentSeoInput) {
   const win = doc.defaultView;
   const origin = win?.location?.origin ?? '';
-  const path =
-    input.pathname ?? win?.location?.pathname ?? '/';
+  const path = input.pathname ?? win?.location?.pathname ?? '/';
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const url = origin ? `${origin}${normalizedPath}` : normalizedPath;
 
@@ -79,7 +78,7 @@ export const appSeoPresets = {
   main: {
     title: '张博 工作台 | 控制台',
     description:
-      '张博的个人工作台：基于 pnpm workspace 与 qiankun，主应用承载布局与微前端容器，子应用独立构建并按路由挂载。',
+      '张博的个人工作台：基于 pnpm workspace 与 qiankun 的微前端控制台，聚合 AI、教程、技能、简历等子应用。线上发到 Cloudflare Workers 和 GitHub Pages。',
     keywords: 'zhangbo, 张博, 微前端, qiankun, React, Vite, 工作台, monorepo',
     pathname: '/home',
   },

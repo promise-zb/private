@@ -42,6 +42,7 @@ function Home() {
           <Descriptions.Item label="仓库">{TECH_STACK.workspace.join(' · ')}</Descriptions.Item>
           <Descriptions.Item label="后端">{TECH_STACK.backend.join(' · ')}</Descriptions.Item>
           <Descriptions.Item label="质量与协作">{TECH_STACK.quality.join(' · ')}</Descriptions.Item>
+          <Descriptions.Item label="线上">{TECH_STACK.deploy.join(' · ')}</Descriptions.Item>
         </Descriptions>
       </Card>
 

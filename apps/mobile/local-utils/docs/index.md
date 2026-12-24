@@ -19,10 +19,12 @@ docs/                文档
 
 ```bash
 pnpm install
-pnpm --filter utils dev
+pnpm dev
 pnpm --filter @local/app start
 pnpm --filter "./apps/mobile/local-utils/tools/*" test
 ```
+
+网页勾选 `main` 和 `utils`，打开 http://localhost:9000/utils/list 。
 
 手机端用 Expo Go 扫码。识别图纸、签名预览第一次需要联网，分别下载中文语言包和 PDF 库。
 

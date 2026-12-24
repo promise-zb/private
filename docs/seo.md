@@ -5,7 +5,7 @@
 ## 目标与范围
 
 - **主应用**（`apps/console/main`）与各 **子应用**（`agent`、`blog`、`admin`、`login`、`skill`、`resume`、`utils`、`poetry`）在首屏 HTML 与 SPA 路由切换后，尽量提供一致的 `title`、`description`、Open Graph、Twitter Card 与规范链接（`canonical`）。
-- **登录子应用** 使用 `noindex, nofollow`，避免登录页进入公开索引、稀释其他页面权重。
+- **登录子应用**、**管理后台** 和 **教程** 使用 `noindex, nofollow`，避免进入公开索引、稀释其他页面权重。
 
 本方案面向 **浏览器内可执行的 SPA**：部分爬虫若不执行 JavaScript，仅能读到各应用构建产物中的 `index.html` 静态片段；执行 JS 后由运行时逻辑补全 `og:url` 等与当前 URL 一致的字段。
 
@@ -83,9 +83,9 @@ applyDocumentSeo(document, {
 
 子应用作为微前端挂载到主应用 `#sub-app` 时，仍使用 **顶层页面的 `document`**。因此子应用在 `render` 里调用 `applyDocumentSeo(document, …)` 会更新整站可见的 `title` 与 `meta`，与用户在地址栏看到的同源 URL 一致，有利于分享链接与爬虫（在可执行 JS 的前提下）抓取到正确 canonical。
 
-## 登录页为何 `noindex`
+## 登录页、管理后台和教程为何 `noindex`
 
-登录与注册页通常不需要被公开搜索收录；预设与 `apps/console/login/index.html` 中均为 `noindex, nofollow`。若将来需要「可收录的说明页」，应使用独立路径与新预设，勿改登录页为 `index`。
+登录页、管理后台和教程需要登录后才能打开，不需要被公开搜索收录。`login`、`admin`、`blog` 的预设以及对应 `index.html` 均为 `noindex, nofollow`。若将来需要「可收录的说明页」，应使用独立路径与新预设，勿改这三处为 `index`。
 
 ## 与多语言（@packages/i18n）的关系
 

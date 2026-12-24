@@ -47,7 +47,7 @@ docker run --rm -p 8080:80 nginx:alpine
 docker image history nginx:alpine
 ```
 
-上面的行是后加上的层。本仓库构建阶段的层来自 `node:20-bookworm-slim`，运行阶段的层来自 `nginx:alpine`。
+上面的行是后加上的层。前端静态镜像常见是构建阶段用 Node，运行阶段用 `nginx:alpine`。
 
 ### 删容器不会删镜像
 
@@ -78,7 +78,7 @@ docker run --rm nginx:alpine uname -a
 docker run --rm nginx:alpine nginx -g 'daemon off;'
 ```
 
-`daemon off` 让 nginx 留在前台。本仓库的启动命令最后也是 `nginx -g 'daemon off;'`。
+`daemon off` 让 nginx 留在前台。静态页镜像的启动命令最后通常也是 `nginx -g 'daemon off;'`。
 
 ### 端口映射写成主机比容器
 
@@ -88,7 +88,7 @@ docker run --rm nginx:alpine nginx -g 'daemon off;'
 docker run --rm -p 8080:80 nginx:alpine
 ```
 
-8080 是你电脑上的，80 是容器里 nginx 的。本仓库的 nginx 听哪一个口，由环境变量 `PORT` 决定，映射必须对上这个口。
+8080 是你电脑上的，80 是容器里 nginx 的。若镜像用环境变量 `PORT` 决定听哪一个口，映射必须对上这个口。
 
 ## 初级
 
@@ -102,7 +102,7 @@ docker run --rm -p 8080:80 nginx:alpine
 docker build -t my-app:dev .
 ```
 
-末尾的 `.` 是构建上下文。本仓库单应用还要带上 `APP`，见 [和本仓库](./04-this-repo.md)。
+末尾的 `.` 是构建上下文。单应用镜像还常常带上构建参数 `APP`，见 [和本仓库](./04-this-repo.md)。
 
 ### 上下文是发给守护进程的目录
 
@@ -198,7 +198,7 @@ docker ps -a
 docker run --rm -p 8080:80 -e PORT=80 my-app:dev
 ```
 
-`-p 80:8080` 会把主机的 80 转到容器的 8080。本仓库 nginx 听的是 `PORT`，和右边不一致时，连接会被拒绝。
+`-p 80:8080` 会把主机的 80 转到容器的 8080。若 nginx 听的是 `PORT`，和右边不一致时，连接会被拒绝。
 
 ### 容器访问自己用 127.0.0.1
 
@@ -235,7 +235,7 @@ COPY package.json pnpm-lock.yaml ./
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 ```
 
-`WORKDIR` 也是一层。本仓库用 **pnpm@10.13.1**，和 `packageManager` 对齐。
+`WORKDIR` 也是一层。pnpm 版本最好和项目 `packageManager` 对齐。
 
 ### 依赖层放在源码层前面
 
@@ -432,7 +432,7 @@ docker logs --tail 100 --since 10m page
 USER nginx
 ```
 
-放在 `CMD` 之前。若进程还要绑定 80 这种低位端口，要先确认镜像允许这个用户听这个口。本仓库运行阶段使用 `nginx:alpine` 的默认用户设置。
+放在 `CMD` 之前。若进程还要绑定 80 这种低位端口，要先确认镜像允许这个用户听这个口。运行阶段用 `nginx:alpine` 时，先看它的默认用户设置。
 
 ### 挂上 docker.sock 等于交出控制权
 
@@ -463,7 +463,7 @@ docker tag my-app:dev registry.example.com/private/main:abc1234
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile
 ```
 
-这行需要 BuildKit（Engine **≥23** 默认开启）。本仓库按 lockfile 安装，公开依赖用不到密钥挂载。
+这行需要 BuildKit（Engine **≥23** 默认开启）。按 lockfile 安装公开依赖时，用不到密钥挂载。
 
 ### 看磁盘被谁占着
 

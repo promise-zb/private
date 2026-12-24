@@ -66,4 +66,5 @@
 ## 相关文档
 
 - [SEO 说明](./seo.md)
+- [Cloudflare 部署](./cloudflare-deploy.md)
 - [GitHub Pages 部署](./github-pages-deploy.md)
