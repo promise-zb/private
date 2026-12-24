@@ -56,6 +56,10 @@ jobs:
           IMAGE="ghcr.io/${OWNER}/${REPO}-console-${APP}"
           if [ -n "$GIVEN_TAG" ]; then
             TAG="$GIVEN_TAG"
+            echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]{12}-[0-9a-f]{8}-hybrid$' || {
+              echo "image_tag 格式无效"
+              exit 1
+            }
           elif [ "${{ inputs.do_image }}" != "true" ]; then
             echo "只部署时必须填写已有 image_tag"
             exit 1
@@ -201,7 +205,7 @@ jobs:
           REPO="$(echo '${{ github.event.repository.name }}' | tr '[:upper:]' '[:lower:]')"
           REGISTRY="ghcr.io/${OWNER}/${REPO}"
           printf '%s' "$GHCR_TOKEN" | "${SSH[@]}" docker login ghcr.io -u "$GHCR_USER" --password-stdin
-          "${SSH[@]}" "APP='${APP}' IMAGE='${IMAGE}' TAG='${TAG}' CONSOLE_REGISTRY='${REGISTRY}' COMPOSE_DIR='${DIR}' bash '${DIR}/console_docker_remote.sh'"
+          printf '%s\n' "$APP" "$IMAGE" "$TAG" "$REGISTRY" "$DIR" | "${SSH[@]}" 'read APP; read IMAGE; read TAG; read CONSOLE_REGISTRY; read COMPOSE_DIR; export APP IMAGE TAG CONSOLE_REGISTRY COMPOSE_DIR; bash "$COMPOSE_DIR/console_docker_remote.sh"'
 
   notify:
     needs: [prepare, build, image, deploy]

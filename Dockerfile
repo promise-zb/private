@@ -51,4 +51,4 @@ RUN mkdir -p /etc/nginx/templates "/usr/share/nginx/html/${APP}" \
      fi \
   && rm -rf /tmp/app /tmp/nginx.main.conf.template /tmp/nginx.micro.conf.template
 
-CMD ["/bin/sh", "-c", "envsubst '$PORT $APP' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
+CMD ["/bin/sh", "-c", "envsubst '$$PORT $$APP' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
