@@ -4,7 +4,7 @@ import { RobotOutlined, UserOutlined } from '@ant-design/icons';
 import { Attachments, Bubble, Prompts, Sender, Think } from '@ant-design/x';
 import type { AttachmentsProps } from '@ant-design/x';
 import Markdown from '@ant-design/x-markdown';
-import { Avatar, message as antdMessage, type GetRef, type UploadFile } from 'antd';
+import { App as AntdApp, Avatar, type GetRef, type UploadFile } from 'antd';
 import { deltaToContent, deltaToReasoning, getLLMOutput, type UserMessageContent } from '@/api';
 import TypingDots from './components/typing_dots';
 import {
@@ -34,6 +34,7 @@ import {
 import './index.scss';
 
 export default function Home() {
+  const { message: antdMessage } = AntdApp.useApp();
   const [input, setInput] = useState('');
   const [messages, setMessages] = useState<Msg[]>([]);
   const [busy, setBusy] = useState(false);
@@ -144,7 +145,7 @@ export default function Home() {
         setStreamId(null);
       }
     },
-    [attachItems, busy, clearAttachments],
+    [antdMessage, attachItems, busy, clearAttachments],
   );
 
   useLayoutEffect(() => {
