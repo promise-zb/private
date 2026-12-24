@@ -23,7 +23,7 @@ spec:
 
 `kubectl apply -f web.yaml` 之后，某个节点上会有一个 nginx 进程，它和镜像共享只读层，自己有 IP。这个 IP 一重建就变。所以这份 Pod 只适合看懂「最小单位」，长期页面不要手搓 Pod。
 
-一个 Pod 里可以有多个容器，它们共享网络：同一个 `localhost`、同一个 IP。本仓库的 nginx 镜像通常是一容器一 Pod。
+一个 Pod 里可以有多个容器，它们共享网络：同一个 `localhost`、同一个 IP。静态 nginx 镜像通常是一容器一 Pod。
 
 ## 初级
 
@@ -164,7 +164,7 @@ resources:
 
 `livenessProbe` 是进程死了就重启容器。`startupProbe`（**≥1.16** 进入主线、后来稳定）用来保护启动很慢的进程，避免 liveness 误杀。前端静态 nginx 有 readiness 就够，不必写复杂的 liveness。`resources.requests` 给调度看，`limits` 防止一个进程吃光节点。
 
-配置放 ConfigMap，敏感值放 Secret，挂成环境变量或文件。Secret 默认只是 base64，不是加密；生产要加密存储再加上 RBAC。改 ConfigMap 不会自动重启 Pod。本仓库的 `PORT` 放在 Pod 的 `env` 里，容器启动时由镜像里的 `envsubst` 写进 nginx。
+配置放 ConfigMap，敏感值放 Secret，挂成环境变量或文件。Secret 默认只是 base64，不是加密；生产要加密存储再加上 RBAC。改 ConfigMap 不会自动重启 Pod。前端镜像常见做法是把 `PORT` 放在 Pod 的 `env` 里，容器启动时由 `envsubst` 写进 nginx。
 
 磁盘用 PVC 向 StorageClass 要空间。静态站点通常不要盘。k3s 自带 local-path，那是发行版的默认项。
 

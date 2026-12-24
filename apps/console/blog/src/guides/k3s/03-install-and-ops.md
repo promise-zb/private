@@ -68,7 +68,7 @@ kubectl get nodes
 
 得到的仍是 k3s API。什么时候用：笔记本上试 Deployment 和 Ingress。什么时候别用：预发或生产。生产放 Linux 主机上的 k3s。k3d 的端口映射要额外 `--port`，把容器里的 80/443 送到你的电脑；不映射的话，Ingress 在集群内有对象，浏览器仍然打不开。删掉练习集群：`k3d cluster delete dev`。
 
-Linux 上要把本仓库这种镜像跑起来，命令和上游一样：
+Linux 上要把静态 nginx 镜像跑起来，命令和上游一样：
 
 ```bash
 kubectl create deployment web --image=registry.example.com/private-main:abc1234

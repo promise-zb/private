@@ -1,6 +1,6 @@
 # 3. Dockerfile 与 Compose
 
-Dockerfile 是生产镜像的菜谱。Compose 是本机把多个容器一起拉起来的文件。本仓库有 `configs/docker/Dockerfile`、整站用的 `configs/docker/Dockerfile.cvm`，以及 `configs/docker/docker-compose.yml`。开发继续本机 Node + Vite。
+Dockerfile 是生产镜像的菜谱。Compose 是本机把多个容器一起拉起来的文件。本仓库当前没有这两类文件。开发继续本机 Node + Vite。
 
 菜谱里的每一条指令做一件事。下面按「构建时」和「运行时」分开记，再学会读一份 Compose 的 `services`、`volumes`、`networks`。
 
@@ -28,7 +28,7 @@ docker build -t private-main:dev .
 docker run --rm -p 8080:80 private-main:dev
 ```
 
-本仓库真正的菜谱比这两行长：构建阶段还要 Node 和 pnpm。上面只说明「运行时是 nginx」。
+真正的前端菜谱比这两行长：构建阶段还要 Node 和 pnpm。上面只说明「运行时是 nginx」。
 
 ### FROM 决定这一阶段的起点
 
@@ -48,7 +48,7 @@ FROM node:20-bookworm-slim AS builder
 WORKDIR /repo
 ```
 
-本仓库把仓库根放在 `/repo`。写成 `cd /repo` 的 `RUN` 只影响那一行，下一行又回到原来的目录。
+常见写法把仓库根放在 `/repo`。写成 `cd /repo` 的 `RUN` 只影响那一行，下一行又回到原来的目录。
 
 ### CMD 是容器启动时的默认命令
 
@@ -58,7 +58,7 @@ WORKDIR /repo
 CMD ["nginx", "-g", "daemon off;"]
 ```
 
-方括号这种 exec 形式让 nginx 成为 PID 1，停止信号能直接送到进程。本仓库为了先跑 `envsubst`，实际写成了调用 `sh` 的数组，见后面的中级。
+方括号这种 exec 形式让 nginx 成为 PID 1，停止信号能直接送到进程。如果要先跑 `envsubst`，会写成调用 `sh` 的数组，见后面的中级。
 
 ### 菜谱本身不是正在跑的页面
 
@@ -84,7 +84,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY turbo.json ./
 ```
 
-本仓库先拷这些元信息，再拷 `apps`、`packages`、`api`、`scripts`、`backend`、`utils`。路径相对于上下文根，也就是你执行 `docker build` 时的那个目录。
+常见顺序是先拷这些元信息，再拷源码目录。路径相对于上下文根，也就是你执行 `docker build` 时的那个目录。
 
 ### ADD 多了解压和远程 URL
 
@@ -115,7 +115,7 @@ RUN pnpm install --frozen-lockfile
 ENV APP=main
 ```
 
-本仓库是 `ARG APP=main` 再 `ENV APP=$APP`，所以运行中的容器里有 `APP`。只写 `ARG` 时，`docker run` 之后没有这个变量。
+常见写法是 `ARG APP=main` 再 `ENV APP=$APP`，所以运行中的容器里有 `APP`。只写 `ARG` 时，`docker run` 之后没有这个变量。
 
 ### ARG 只在构建时存在
 
@@ -127,7 +127,7 @@ RUN pnpm exec turbo run build --filter=${APP}
 ```
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+docker build --build-arg APP=main -t private-main:dev .
 ```
 
 不传 `--build-arg` 时就是默认的 `main`。`ARG` 写在 `FROM` 之前时，只对那一行 `FROM` 可见。
@@ -140,7 +140,7 @@ docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:d
 EXPOSE 80
 ```
 
-真正打开主机端口的是 `docker run -p 8080:80`。本仓库 `configs/docker/Dockerfile` 没有 `EXPOSE`，端口以运行时的 `PORT` 和 `-p` 为准。
+真正打开主机端口的是 `docker run -p 8080:80`。没有 `EXPOSE` 时，端口以运行时的 `PORT` 和 `-p` 为准。
 
 ### ENTRYPOINT 是固定入口
 
@@ -173,7 +173,7 @@ RUN pnpm install --frozen-lockfile
 COPY apps ./apps
 ```
 
-这是常见顺序。`configs/docker/Dockerfile` 把应用目录放在 `pnpm install` 之前，那些目录变化时安装会重做，再执行 `pnpm exec turbo run build --filter=${APP}`。
+这是常见顺序。如果把应用目录放在 `pnpm install` 之前，那些目录变化时安装会重做。
 
 ### shell 形式的 CMD 多包一层壳
 
@@ -183,7 +183,7 @@ COPY apps ./apps
 CMD nginx -g 'daemon off;'
 ```
 
-能用 exec 数组就用数组。必须先做替换、再启动 nginx 时，数组里显式写 `sh -c`，和本仓库一样。
+能用 exec 数组就用数组。必须先做替换、再启动 nginx 时，数组里显式写 `sh -c`。
 
 ### docker run 可以盖掉 CMD
 
@@ -215,12 +215,12 @@ COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 
 `--from=` 可以是前面的 `AS` 名，也可以是别的镜像名。`APP` 默认 `main`。生产镜像因此没有 Node。本机调试继续用 Vite，多阶段不提供热更新。
 
-### 本仓库的启动先替换端口
+### 启动时可以先替换端口
 
 nginx 配置是模板，容器启动时用 `envsubst` 把 `${PORT}` 写进 `listen`，再前台运行。
 
 ```dockerfile
-COPY configs/nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 CMD ["/bin/sh", "-c", "envsubst '$$PORT' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
 ```
 
@@ -234,7 +234,7 @@ Dockerfile 里写成 `$$PORT`，是为了把 `$PORT` 交给容器里的 shell。
 try_files $uri $uri/ /index.html;
 ```
 
-这行在 `configs/nginx/nginx.conf.template`，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置，见 [和本仓库](./04-this-repo.md)。
+这行写在 nginx 模板里，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置，见 [和本仓库](./04-this-repo.md)。
 
 ### 过滤一个子应用用 ARG
 
@@ -246,7 +246,7 @@ ENV APP=$APP
 RUN pnpm exec turbo run build --filter=${APP}
 ```
 
-整站不要用这个过滤。`configs/docker/Dockerfile.cvm` 跑的是 `pnpm run build` 再加 `postbuild`，然后拷贝整棵 `dist`。
+整站不要用这个过滤。整站镜像跑的是 `pnpm run build` 再加 `postbuild`，然后拷贝整棵 `dist`。
 
 ### BuildKit 才有缓存挂载
 
@@ -258,7 +258,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm \
     pnpm install --frozen-lockfile
 ```
 
-可选自 **≥18.09**，Engine **≥23** 默认就是 BuildKit。旧 builder 见到 `RUN --mount` 会报语法错。`configs/docker/Dockerfile` 目前用的是普通 `RUN`。
+可选自 **≥18.09**，Engine **≥23** 默认就是 BuildKit。旧 builder 见到 `RUN --mount` 会报语法错。
 
 ### dockerignore 和 gitignore 各管一摊
 
@@ -287,7 +287,7 @@ services:
       PORT: "80"
 ```
 
-命令是 `docker compose up -d`，中间有空格，这是 V2。带连字符的 `docker-compose` 是 V1，**2023-07** 停更。本仓库的 Compose 文件在 `configs/docker/docker-compose.yml`。
+命令是 `docker compose up -d`，中间有空格，这是 V2。带连字符的 `docker-compose` 是 V1，**2023-07** 停更。
 
 ### ports 才映射到你的电脑
 
@@ -417,7 +417,7 @@ services:
       retries: 3
 ```
 
-`test` 用 exec 数组，和 Dockerfile 的 `CMD` 形式一样。本仓库的 Compose 文件在 `configs/docker/`，这份片段用来读别人的 `compose.yaml`。
+`test` 用 exec 数组，和 Dockerfile 的 `CMD` 形式一样。这份片段用来读别人的 `compose.yaml`。
 
 ### 密钥挂载只在一次 RUN 里可见
 
@@ -448,17 +448,15 @@ services:
       PORT: "80"
 ```
 
-两边都写了 `PORT` 时，以 `environment` 为准。本仓库没有 Compose 文件，这份片段用来读别人的 `compose.yaml`。
+两边都写了 `PORT` 时，以 `environment` 为准。这份片段用来读别人的 `compose.yaml`。
 
-### 整站菜谱换文件名
+### 整站菜谱换构建命令
 
-本仓库的单应用文件是 `configs/docker/Dockerfile`，构建时用 `-f` 指向它。整站用 `-f` 指向 `configs/docker/Dockerfile.cvm`。
+单应用可以用 Turbo `--filter`。整站要跑 `pnpm run build && pnpm run postbuild`，runtime 把整棵 `/repo/dist` 拷进 html。
 
 ```bash
-docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
+docker build -t private-site:dev .
 ```
-
-这份文件同样是两阶段：builder 里 `pnpm run build && pnpm run postbuild`，runtime 把整棵 `/repo/dist` 拷进 html。腾讯云步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
 
 ### 读一份陌生 Compose 的顺序
 
@@ -468,14 +466,14 @@ docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 docker compose config --services
 ```
 
-有输出就说明当前目录有 Compose 文件。本仓库的文件在 `configs/docker/docker-compose.yml`，要加 `-f`。生产集群一般也不跑 Compose，同一份镜像改用 Deployment 和 Service，见 [Kubernetes](../kubernetes/)。
+有输出就说明当前目录有 Compose 文件。文件不在当前目录时要加 `-f`。生产集群一般也不跑 Compose，同一份镜像改用 Deployment 和 Service，见 [Kubernetes](../kubernetes/)。
 
 ## 看完你应该能
 
 - 分清 `ARG`、`ENV`、`EXPOSE`、`CMD`、`ENTRYPOINT`、`USER` 谁在构建时、谁在运行时生效
 - 用 `COPY` 而不是 `ADD` 拷前端文件，并用 `RUN` 执行 `pnpm install --frozen-lockfile`
 - 写出两阶段 Dockerfile：Node 构建，nginx 只收 `dist`
-- 读懂本仓库那条 `envsubst` 启动命令里的 `$$PORT`
+- 读懂 `envsubst` 启动命令里的 `$$PORT`
 - 用 `.dockerignore` 排除 `node_modules` 和 `.git`
 - 在 Compose 里指出 `services`、`volumes`、`networks` 各管什么，并知道本仓库没有这份文件
 - 给镜像打 git sha 标签再 `docker push`，避开 `:latest`

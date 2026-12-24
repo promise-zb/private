@@ -106,7 +106,7 @@ pnpm micro-app:remove
 ├── .github/workflows/         # CI：Cloudflare 部署，以及把 dist 发到 GitHub Pages
 ├── .husky/                    # Git hooks
 ├── .vscode/                   # 推荐扩展与编辑器默认格式化等
-├── configs/                   # Stylelint、commitlint、lint-staged、nginx、wrangler、Docker
+├── configs/                   # Stylelint、commitlint、lint-staged、wrangler
 ├── pnpm-workspace.yaml
 └── package.json               # 根脚本、lint-staged、共享 devDependencies
 ```
