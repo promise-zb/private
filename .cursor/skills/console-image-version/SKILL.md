@@ -30,6 +30,8 @@ description: >-
 node scripts/deploy/console_image_tag.mjs login
 ```
 
+GitHub Actions 里，父流水线先跑 `node scripts/deploy/console_image_tag.mjs --time`，再把同一个 `IMAGE_TIME` 传给各子流水线，避免并行打镜像时分钟级时间戳不一致。
+
 打 hybrid 镜像：
 
 ```bash

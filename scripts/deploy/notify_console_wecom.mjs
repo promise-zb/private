@@ -55,6 +55,9 @@ export function notifyOutcome(env = process.env) {
   const deployResult = (env.RESULT_DEPLOY ?? '').trim();
   const imageOk = (env.RESULT_IMAGE ?? '').trim() === 'success';
   if (doImage && !imageOk) return { action: 'image', ok: false };
+  if (canDeploy === 'false' && doImage && imageOk) {
+    return { action: 'image', ok: true };
+  }
   if (doDeploy && (canDeploy === 'false' || deployResult === 'skipped')) {
     return { action: 'deploy', ok: false, skipped: true };
   }

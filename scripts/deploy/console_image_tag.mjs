@@ -10,6 +10,9 @@
  * 环境变量（可选）：
  *   IMAGE_TIME — 覆盖时间，格式 YYYYMMDDHHmm；未设时用 Asia/Shanghai 当前时间
  *   GIT_SHA — 覆盖 commit；未设时读当前 HEAD
+ *
+ * 只打印当前时间：
+ *   node scripts/deploy/console_image_tag.mjs --time
  */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -57,6 +60,10 @@ function readVersion(app) {
 }
 
 const app = (process.argv[2] ?? '').trim();
+if (app === '--time') {
+  process.stdout.write(`${shanghaiStamp()}\n`);
+  process.exit(0);
+}
 const apps = listWorkspaceAppNames();
 if (!app || (app !== 'gateway' && !apps.includes(app))) {
   console.error(

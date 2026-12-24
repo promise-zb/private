@@ -21,6 +21,10 @@ on:
         required: false
         type: string
         default: ''
+      image_time:
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -49,6 +53,7 @@ jobs:
         env:
           APP: ${{ inputs.app }}
           GIVEN_TAG: ${{ inputs.image_tag }}
+          IMAGE_TIME: ${{ inputs.image_time }}
         run: |
           set -euo pipefail
           OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"

@@ -114,6 +114,7 @@ jobs:
       branch: ${{ steps.detect.outputs.branch }}
       do_image: ${{ steps.detect.outputs.do_image }}
       do_deploy: ${{ steps.detect.outputs.do_deploy }}
+      image_time: ${{ steps.detect.outputs.image_time }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -157,6 +158,8 @@ jobs:
           echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
           echo "do_image=${DO_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "do_deploy=${DO_DEPLOY}" >> "$GITHUB_OUTPUT"
+          IMAGE_TIME="$(node scripts/deploy/console_image_tag.mjs --time)"
+          echo "image_time=${IMAGE_TIME}" >> "$GITHUB_OUTPUT"
           echo "$JSON"
 
   trigger_apps:
@@ -173,6 +176,7 @@ jobs:
       do_image: ${{ needs.detect.outputs.do_image == 'true' }}
       do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
       image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.scope != 'all' && inputs.image_tag || '' }}
+      image_time: ${{ needs.detect.outputs.image_time }}
     secrets: inherit
 
   trigger_gateway:
@@ -185,4 +189,5 @@ jobs:
       do_image: ${{ needs.detect.outputs.do_image == 'true' }}
       do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
       image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
+      image_time: ${{ needs.detect.outputs.image_time }}
     secrets: inherit
