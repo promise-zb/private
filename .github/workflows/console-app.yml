@@ -156,7 +156,7 @@ jobs:
 
   deploy:
     needs: [prepare, build, image]
-    if: ${{ always() && inputs.do_deploy && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.prepare.outputs.can_deploy == 'true' || !inputs.do_image) && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
+    if: ${{ always() && inputs.do_deploy && needs.prepare.outputs.can_deploy == 'true' && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

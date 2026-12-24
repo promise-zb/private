@@ -82,4 +82,5 @@ test('按流水线结果判断通知成败', () => {
     },
   );
   assert.equal(notifyOutcome({ DO_DEPLOY: 'false', DO_IMAGE: 'false' }), undefined);
+  assert.equal(notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'false', RESULT_DEPLOY: 'skipped' }), undefined);
 });

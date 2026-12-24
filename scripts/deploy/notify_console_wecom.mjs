@@ -59,7 +59,9 @@ export function notifyOutcome(env = process.env) {
     return { action: 'deploy', ok: deployResult === 'success' };
   }
   const action = doDeploy ? 'deploy' : 'image';
-  const ok = doDeploy ? (env.RESULT_DEPLOY ?? '').trim() === 'success' : (env.RESULT_IMAGE ?? '').trim() === 'success';
+  const deployResult = (env.RESULT_DEPLOY ?? '').trim();
+  if (doDeploy && deployResult === 'skipped') return undefined;
+  const ok = doDeploy ? deployResult === 'success' : (env.RESULT_IMAGE ?? '').trim() === 'success';
   return { action, ok };
 }
 

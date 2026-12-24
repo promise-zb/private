@@ -16,22 +16,29 @@ mkdir -p "$COMPOSE_DIR"
 cd "$COMPOSE_DIR"
 
 ENV_FILE="$COMPOSE_DIR/.env"
-touch "$ENV_FILE"
+LOCK_FILE="$COMPOSE_DIR/.env.lock"
+touch "$ENV_FILE" "$LOCK_FILE"
 
 upsert_env() {
   local key="$1"
   local value="$2"
+  local tmp
+  tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
   if grep -q "^${key}=" "$ENV_FILE"; then
-    sed -i.bak "s|^${key}=.*|${key}=${value}|" "$ENV_FILE"
-    rm -f "${ENV_FILE}.bak"
+    sed "s|^${key}=.*|${key}=${value}|" "$ENV_FILE" > "$tmp"
   else
-    printf '%s=%s\n' "$key" "$value" >> "$ENV_FILE"
+    cat "$ENV_FILE" > "$tmp"
+    printf '%s=%s\n' "$key" "$value" >> "$tmp"
   fi
+  mv "$tmp" "$ENV_FILE"
 }
 
-upsert_env CONSOLE_REGISTRY "${CONSOLE_REGISTRY:-private}"
-KEY="IMAGE_TAG_$(echo "$APP" | tr '[:lower:]' '[:upper:]')"
-upsert_env "$KEY" "$TAG"
+(
+  flock 9
+  upsert_env CONSOLE_REGISTRY "${CONSOLE_REGISTRY:-private}"
+  KEY="IMAGE_TAG_$(echo "$APP" | tr '[:lower:]' '[:upper:]')"
+  upsert_env "$KEY" "$TAG"
+) 9>"$LOCK_FILE"
 
 docker pull "${IMAGE}:${TAG}"
 docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-deps "$SERVICE"

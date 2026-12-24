@@ -131,10 +131,15 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || '' }}
           ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'image-and-deploy' }}
+          IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.ref_name }}
         run: |
           set -euo pipefail
+          if [ "$ACTION" = "deploy" ] && [ "$SCOPE" = "all" ]; then
+            echo "scope=all 只部署时不能共用一个 image_tag，请逐个应用部署，或改选 image-and-deploy"
+            exit 1
+          fi
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             JSON="$(node scripts/deploy/detect_changed_console_apps.mjs --scope "$SCOPE")"
           else
@@ -166,7 +171,7 @@ jobs:
       branch: ${{ needs.detect.outputs.branch }}
       do_image: ${{ needs.detect.outputs.do_image == 'true' }}
       do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
-      image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
+      image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.scope != 'all' && inputs.image_tag || '' }}
     secrets: inherit
 
   trigger_gateway:

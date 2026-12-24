@@ -58,7 +58,7 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 
 [`.github/workflows/console-docker.yml`](../.github/workflows/console-docker.yml) 先做 `code_scan`，再按应用触发子流水线。每个应用自己走 prepare、compile、打镜像、部署。改了 login，只打 login 的镜像，只部署 login。
 
-推送到 `main` 时按 diff 决定应用。也可以在 Actions 里手动选范围，并选择只打镜像、只部署，或两者都做。
+推送到 `main` 时按 diff 决定应用。也可以在 Actions 里手动选范围，并选择只打镜像、只部署，或两者都做。只部署时按单个应用填写该应用自己的 `image_tag`。
 
 镜像推到 `ghcr.io/<owner>/<repo>-console-<app>:<tag>`。生产 Compose 使用同一名字：`${CONSOLE_REGISTRY}-console-<app>`。未配置部署 Secret 时，推送 `main` 只打镜像。部署机配好后再部署，需要这些 Secret：
 
