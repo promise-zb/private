@@ -11,6 +11,10 @@ on:
       branch:
         required: true
         type: string
+      checkout_ref:
+        required: false
+        type: string
+        default: ''
       do_image:
         required: true
         type: boolean
@@ -41,7 +45,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.branch }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -97,7 +101,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.branch }}
 
       - name: Setup pnpm
         if: inputs.app != 'gateway'
@@ -136,7 +140,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.branch }}
 
       - name: Set up QEMU
         uses: docker/setup-qemu-action@v3
@@ -177,7 +181,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.branch }}
 
       - name: 部署当前应用
         env:
@@ -220,7 +224,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.branch }}
+          ref: ${{ inputs.checkout_ref != '' && inputs.checkout_ref || inputs.branch }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v4

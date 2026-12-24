@@ -166,22 +166,24 @@ async function main() {
     return;
   }
   try {
-    await postWecom(webhook, { msgtype: 'template_card', template_card: card });
-  } catch (err) {
-    console.error(`卡片发送失败，改发 markdown：${err instanceof Error ? err.message : err}`);
-    await postWecom(webhook, { msgtype: 'markdown', markdown: { content: markdown.slice(0, 4000) } });
-    console.error('已发送企业微信通知');
-    return;
-  }
-  const actor = actorOf(input.actor);
-  if (actor?.userid) {
     try {
-      await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
+      await postWecom(webhook, { msgtype: 'template_card', template_card: card });
     } catch (err) {
-      console.error(`@ 通知发送失败：${err instanceof Error ? err.message : err}`);
+      console.error(`卡片发送失败，改发 markdown：${err instanceof Error ? err.message : err}`);
+      await postWecom(webhook, { msgtype: 'markdown', markdown: { content: markdown.slice(0, 4000) } });
     }
+    const actor = actorOf(input.actor);
+    if (actor?.userid) {
+      try {
+        await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
+      } catch (err) {
+        console.error(`@ 通知发送失败：${err instanceof Error ? err.message : err}`);
+      }
+    }
+    console.error('已发送企业微信通知');
+  } catch (err) {
+    console.error(`企业微信通知发送失败：${err instanceof Error ? err.message : err}`);
   }
-  console.error('已发送企业微信通知');
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

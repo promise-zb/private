@@ -112,6 +112,7 @@ jobs:
       apps: ${{ steps.detect.outputs.apps }}
       gateway: ${{ steps.detect.outputs.gateway }}
       branch: ${{ steps.detect.outputs.branch }}
+      checkout_ref: ${{ steps.detect.outputs.checkout_ref }}
       do_image: ${{ steps.detect.outputs.do_image }}
       do_deploy: ${{ steps.detect.outputs.do_deploy }}
       image_time: ${{ steps.detect.outputs.image_time }}
@@ -136,6 +137,7 @@ jobs:
           IMAGE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
           BEFORE: ${{ github.event.before }}
           BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.ref_name }}
+          CHECKOUT_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.sha }}
         run: |
           set -euo pipefail
           if [ "$ACTION" = "deploy" ] && [ "$SCOPE" = "all" ]; then
@@ -156,6 +158,7 @@ jobs:
           echo "apps=${APPS}" >> "$GITHUB_OUTPUT"
           echo "gateway=${GATEWAY}" >> "$GITHUB_OUTPUT"
           echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "checkout_ref=${CHECKOUT_REF}" >> "$GITHUB_OUTPUT"
           echo "do_image=${DO_IMAGE}" >> "$GITHUB_OUTPUT"
           echo "do_deploy=${DO_DEPLOY}" >> "$GITHUB_OUTPUT"
           IMAGE_TIME="$(node scripts/deploy/console_image_tag.mjs --time)"
@@ -173,6 +176,7 @@ jobs:
     with:
       app: ${{ matrix.app }}
       branch: ${{ needs.detect.outputs.branch }}
+      checkout_ref: ${{ needs.detect.outputs.checkout_ref }}
       do_image: ${{ needs.detect.outputs.do_image == 'true' }}
       do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
       image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.scope != 'all' && inputs.image_tag || '' }}
@@ -186,6 +190,7 @@ jobs:
     with:
       app: gateway
       branch: ${{ needs.detect.outputs.branch }}
+      checkout_ref: ${{ needs.detect.outputs.checkout_ref }}
       do_image: ${{ needs.detect.outputs.do_image == 'true' }}
       do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
       image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}

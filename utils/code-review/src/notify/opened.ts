@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { runCmd } from '../cmd.js';
 import { loadConfig } from '../config.js';
-import { isReviewSummary, renderOpenedWecom, type OpenedPullRequest } from '../report.js';
+import { renderOpenedWecom, type OpenedPullRequest } from '../report.js';
 import { sendWecomMarkdown } from './wecom.js';
 
 export const OPENED_NOTICE_LABEL = 'wecom-opened';
@@ -94,10 +94,7 @@ async function hasOpenedNotice(number: number): Promise<boolean | undefined> {
   const labeled = await hasOpenedLabel(number);
   if (labeled === undefined) return undefined;
   if (labeled) return true;
-  const commented = await hasOpenedComment(number);
-  if (commented === undefined) return undefined;
-  if (commented) return true;
-  return hasExistingReview(number);
+  return hasOpenedComment(number);
 }
 
 async function hasOpenedLabel(number: number): Promise<boolean | undefined> {
@@ -109,14 +106,8 @@ async function hasOpenedLabel(number: number): Promise<boolean | undefined> {
 async function hasOpenedComment(number: number): Promise<boolean | undefined> {
   return pagedSome(`/issues/${number}/comments`, (item) => {
     const body = String((item as { body?: string }).body || '');
-    return body.includes(OPENED_NOTICE_MARKER) || isReviewSummary(body);
+    return body.includes(OPENED_NOTICE_MARKER);
   });
-}
-
-async function hasExistingReview(number: number): Promise<boolean | undefined> {
-  return pagedSome(`/pulls/${number}/reviews`, (item) =>
-    isReviewSummary(String((item as { body?: string }).body || '')),
-  );
 }
 
 async function pagedSome(path: string, matched: (item: unknown) => boolean): Promise<boolean | undefined> {
