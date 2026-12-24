@@ -1,7 +1,7 @@
 import { OpenApiApiServer } from '@packages/openapi';
 import type { VisitTotal } from '@packages/openapi/api-server-gen-types';
 
-/** 与 visit_total 种子、无库时的内存初值一致。接口失败时首页也显示这个数。 */
+/** 与 visit_total 种子、无库时的内存初值一致；record_site_visit 捕获异常后保留 snapshot。 */
 export const VISIT_TOTAL_BASELINE = 987;
 
 const visitApi = OpenApiApiServer({
