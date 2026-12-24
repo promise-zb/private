@@ -81,9 +81,7 @@ export const PROMPT_ITEMS: PromptsItemType[] = [
 
 export function formatError(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
-  const hint = /XAI_API_KEY|not_configured/i.test(text)
-    ? '\n\n请确认 api-server 已配置 `XAI_API_KEY`。'
-    : '';
+  const hint = /XAI_API_KEY|not_configured/i.test(text) ? '\n\n请确认 api-server 已配置 `XAI_API_KEY`。' : '';
   return `请求未能完成。\n\n**错误**：${text}${hint}`;
 }
 

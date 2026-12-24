@@ -88,11 +88,11 @@ export function generateSeoPresets(registry) {
     const seo = a.seo ?? {};
     const parts = [
       `  ${a.name}: {`,
-      `    title: ${JSON.stringify(seo.title ?? `${a.menuLabel} | 张博`)},`,
-      `    description: ${JSON.stringify(seo.description ?? a.description ?? '')},`,
+      `    title: ${tsString(seo.title ?? `${a.menuLabel} | 张博`)},`,
+      `    description: ${tsString(seo.description ?? a.description ?? '')},`,
     ];
-    if (seo.keywords) parts.push(`    keywords: ${JSON.stringify(seo.keywords)},`);
-    if (seo.robots) parts.push(`    robots: ${JSON.stringify(seo.robots)},`);
+    if (seo.keywords) parts.push(`    keywords: ${tsString(seo.keywords)},`);
+    if (seo.robots) parts.push(`    robots: ${tsString(seo.robots)},`);
     parts.push('  },');
     return parts.join('\n');
   });
