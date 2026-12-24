@@ -7,14 +7,14 @@
 
 ## 和现有 `Dockerfile` 的差别
 
-根目录 [`Dockerfile`](../Dockerfile) 是 **单应用、资源铺在站点根**：`turbo --filter=${APP}`，再 `COPY dist/${APP}` → `/usr/share/nginx/html`。适合 Render 一类「一个容器一个 SPA、自己注入 `PORT`」的平台。
+根目录 [`Dockerfile`](../Dockerfile) 打 **一个** console 应用，并保留 `/login/`、`/main/` 前缀，给 [按子应用部署](./console-docker.md) 用。
 
 本仓库生产环境的 Vite `base` 是 **`/main/`、`/login/`、`/agent/` …**（与 Pages 一致）。把 `dist/main` 拷到 html **根** 会导致 JS/CSS 仍请求 `/main/assets/…` 而文件不在那。上腾讯云整站必须：
 
 1. 构建 **全部站点微前端**（`apps/console/*`），再跑 **`pnpm run postbuild`**（生成 `dist/index.html`、`404.html`）。
 2. 把 **整棵 `dist/`** 拷进 nginx。
 
-用仓库里的 [`Dockerfile.cvm`](../Dockerfile.cvm)，不要拿根 `Dockerfile` 当整站镜像。
+整站一个容器用 [`Dockerfile.cvm`](../Dockerfile.cvm)。要按子应用分别更新，用根 `Dockerfile` 加网关，见 [console-docker.md](./console-docker.md)。
 
 ```
 本机 / CI
@@ -49,7 +49,7 @@ sudo docker version
 sudo usermod -aG docker $USER   # 重新登录后可免 sudo
 ```
 
-国内拉 `nginx:alpine`、`node:20` 常慢：在 **容器镜像服务控制台** 看「镜像加速器」，把地址写入 `/etc/docker/daemon.json` 的 `registry-mirrors` 后 `sudo systemctl restart docker`。加速器只加快 **Docker Hub 基础镜像**；你自己的应用镜像走 TCR，不靠加速器。
+国内拉 `nginx:alpine`、`node:24` 常慢：在 **容器镜像服务控制台** 看「镜像加速器」，把地址写入 `/etc/docker/daemon.json` 的 `registry-mirrors` 后 `sudo systemctl restart docker`。加速器只加快 **Docker Hub 基础镜像**；你自己的应用镜像走 TCR，不靠加速器。
 
 ## 3. 镜像仓库（TCR）
 
@@ -106,9 +106,9 @@ docker run -d \
   "${NS}:${SHA}"
 ```
 
-**必须** `-e PORT=80`：镜像沿用 `nginx.conf.template`，启动时 `envsubst` 写 `listen`。不设 `PORT` 时 nginx 配置是坏的。
+镜像默认 `PORT=80`。若改容器内端口，再传 `-e PORT=...`，并让 `-p` 右侧和它一致。
 
-浏览器访问 `http://<公网IP>`。根路径是 postbuild 的 `dist/index.html`（主应用）；`/login/`、`/agent/` 等为子应用静态目录。未命中的路径 `try_files` 回 `/index.html`，和 Workers 的单页回退一样。
+浏览器访问 `http://<公网IP>`。根路径是 postbuild 的 `dist/index.html`（主应用）；`/login/`、`/agent/` 等为子应用静态目录。刷新这些目录时回 `/index.html`，由主应用壳再挂子应用，和 Workers 的单页回退一样。
 
 用 Compose 也可以（机器上 `docker compose`，Compose **V2**）：
 
@@ -147,11 +147,12 @@ docker run -d --name web --restart unless-stopped -e PORT=80 -p 80:80 "${NS}:${�
 | 现象 | 先查 |
 | --- | --- |
 | 浏览器连不上 | 安全组 / 轻量防火墙是否放行 80；`docker ps` 是否在跑；`curl -I http://127.0.0.1` |
-| 页面空、资源 404 | 是否误用了根 `Dockerfile`（单应用拷到站点根）；是否漏了 `postbuild` |
-| nginx 起不来 | 没设 `PORT`；`docker logs web` |
+| 页面空、资源 404 | 整站容器是否漏了 `postbuild`；按子应用部署时网关是否在跑 |
+| 接口跨域失败 | 页面不在 `*.workers.dev`、`github.io` 或本机时，给 api-server 配 `CORS_ALLOWED_ORIGINS` |
+| nginx 起不来 | `PORT` 不是数字；`docker logs web` |
 | `pull` 拒绝 | 未 `docker login`；用户名不是 AppID；命名空间写错 |
 | 拉镜像极慢 | CVM 与 TCR 不同地域走了公网；改同地域或开内网访问 |
-| `/login` 刷新 404 | 镜像里应有 `dist/login/` 且 nginx `try_files` 回 `/index.html`；不要只用 `dist/login` 当整站根 |
+| `/login/` 刷新 403 | nginx 不要对目录走 `$uri/`；应回 `/index.html`。不要只用 `dist/login` 当整站根 |
 
 ## 9. 什么时候不要停在「一台机 + docker run」
 

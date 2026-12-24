@@ -138,10 +138,14 @@ export function findingFix(item: Finding): string {
   return (item.suggestion || '').trim();
 }
 
+function findingLabel(item: Finding): string {
+  return item.severity === 'P3' ? `nit: ${item.title}` : `${item.severity}: ${item.title}`;
+}
+
 export function renderFindingComment(item: Finding): string {
   const change = findingChange(item);
   const fix = findingFix(item);
-  const lines = [`**[${item.severity}] ${item.title}**`];
+  const lines = [`**${findingLabel(item)}**`];
   if (!item.file) lines.push('', `\`${location(item)}\``);
   if (item.detail && item.detail !== item.snippet) lines.push('', item.detail.slice(0, 1500));
   if (change) lines.push('', '当前改动：', ...renderQuoted(change, false));
@@ -235,6 +239,16 @@ function wecomNotice(input: {
   const user = wecomUser(input.author);
   const mention = user ? `<@${user.userid}>` : input.author ? `@${input.author}` : '';
   const title = (input.title || `PR #${input.number}`).replace(/\s+/g, ' ').trim() || `PR #${input.number}`;
+  const safeTitle = escapeWecomMarkdownInline(title);
+  if (input.tone === 'ok') {
+    const lines = [`## <font color="${color}">${input.status}</font>`, ''];
+    const head = [mention, `[!${input.number}](${input.url})`, safeTitle].filter(Boolean).join(' ');
+    lines.push(head);
+    if (input.extra) {
+      lines.push(...input.extra.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));
+    }
+    return lines.join('\n');
+  }
   const quoted = [input.counts, title, input.extra]
     .filter((line): line is string => Boolean(line))
     .flatMap((text) => text.split('\n').map((line) => `> ${escapeWecomMarkdownInline(line)}`));

@@ -6,6 +6,7 @@ on:
     paths:
       - 'apps/console/**'
       - '.github/workflows/deploy.yml'
+      - '.github/workflows/console-docker.yml'
       - 'scripts/deploy/sync_deploy_workflow_options.mjs'
       - 'scripts/deploy/repo_apps.mjs'
 
@@ -19,5 +20,5 @@ jobs:
         with:
           node-version: '24'
 
-      - name: 校验 deploy.yml 中 scope.options 与 apps 一致
+      - name: 校验部署 workflow 中 scope.options 与 apps 一致
         run: node scripts/deploy/sync_deploy_workflow_options.mjs --check

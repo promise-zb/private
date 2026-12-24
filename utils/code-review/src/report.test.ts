@@ -69,7 +69,7 @@ test('报告带出改动行和修改建议', () => {
     ].join('\n'),
   );
   const comment = renderFindingComment(finding);
-  assert.match(comment, /\[P1\]/);
+  assert.match(comment, /P1: 密钥写在源码里/);
   assert.match(comment, /当前改动：/);
   assert.match(comment, /建议改为：/);
   assert.match(comment, /resolve 这张卡片/);
@@ -200,10 +200,9 @@ test('复检通过时群消息提示可以合并', () => {
   assert.equal(
     text,
     [
-      '## **PR** [!2344](https://github.com/demo/pull/2344) <font color="info">PR 复检通过，可以合并</font>',
+      '## <font color="info">PR 复检通过，可以合并</font>',
       '',
-      '> P1:0，P2:0，P3:0',
-      '> PR #2344',
+      '[!2344](https://github.com/demo/pull/2344) PR #2344',
     ].join('\n'),
   );
 });
@@ -345,7 +344,15 @@ test('未映射企业微信账号时仍写出 GitHub 作者', () => {
     head: 'dev',
     mergedBy: 'other-user',
   });
-  assert.match(merged, /@other-user/);
+  assert.equal(
+    merged,
+    [
+      '## <font color="info">PR 已合并</font>',
+      '',
+      '@other-user [!8](https://github.com/promise-zb/private/pull/8) fix: demo',
+      '> dev → main',
+    ].join('\n'),
+  );
 });
 
 test('标题里的换行会收成一行引用', () => {
@@ -405,12 +412,26 @@ test('合并通知带上 PR 标题和链接', () => {
   assert.equal(
     text,
     [
-      '## **PR** [!1](https://github.com/promise-zb/private/pull/1) <font color="info">PR 已合并</font>',
+      '## <font color="info">PR 已合并</font>',
       '',
-      '> fix: 代码优化',
+      '<@Promise> [!1](https://github.com/promise-zb/private/pull/1) fix: 代码优化',
       '> dev → main',
-      '',
-      '<@Promise>',
     ].join('\n'),
   );
+});
+
+test('P3 审查卡片标题写成 nit', () => {
+  const comment = renderFindingComment({
+    severity: 'P3',
+    file: 'src/a.ts',
+    line: 3,
+    title: '格式不一致',
+    detail: '缩进和换行还没对齐',
+    snippet: 'const x=1',
+    suggestion: '按 Oxfmt 格式化这一处',
+    source: 'rule',
+    ruleId: 'javascript.oxfmt',
+  });
+  assert.match(comment, /nit: 格式不一致/);
+  assert.doesNotMatch(comment, /\[P3\]/);
 });

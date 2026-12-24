@@ -1,18 +1,17 @@
+# 单个 console 应用镜像。产物保留 /main/、/login/ 等前缀，给网关按路径转发。
+# 用法：docker build --build-arg APP=login -t private-login:dev .
+# 整站一个容器仍用 Dockerfile.cvm。按子应用部署见 docker-compose.yml。
+
 # -------- build stage --------
-FROM node:20-bookworm-slim AS builder
+FROM node:24-bookworm-slim AS builder
 
 WORKDIR /repo
 
-# 安装 pnpm（与仓库 packageManager 对齐）
 RUN corepack enable && corepack prepare pnpm@10.13.1 --activate
 
-# 先拷贝依赖元信息，利于缓存
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY turbo.json ./
 
-# monorepo 内容（scripts：各 app build 内 emit_deploy_tag_env 等）
-# backend / utils 也在 workspace 里，frozen install 需要它们的 package.json；
-# poetry 构建还要读 utils/wechat-account-article/collections。
 COPY apps ./apps
 COPY packages ./packages
 COPY api ./api
@@ -22,21 +21,34 @@ COPY utils ./utils
 
 RUN pnpm install --frozen-lockfile
 
-# 只构建一个 app（默认 main）；须用 Turbo，才会先跑依赖包的 ^generate（如 openapi 生成 gen/）
+# 须用 Turbo，才会先跑依赖包的 ^generate（如 openapi 生成 gen/）
 ARG APP=main
+ARG DEPLOY_SCOPE=main
+ARG BUILD_BRANCH=
 ENV APP=$APP
+ENV DEPLOY_SCOPE=$DEPLOY_SCOPE
+ENV BUILD_BRANCH=$BUILD_BRANCH
 RUN pnpm exec turbo run build --filter=${APP}
+RUN if [ "$APP" != "main" ]; then mv "dist/${APP}/index.html" "dist/${APP}/entry.html"; fi
 
 # -------- runtime stage --------
 FROM nginx:alpine
 
-# 用模板生成最终 nginx 配置（把 Render 注入的 PORT 写进去）
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
-
-# 拷贝构建产物
 ARG APP=main
 ENV APP=$APP
-COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
+ENV PORT=80
 
-# Render 会注入 PORT；这里用 envsubst 替换模板里的 ${PORT}
-CMD ["/bin/sh", "-c", "envsubst '$$PORT' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
+COPY nginx.main.conf.template nginx.micro.conf.template /tmp/
+COPY --from=builder /repo/dist/${APP} /tmp/app
+RUN mkdir -p /etc/nginx/templates "/usr/share/nginx/html/${APP}" \
+  && cp -a /tmp/app/. "/usr/share/nginx/html/${APP}/" \
+  && if [ "$APP" = "main" ]; then \
+       cp /tmp/app/index.html /usr/share/nginx/html/index.html; \
+       cp /tmp/app/index.html /usr/share/nginx/html/404.html; \
+       cp /tmp/nginx.main.conf.template /etc/nginx/templates/default.conf.template; \
+     else \
+       cp /tmp/nginx.micro.conf.template /etc/nginx/templates/default.conf.template; \
+     fi \
+  && rm -rf /tmp/app /tmp/nginx.main.conf.template /tmp/nginx.micro.conf.template
+
+CMD ["/bin/sh", "-c", "envsubst '$$PORT $$APP' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
