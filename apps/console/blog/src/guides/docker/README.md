@@ -179,7 +179,7 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 ```
 
-这是结构缩略。锁文件拷贝、`ENV APP` 和 nginx 模板以具体项目里的文件为准，细节在[和本仓库](./04-this-repo.md)。
+这是结构缩略。锁文件拷贝、`ENV APP` 和 nginx 模板以具体项目里的文件为准。本仓库当前没有这些文件，见[和本仓库](./04-this-repo.md)。
 
 ### 最终镜像里没有 Node
 

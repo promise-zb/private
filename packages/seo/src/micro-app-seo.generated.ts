@@ -34,13 +34,13 @@ export const microAppSeoPresets = {
   },
   login: {
     title: '登录 | 张博',
-    description: '登录后进入管理后台。',
+    description: '登录后进入管理后台和教程。',
     keywords: 'zhangbo, 张博, 登录',
     robots: 'noindex, nofollow',
   },
   poetry: {
     title: '诗词赏析 | 张博',
     description: '阅读已整理的诗词曲鉴赏文，按文集分篇预览。',
-    keywords: 'zhangbo, 张博, 诗词, 宋词, 宋诗, 元曲, 赏析',
+    keywords: 'zhangbo, 张博, 诗词, 宋词, 宋诗, 元词, 元诗, 元曲, 赏析',
   },
 } as const;

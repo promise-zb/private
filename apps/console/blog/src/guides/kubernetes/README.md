@@ -192,7 +192,7 @@ spec:
 
 ### 端口和镜像里的 PORT 是同一个数
 
-本仓库 nginx 在启动时用 `envsubst` 把 `PORT` 写进 `listen`。
+若静态页打成 nginx 镜像，常见做法是启动时用 `envsubst` 把 `PORT` 写进 `listen`。本仓库当前没有这份镜像。
 
 ```yaml
 env:

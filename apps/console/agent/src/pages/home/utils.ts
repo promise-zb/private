@@ -257,7 +257,11 @@ export function fillEmptyAssistantReply(prev: Msg[], botId: string): Msg[] {
 }
 
 export function patchAssistantOnError(prev: Msg[], botId: string, err: unknown): Msg[] {
-  return prev.map((m) => (m.id === botId ? { ...m, content: m.content || formatError(err) } : m));
+  const errorText = formatError(err);
+  return prev.map((m) => {
+    if (m.id !== botId) return m;
+    return { ...m, content: m.content.trim() ? `${m.content}\n\n${errorText}` : errorText };
+  });
 }
 
 /**

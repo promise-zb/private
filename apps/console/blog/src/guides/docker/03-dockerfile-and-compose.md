@@ -234,7 +234,7 @@ Dockerfile 里写成 `$$PORT`，是为了把 `$PORT` 交给容器里的 shell。
 try_files $uri $uri/ /index.html;
 ```
 
-这行写在 nginx 模板里，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置，见 [和本仓库](./04-this-repo.md)。
+这行写在 nginx 模板里，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置。本仓库当前没有这份模板，见 [和本仓库](./04-this-repo.md)。
 
 ### 过滤一个子应用用 ARG
 
@@ -433,7 +433,7 @@ RUN --mount=type=secret,id=npmrc,target=/root/.npmrc \
 docker build --secret id=npmrc,src=$HOME/.npmrc -t private-main:dev .
 ```
 
-不要把 token 写成 `ENV`。本仓库安装公开依赖时按 lockfile，没有这行。
+不要把 token 写成 `ENV`。安装公开依赖时按 lockfile，通常没有这行。
 
 ### Compose 的 env_file 相当于一串 -e
 

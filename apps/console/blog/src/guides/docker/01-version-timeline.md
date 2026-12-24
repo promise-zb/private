@@ -120,7 +120,7 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/main /usr/share/nginx/html
 ```
 
-**≥17.05** 就能用。本仓库的根文件就是这个形状，builder 里还有 pnpm 和 Turbo。
+**≥17.05** 就能用。前端静态页常见就是这个形状，builder 里还可以放 pnpm 和 Turbo。
 
 ### ARG 从 1.9 开始
 
@@ -130,7 +130,7 @@ COPY --from=builder /repo/dist/main /usr/share/nginx/html
 ARG APP=main
 ```
 
-`APP` 默认 `main`。要在 `docker run` 之后还能读到，得再写 `ENV`。本仓库在 `ARG` 后面写了 `ENV APP=$APP`。
+`APP` 默认 `main`。要在 `docker run` 之后还能读到，得再写 `ENV`。常见写法是在 `ARG` 后面再写 `ENV APP=$APP`。
 
 ### 探活指令从 1.12 开始
 
@@ -178,7 +178,7 @@ docker compose version
 
 要交一份能跑的前端镜像，认准 **17.05** 之后的多阶段，再加 **23.0** 之后默认的 BuildKit。
 
-### 23 以上可以直接写本仓库这种两阶段
+### 23 以上可以直接写这种两阶段
 
 旧机器停在 **20.10** 或 **28** 时，多阶段仍然能用；`RUN --mount` 要先确认 BuildKit 开着。
 
@@ -283,7 +283,7 @@ BuildKit 可以让某一次 `RUN` 临时看到密钥，这一层的历史里不�
 RUN --mount=type=secret,id=npmrc,target=/root/.npmrc pnpm install --frozen-lockfile
 ```
 
-构建时加 `--secret id=npmrc,src=$HOME/.npmrc`。本仓库按 lockfile 安装公开依赖，一般用不上；私有 npm 源才需要。节点上的 Kubernetes 版本见 [Kubernetes 时间线](../kubernetes/01-version-timeline.md)。Docker 29 和 k8s 1.36 没有绑定关系。
+构建时加 `--secret id=npmrc,src=$HOME/.npmrc`。按 lockfile 安装公开依赖时一般用不上；私有 npm 源才需要。节点上的 Kubernetes 版本见 [Kubernetes 时间线](../kubernetes/01-version-timeline.md)。Docker 29 和 k8s 1.36 没有绑定关系。
 
 ## 看完你应该能
 

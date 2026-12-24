@@ -136,6 +136,8 @@ export default function Home() {
         stream.flushTail();
         setMessages((prev) => fillEmptyAssistantReply(prev, botId));
       } catch (err) {
+        stream.flushTail();
+        antdMessage.error(err instanceof Error ? err.message : String(err));
         setMessages((prev) => patchAssistantOnError(prev, botId, err));
       } finally {
         setBusy(false);

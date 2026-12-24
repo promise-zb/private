@@ -14,6 +14,12 @@ const stockServerApi = OpenApiApiServer({
 
 export type ServerStockRecord = StockRecord;
 
+function apiMessage(result: unknown): string | undefined {
+  const body = result as { error?: { message?: unknown }; response?: { data?: { message?: unknown } } };
+  const message = body.error?.message ?? body.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : undefined;
+}
+
 /** GET /getStockList 分页列表 */
 export async function getStockList(params?: {
   page?: number;
@@ -28,12 +34,7 @@ export async function getStockList(params?: {
     },
   });
   if (response.data == null) {
-    return {
-      items: [],
-      total: 0,
-      page: params?.page ?? 1,
-      pageSize: params?.pageSize ?? 10,
-    };
+    throw new Error(apiMessage(response) || '加载记录列表失败');
   }
   return response.data;
 }
@@ -42,7 +43,7 @@ export async function getStockList(params?: {
 export async function createStock(payload: CreateStockRequest): Promise<ServerStockRecord> {
   const response = await stockServerApi.createStock({ body: payload });
   if (response.data == null) {
-    throw new Error('createStock: empty response');
+    throw new Error(apiMessage(response) || '保存记录失败');
   }
   return response.data;
 }
@@ -51,7 +52,7 @@ export async function createStock(payload: CreateStockRequest): Promise<ServerSt
 export async function deleteStock(payload: DeleteStockRequest): Promise<DeleteStockResponse> {
   const response = await stockServerApi.deleteStock({ body: payload });
   if (response.data == null) {
-    throw new Error('deleteStock: empty response');
+    throw new Error(apiMessage(response) || '删除记录失败');
   }
   return response.data;
 }
