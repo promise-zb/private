@@ -140,8 +140,8 @@ jobs:
             ${{ needs.prepare.outputs.image }}:latest
 
   deploy:
-    needs: [prepare, image]
-    if: ${{ always() && inputs.do_deploy && needs.prepare.result == 'success' && (needs.image.result == 'success' || needs.image.result == 'skipped') }}
+    needs: [prepare, build, image]
+    if: ${{ always() && inputs.do_deploy && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -179,7 +179,7 @@ jobs:
           OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
           REPO="$(echo '${{ github.event.repository.name }}' | tr '[:upper:]' '[:lower:]')"
           REGISTRY="ghcr.io/${OWNER}/${REPO}"
-          "${SSH[@]}" "echo '${GHCR_TOKEN}' | docker login ghcr.io -u '${GHCR_USER}' --password-stdin"
+          printf '%s' "$GHCR_TOKEN" | "${SSH[@]}" docker login ghcr.io -u "$GHCR_USER" --password-stdin
           "${SSH[@]}" "APP='${APP}' IMAGE='${IMAGE}' TAG='${TAG}' CONSOLE_REGISTRY='${REGISTRY}' COMPOSE_DIR='${DIR}' bash '${DIR}/console_docker_remote.sh'"
 
   notify:
@@ -204,9 +204,15 @@ jobs:
           BRANCH: ${{ inputs.branch }}
           TAG: ${{ needs.prepare.outputs.tag }}
           ACTOR: ${{ github.actor }}
-          COMMIT_MESSAGE: ${{ github.event.head_commit.message || github.sha }}
           PIPELINE_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          NOTIFY_ACTION: ${{ inputs.do_deploy && 'deploy' || 'image' }}
-          NOTIFY_OK: ${{ ((inputs.do_deploy && needs.deploy.result == 'success') || (!inputs.do_deploy && inputs.do_image && needs.image.result == 'success')) && 'true' || 'false' }}
-        run: node scripts/deploy/notify_console_wecom.mjs
+          DO_DEPLOY: ${{ inputs.do_deploy }}
+          DO_IMAGE: ${{ inputs.do_image }}
+          RESULT_PREPARE: ${{ needs.prepare.result }}
+          RESULT_BUILD: ${{ needs.build.result }}
+          RESULT_IMAGE: ${{ needs.image.result }}
+          RESULT_DEPLOY: ${{ needs.deploy.result }}
+        run: |
+          COMMIT_MESSAGE="$(git log -1 --pretty=%s)"
+          export COMMIT_MESSAGE
+          node scripts/deploy/notify_console_wecom.mjs

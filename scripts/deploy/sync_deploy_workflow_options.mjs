@@ -29,9 +29,7 @@ const WORKFLOWS = [
 function buildOptionsBlock(workflow) {
   const indent = '          ';
   const names = workflow.names();
-  return [`${indent}${workflow.begin}`, ...names.map((n) => `${indent}- ${n}`), `${indent}${workflow.end}`].join(
-    '\n',
-  );
+  return [`${indent}${workflow.begin}`, ...names.map((n) => `${indent}- ${n}`), `${indent}${workflow.end}`].join('\n');
 }
 
 function injectIntoWorkflow(workflow, content) {

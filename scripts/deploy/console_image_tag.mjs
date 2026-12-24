@@ -11,7 +11,7 @@
  *   IMAGE_TIME — 覆盖时间，格式 YYYYMMDDHHmm；未设时用 Asia/Shanghai 当前时间
  *   GIT_SHA — 覆盖 commit；未设时读当前 HEAD
  */
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -36,7 +36,7 @@ function shanghaiStamp(date = new Date()) {
 function gitSha8() {
   const fromEnv = (process.env.GIT_SHA ?? '').trim();
   if (fromEnv) return fromEnv.slice(0, 8);
-  return execSync('git rev-parse HEAD', { cwd: REPO_ROOT, encoding: 'utf8' }).trim().slice(0, 8);
+  return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim().slice(0, 8);
 }
 
 function readVersion(app) {
@@ -59,7 +59,9 @@ function readVersion(app) {
 const app = (process.argv[2] ?? '').trim();
 const apps = listWorkspaceAppNames();
 if (!app || (app !== 'gateway' && !apps.includes(app))) {
-  console.error(`用法: node ${path.relative(REPO_ROOT, path.join(__dirname, 'console_image_tag.mjs'))} <${['gateway', ...apps].join('|')}>`);
+  console.error(
+    `用法: node ${path.relative(REPO_ROOT, path.join(__dirname, 'console_image_tag.mjs'))} <${['gateway', ...apps].join('|')}>`,
+  );
   process.exit(1);
 }
 

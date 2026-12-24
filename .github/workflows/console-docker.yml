@@ -1,6 +1,7 @@
 # console 前端流水线：先扫描，再按子应用单独打 hybrid 镜像、单独部署。
 # 镜像 tag：v{version}-{YYYYMMDDHHmm}-{commit8}-hybrid，平台仅 linux/amd64 + linux/arm64。
 # 推 GHCR。部署机 Secret：CONSOLE_DEPLOY_HOST、CONSOLE_DEPLOY_USER、CONSOLE_DEPLOY_SSH_KEY；可选 CONSOLE_DEPLOY_PATH。
+# 配置 WECOM_WEBHOOK_URL 后，每个应用流水线结束会向企业微信群发送结果卡片。
 name: Console Docker 流水线
 
 run-name: "${{ github.event_name == 'push' && github.event.head_commit.message || format('{0} · {1} · {2}', inputs.branch, inputs.scope, inputs.action) }}"

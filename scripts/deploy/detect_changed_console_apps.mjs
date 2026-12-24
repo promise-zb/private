@@ -9,7 +9,7 @@
  *
  * 标准输出 JSON：{"apps":["login"],"gateway":false}
  */
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import { listWorkspaceAppNames, REPO_ROOT } from './repo_apps.mjs';
 
 const SHARED_EXACT = [
@@ -32,9 +32,23 @@ function argValue(flag) {
   return (process.argv[i + 1] ?? '').trim();
 }
 
+function assertGitRef(ref) {
+  if (!/^[A-Za-z0-9._/~^-]+$/.test(ref)) {
+    console.error(`非法 git 引用: ${ref}`);
+    process.exit(1);
+  }
+}
+
 function changedFiles(base, head) {
-  const range = base ? `${base}...${head}` : head;
-  const out = execSync(`git diff --name-only ${range}`, { cwd: REPO_ROOT, encoding: 'utf8' });
+  assertGitRef(head);
+  const args = ['diff', '--name-only'];
+  if (base) {
+    assertGitRef(base);
+    args.push(`${base}...${head}`);
+  } else {
+    args.push(head);
+  }
+  const out = execFileSync('git', args, { cwd: REPO_ROOT, encoding: 'utf8' });
   return out
     .split('\n')
     .map((s) => s.trim())
@@ -66,7 +80,7 @@ const head = argValue('--head') || process.env.GITHUB_SHA || 'HEAD';
 let base = argValue('--base') || process.env.DETECT_BASE || '';
 if (!base || /^0+$/.test(base)) {
   try {
-    base = execSync('git rev-parse HEAD~1', { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
+    base = execFileSync('git', ['rev-parse', 'HEAD~1'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
   } catch {
     process.stdout.write(`${JSON.stringify({ apps, gateway: true })}\n`);
     process.exit(0);
@@ -74,9 +88,7 @@ if (!base || /^0+$/.test(base)) {
 }
 
 const files = changedFiles(base, head);
-const shared = files.some(
-  (f) => SHARED_EXACT.includes(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)),
-);
+const shared = files.some((f) => SHARED_EXACT.includes(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)));
 const gateway = shared || files.some((f) => GATEWAY_PATHS.includes(f));
 const touched = new Set();
 

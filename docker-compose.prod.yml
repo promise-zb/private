@@ -4,7 +4,7 @@ name: private-console
 
 services:
   gateway:
-    image: ${CONSOLE_REGISTRY:-private}/console-gateway:${IMAGE_TAG_GATEWAY:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-gateway:${IMAGE_TAG_GATEWAY:-latest}
     ports:
       - '8080:80'
     depends_on:
@@ -19,28 +19,28 @@ services:
       - poetry
 
   main:
-    image: ${CONSOLE_REGISTRY:-private}/console-main:${IMAGE_TAG_MAIN:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-main:${IMAGE_TAG_MAIN:-latest}
 
   agent:
-    image: ${CONSOLE_REGISTRY:-private}/console-agent:${IMAGE_TAG_AGENT:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-agent:${IMAGE_TAG_AGENT:-latest}
 
   blog:
-    image: ${CONSOLE_REGISTRY:-private}/console-blog:${IMAGE_TAG_BLOG:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-blog:${IMAGE_TAG_BLOG:-latest}
 
   admin:
-    image: ${CONSOLE_REGISTRY:-private}/console-admin:${IMAGE_TAG_ADMIN:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-admin:${IMAGE_TAG_ADMIN:-latest}
 
   skill:
-    image: ${CONSOLE_REGISTRY:-private}/console-skill:${IMAGE_TAG_SKILL:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-skill:${IMAGE_TAG_SKILL:-latest}
 
   resume:
-    image: ${CONSOLE_REGISTRY:-private}/console-resume:${IMAGE_TAG_RESUME:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-resume:${IMAGE_TAG_RESUME:-latest}
 
   utils:
-    image: ${CONSOLE_REGISTRY:-private}/console-utils:${IMAGE_TAG_UTILS:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-utils:${IMAGE_TAG_UTILS:-latest}
 
   login:
-    image: ${CONSOLE_REGISTRY:-private}/console-login:${IMAGE_TAG_LOGIN:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-login:${IMAGE_TAG_LOGIN:-latest}
 
   poetry:
-    image: ${CONSOLE_REGISTRY:-private}/console-poetry:${IMAGE_TAG_POETRY:-latest}
+    image: ${CONSOLE_REGISTRY:-private}-console-poetry:${IMAGE_TAG_POETRY:-latest}

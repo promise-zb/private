@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 /**
  * 向企业微信群发送 console 子应用镜像/部署结果。
- * 未设置 WECOM_WEBHOOK_URL 时跳过。NOTIFY_DRY_RUN=1 时只打印卡片 JSON。
+ * 未设置 WECOM_WEBHOOK_URL 时跳过。NOTIFY_DRY_RUN=1 时只打印将要发送的内容。
  */
+import { pathToFileURL } from 'node:url';
+
 const WECOM_BY_GITHUB = {
   'promise-zb': { userid: 'Promise', name: 'Promise' },
 };
@@ -31,9 +33,22 @@ function shanghaiNow(date = new Date()) {
   return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}:${get('second')}`;
 }
 
-function actorLabel(login) {
-  if (!login) return '';
-  return WECOM_BY_GITHUB[login]?.name || login;
+function firstLine(text) {
+  return (text ?? '').split(/\r?\n/, 1)[0].trim();
+}
+
+function actorOf(login) {
+  if (!login) return undefined;
+  return WECOM_BY_GITHUB[login] ?? { userid: '', name: login };
+}
+
+export function notifyOutcome(env = process.env) {
+  const doDeploy = (env.DO_DEPLOY ?? '').trim() === 'true';
+  const doImage = (env.DO_IMAGE ?? '').trim() === 'true';
+  if (!doDeploy && !doImage) return undefined;
+  const action = doDeploy ? 'deploy' : 'image';
+  const ok = doDeploy ? (env.RESULT_DEPLOY ?? '').trim() === 'success' : (env.RESULT_IMAGE ?? '').trim() === 'success';
+  return { action, ok };
 }
 
 export function renderConsoleDeployCard(input) {
@@ -43,6 +58,7 @@ export function renderConsoleDeployCard(input) {
   const title = `[console] ${input.app} ${action}${result}!`;
   const pipeline = input.pipelineUrl;
   const logUrl = input.logUrl || pipeline;
+  const actor = actorOf(input.actor);
   return {
     card_type: 'text_notice',
     source: {
@@ -51,7 +67,7 @@ export function renderConsoleDeployCard(input) {
     },
     main_title: {
       title,
-      desc: actorLabel(input.actor),
+      desc: actor?.name ?? '',
     },
     emphasis_content: {
       title: result,
@@ -61,7 +77,7 @@ export function renderConsoleDeployCard(input) {
       { keyname: '执行时间', value: input.time },
       { keyname: '镜像版本', value: input.tag || '-' },
       { keyname: '当前分支', value: input.branch },
-      { keyname: '最新提交', value: input.commit || '-' },
+      { keyname: '最新提交', value: firstLine(input.commit) || '-' },
     ],
     jump_list: [
       { type: 1, url: pipeline, title: '查看 Pipeline' },
@@ -71,11 +87,29 @@ export function renderConsoleDeployCard(input) {
   };
 }
 
-async function sendCard(webhook, card) {
+export function renderConsoleDeployMarkdown(input) {
+  const card = renderConsoleDeployCard(input);
+  const actor = actorOf(input.actor);
+  const mention = actor?.userid ? `<@${actor.userid}>` : actor?.name ? `@${actor.name}` : '';
+  const lines = [
+    `## ${card.main_title.title}`,
+    '',
+    `> 执行时间：${input.time}`,
+    `> 镜像版本：${input.tag || '-'}`,
+    `> 当前分支：${input.branch}`,
+    `> 最新提交：${firstLine(input.commit) || '-'}`,
+    '',
+    `[查看 Pipeline](${input.pipelineUrl}) · [查看 JOB 日志](${input.logUrl || input.pipelineUrl})`,
+  ];
+  if (mention) lines.push('', mention);
+  return lines.join('\n');
+}
+
+async function postWecom(webhook, payload) {
   const res = await fetch(webhook, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ msgtype: 'template_card', template_card: card }),
+    body: JSON.stringify(payload),
   });
   const body = await res.json().catch(() => undefined);
   if (!res.ok || body?.errcode !== 0) {
@@ -84,11 +118,15 @@ async function sendCard(webhook, card) {
 }
 
 async function main() {
-  const webhook = (process.env.WECOM_WEBHOOK_URL ?? '').trim();
-  const card = renderConsoleDeployCard({
+  const outcome = notifyOutcome();
+  if (!outcome) {
+    console.error('当前流水线既不打镜像也不部署，跳过企业微信通知');
+    return;
+  }
+  const input = {
     app: required('APP'),
-    action: (process.env.NOTIFY_ACTION ?? 'deploy').trim() === 'image' ? 'image' : 'deploy',
-    ok: (process.env.NOTIFY_OK ?? '').trim() === 'true',
+    action: outcome.action,
+    ok: outcome.ok,
     time: (process.env.NOTIFY_TIME ?? '').trim() || shanghaiNow(),
     tag: (process.env.TAG ?? '').trim(),
     branch: required('BRANCH'),
@@ -96,21 +134,34 @@ async function main() {
     actor: (process.env.ACTOR ?? '').trim(),
     pipelineUrl: required('PIPELINE_URL'),
     logUrl: (process.env.LOG_URL ?? '').trim(),
-  });
+  };
+  const card = renderConsoleDeployCard(input);
+  const markdown = renderConsoleDeployMarkdown(input);
   if ((process.env.NOTIFY_DRY_RUN ?? '').trim() === '1') {
-    process.stdout.write(`${JSON.stringify(card, null, 2)}\n`);
+    process.stdout.write(`${JSON.stringify({ card, markdown }, null, 2)}\n`);
     return;
   }
+  const webhook = (process.env.WECOM_WEBHOOK_URL ?? '').trim();
   if (!webhook) {
     console.error('未设置 WECOM_WEBHOOK_URL，跳过企业微信通知');
     return;
   }
-  await sendCard(webhook, card);
+  try {
+    await postWecom(webhook, { msgtype: 'template_card', template_card: card });
+  } catch (err) {
+    console.error(`卡片发送失败，改发 markdown：${err instanceof Error ? err.message : err}`);
+    await postWecom(webhook, { msgtype: 'markdown', markdown: { content: markdown.slice(0, 4000) } });
+    console.error('已发送企业微信通知');
+    return;
+  }
+  const actor = actorOf(input.actor);
+  if (actor?.userid) {
+    await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
+  }
   console.error('已发送企业微信通知');
 }
 
-const entry = process.argv[1] && new URL(`file://${process.argv[1]}`).href === import.meta.url;
-if (entry || process.argv[1]?.endsWith('notify_console_wecom.mjs')) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   main().catch((err) => {
     console.error(err instanceof Error ? err.message : err);
     process.exit(1);

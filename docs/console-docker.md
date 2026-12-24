@@ -60,7 +60,7 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 
 推送到 `main` 时按 diff 决定应用。也可以在 Actions 里手动选范围，并选择只打镜像、只部署，或两者都做。
 
-镜像推到 `ghcr.io/<owner>/<repo>-console-<app>:<tag>`。部署机需要这些 Secret：
+镜像推到 `ghcr.io/<owner>/<repo>-console-<app>:<tag>`。生产 Compose 使用同一名字：`${CONSOLE_REGISTRY}-console-<app>`。部署机需要这些 Secret：
 
 | Secret | 说明 |
 | --- | --- |
@@ -68,7 +68,9 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 | `CONSOLE_DEPLOY_USER` | SSH 用户 |
 | `CONSOLE_DEPLOY_SSH_KEY` | SSH 私钥 |
 | `CONSOLE_DEPLOY_PATH` | 可选，默认 `/opt/private-console` |
-| `WECOM_WEBHOOK_URL` | 可选。配置后，每个应用流水线结束会向企业微信群发送部署或镜像结果卡片 |
+| `WECOM_WEBHOOK_URL` | 可选。配置后，每个应用流水线结束会向企业微信群发送结果卡片：执行时间、镜像版本、当前分支、最新提交，以及 Pipeline、JOB 日志入口。已映射账号会再收到一条 `@` |
+
+部署成功的卡片标题形如 `[console] login 应用部署成功!`。只打镜像时标题是镜像构建。失败时标题和来源标成失败。卡片发不出去时，改发同样内容的 markdown。
 
 部署机要先装好 Docker，并能访问 GHCR。第一次把全部应用和网关都发上去。
 
