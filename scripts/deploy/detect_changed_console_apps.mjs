@@ -24,7 +24,15 @@ const SHARED_EXACT = [
 
 const SHARED_PREFIXES = ['packages/', 'api/', 'scripts/'];
 
-const GATEWAY_PATHS = ['Dockerfile.gateway', 'nginx.gateway.conf', 'docker-compose.yml', 'docker-compose.prod.yml'];
+const WORKFLOW_PATHS = ['.github/workflows/console-app.yml', '.github/workflows/console-docker.yml'];
+
+const GATEWAY_PATHS = [
+  'Dockerfile.gateway',
+  'nginx.gateway.conf',
+  'docker-compose.yml',
+  'docker-compose.prod.yml',
+  ...WORKFLOW_PATHS,
+];
 
 function argValue(flag) {
   const i = process.argv.indexOf(flag);
@@ -88,7 +96,9 @@ if (!base || /^0+$/.test(base)) {
 }
 
 const files = changedFiles(base, head);
-const shared = files.some((f) => SHARED_EXACT.includes(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)));
+const shared = files.some(
+  (f) => SHARED_EXACT.includes(f) || WORKFLOW_PATHS.includes(f) || SHARED_PREFIXES.some((p) => f.startsWith(p)),
+);
 const gateway = shared || files.some((f) => GATEWAY_PATHS.includes(f));
 const touched = new Set();
 

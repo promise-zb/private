@@ -110,7 +110,7 @@ jobs:
 
       - name: Install dependencies
         if: inputs.app != 'gateway'
-        run: pnpm install --no-frozen-lockfile
+        run: pnpm install --frozen-lockfile
 
       - name: compile
         if: inputs.app != 'gateway'
