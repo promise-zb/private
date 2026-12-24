@@ -34,5 +34,6 @@ export function loadDeployEnv(monorepoRoot) {
 export function deployTagDefine() {
   return {
     'import.meta.env.VITE_DEPLOY_TAG': JSON.stringify(process.env.VITE_DEPLOY_TAG ?? ''),
+    'import.meta.env.VITE_DEPLOY_BRANCH': JSON.stringify(process.env.VITE_DEPLOY_BRANCH ?? ''),
   };
 }

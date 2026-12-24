@@ -166,6 +166,7 @@ jobs:
             APP=${{ inputs.app }}
             DEPLOY_SCOPE=${{ inputs.app }}
             BUILD_BRANCH=${{ inputs.branch }}
+            IMAGE_TAG=${{ needs.prepare.outputs.tag }}
           tags: |
             ${{ needs.prepare.outputs.image }}:${{ needs.prepare.outputs.tag }}
             ${{ needs.prepare.outputs.image }}:latest

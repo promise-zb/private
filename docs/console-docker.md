@@ -6,7 +6,7 @@ console 里每个应用单独出镜像。改了哪个，就只重建并重启哪
 
 ## 版本和 tag
 
-子应用 `package.json` 的 `version` 从 `1.0.0` 起。镜像 tag：
+子应用 `package.json` 的 `version` 从 `1.0.0` 起。镜像 tag 会写进前端包，打开页面后控制台打印 `【main】【镜像tag】【分支名分支】`。镜像 tag：
 
 ```text
 v1.0.0-202612241004-123asdas-hybrid
@@ -26,7 +26,8 @@ node scripts/deploy/console_image_tag.mjs login
 仓库根目录：
 
 ```bash
-docker compose up -d --build
+node scripts/deploy/emit_compose_image_tags.mjs
+docker compose --env-file .env.compose.local up -d --build
 ```
 
 打开 `http://127.0.0.1:8080`。第一次要把全部应用都拉起来。
@@ -34,7 +35,8 @@ docker compose up -d --build
 只更新 login：
 
 ```bash
-docker compose up -d --build login
+node scripts/deploy/emit_compose_image_tags.mjs
+docker compose --env-file .env.compose.local up -d --build login
 ```
 
 网关和其它子应用不用动。改了 `main` 时同样只重建 `main`，站点根的 `index.html` 会一起更新。
@@ -43,7 +45,7 @@ docker compose up -d --build login
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs login)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login -t "private-console-login:${TAG}" .
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "private-console-login:${TAG}" .
 ```
 
 这个镜像只提供 `/login/` 下的真实文件。单独 `docker run` 它不能当整站用，前面要有网关。
@@ -68,9 +70,9 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 | `CONSOLE_DEPLOY_USER` | SSH 用户 |
 | `CONSOLE_DEPLOY_SSH_KEY` | SSH 私钥 |
 | `CONSOLE_DEPLOY_PATH` | 可选，默认 `/opt/private-console` |
-| `WECOM_WEBHOOK_URL` | 可选。配置后，每个应用流水线结束会向企业微信群发送结果卡片：执行时间、镜像版本、当前分支、最新提交，以及 Pipeline、JOB 日志入口。已映射账号会再收到一条 `@` |
+| `WECOM_WEBHOOK_URL` | 可选。配置后，每个应用流水线结束会向企业微信群发送一条 markdown：执行时间、镜像版本、当前分支、最新提交，以及 Pipeline、JOB 日志入口。已映射账号会在同一条消息里 `@` |
 
-部署成功的卡片标题形如 `[console] login 应用部署成功!`。只打镜像时标题是镜像构建。失败时标题和来源标成失败。卡片发不出去时，改发同样内容的 markdown。
+部署成功的标题形如 `[console] login 应用部署成功!`。只打镜像时标题是镜像构建。失败或未部署时标题用橙红色。
 
 部署机要先装好 Docker，并能访问 GHCR。第一次把全部应用和网关都发上去。
 

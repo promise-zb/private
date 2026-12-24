@@ -238,7 +238,7 @@ docker run --rm -e PORT=80 -p 8080:80 private-site:dev
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs main)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=main -t "private-console-main:${TAG}" .
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=main --build-arg IMAGE_TAG="$TAG" -t "private-console-main:${TAG}" .
 ```
 
 `APP` 默认 `main`。平台注入的 `PORT` 由同一条 `envsubst` 写进 `listen`。
