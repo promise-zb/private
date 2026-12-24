@@ -23,7 +23,7 @@
 | 接口类型 / SDK    | `@packages/openapi`：`openapi-axios-sdk`（`openapi-gen`）从 `api/*.yaml` → `packages/openapi/gen/**`    |
 | 静态检查          | Oxlint（各 app 自己的 `lint` 脚本）                                              |
 | 格式化            | Oxfmt（根 `pnpm format`）                                                        |
-| 样式              | **Stylelint**（根 `stylelint.config.mjs` + `@packages/stylelint-config`）        |
+| 样式              | **Stylelint**（`configs/stylelint.config.mjs` + `@packages/stylelint-config`）   |
 | Git               | Husky：**pre-commit** 跑 lint-staged；**commit-msg** 跑 commitlint（约定式提交） |
 
 ## 环境要求
@@ -106,7 +106,7 @@ pnpm micro-app:remove
 ├── .github/workflows/         # CI：Cloudflare 部署，以及把 dist 发到 GitHub Pages
 ├── .husky/                    # Git hooks
 ├── .vscode/                   # 推荐扩展与编辑器默认格式化等
-├── stylelint.config.mjs       # 根 Stylelint 入口
+├── configs/                   # Stylelint、commitlint、lint-staged、nginx、wrangler、Docker
 ├── pnpm-workspace.yaml
 └── package.json               # 根脚本、lint-staged、共享 devDependencies
 ```
@@ -133,7 +133,7 @@ pnpm micro-app:remove
 - **Oxlint**：各 app 自己的 `lint` 脚本负责；提交前 lint-staged 会触发根 `pnpm lint`（Turbo 调度到 apps）。
 - **Oxfmt**：格式化风格以各应用下的 `.oxfmtrc.json` 为准（若存在）；根 `pnpm format` 使用根安装的 oxfmt。注意：**oxfmt 的 `endOfLine` 需为 `lf` / `crlf` / `cr` 之一**，不支持 `auto`。
 - **Stylelint**：校验/修复 CSS、SCSS；与格式化工具分工，避免重复冲突。
-- **lint-staged**（见根 `.lintstagedrc.mjs`）：使用“函数式命令”避免把文件列表拼到 Turbo 任务后面。
+- **lint-staged**（见 `configs/lintstagedrc.mjs`）：使用“函数式命令”避免把文件列表拼到 Turbo 任务后面。
 - **commitlint**：提交信息需符合 [Conventional Commits](https://www.conventionalcommits.org/)（`@commitlint/config-conventional`）。若提交被拒，一般是**说明文案格式**问题，与某条 oxlint 规则无直接关系。
 
 ## 编辑器建议

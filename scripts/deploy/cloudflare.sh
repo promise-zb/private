@@ -39,7 +39,7 @@ if [[ "$target" == "all" || "$target" == "front" ]]; then
   echo "[deploy] 前端构建"
   pnpm run build
   echo "[deploy] 前端"
-  wrangler deploy --config "$ROOT/wrangler.jsonc"
+  wrangler deploy --config "$ROOT/configs/wrangler.jsonc"
 fi
 
 echo "[deploy] 完成"

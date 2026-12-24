@@ -68,4 +68,4 @@ jobs:
 
       - name: Deploy frontend
         if: env.TARGET == 'all' || env.TARGET == 'front'
-        run: pnpm --dir backend/api-server exec wrangler deploy --config "${{ github.workspace }}/wrangler.jsonc"
+        run: pnpm --dir backend/api-server exec wrangler deploy --config "${{ github.workspace }}/configs/wrangler.jsonc"

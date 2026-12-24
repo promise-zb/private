@@ -172,7 +172,7 @@ V2 起，插件命令是 `docker compose`。带连字符的 `docker-compose` 是
 docker compose version
 ```
 
-有输出就是 V2 插件，2026 年 CLI 可到 **v5.x**。本仓库没有 `docker-compose.yml`，这条只用来确认你读别人的文件时该敲哪一个命令。
+有输出就是 V2 插件，2026 年 CLI 可到 **v5.x**。本仓库的 Compose 文件在 `configs/docker/docker-compose.yml`，这条用来确认该敲哪一个命令。
 
 ## 中级
 
@@ -194,7 +194,7 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 ```
 
-这是教学缩略。仓库里的拷贝顺序和 `envsubst` 以根 `Dockerfile` 为准。开发不靠这张表，本机 Vite 照旧。
+这是教学缩略。仓库里的拷贝顺序和 `envsubst` 以 `configs/docker/Dockerfile` 为准。开发不靠这张表，本机 Vite 照旧。
 
 ### 旧 Engine 上先关掉新语法
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 构建前写入仓库根 `.env.deploy.local`（已 gitignore），供各应用 Vite 读取并注入 `import.meta.env.VITE_DEPLOY_TAG`。
+ * 构建前写入 `configs/.env.deploy.local`（已 gitignore），供各应用 Vite 读取并注入 `import.meta.env.VITE_DEPLOY_TAG`。
  *
  * 环境变量（可选）：
  *   IMAGE_TAG — Docker 镜像 tag，格式 v版本-YYYYMMDDHHmm-commit8-hybrid；有值时写入 VITE_DEPLOY_TAG
@@ -18,7 +18,7 @@ import { listWorkspaceAppNames } from './repo_apps.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '../..');
-const outfile = path.join(root, '.env.deploy.local');
+const outfile = path.join(root, 'configs/.env.deploy.local');
 
 const PRESETS = {
   main: { emoji: '🎉', title: '主应用' },

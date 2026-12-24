@@ -6,10 +6,10 @@
 
 ## 入门
 
-先有镜像，再谈集群。单应用用根 Dockerfile，`APP` 默认 `main`。
+先有镜像，再谈集群。单应用用 `configs/docker/Dockerfile`，`APP` 默认 `main`。
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
 得到的是 nginx 加 `dist/main`，不是 Vite。k3s 节点上的 containerd 能跑这份 OCI 镜像，节点不必再装 Docker。
@@ -29,10 +29,10 @@ pnpm exec turbo run build --filter=main
 整站改用另一份文件（全量 `dist/`，路径才是 `/main/`、`/login/`）：
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
-`Dockerfile.cvm` 执行 `pnpm run build` 和 `postbuild`。腾讯云单机步骤见 [腾讯云 CVM 部署](../../docs/tencent-cvm-docker.md)。
+`configs/docker/Dockerfile.cvm` 执行 `pnpm run build` 和 `postbuild`。腾讯云单机步骤见 [腾讯云 CVM 部署](../../docs/tencent-cvm-docker.md)。
 
 在 k3s 里看有没有默认入口：
 
@@ -42,7 +42,7 @@ kubectl get pods -A
 
 能看到 Traefik，才把 IngressClass 写成 `traefik`。
 
-最常见的一个错：在 k3s 节点上再装 Docker Engine，或把根镜像当成整站。节点已经有 containerd。qiankun 生产 base 是 `/main/`、`/login/` 等，整站用 `Dockerfile.cvm`。
+最常见的一个错：在 k3s 节点上再装 Docker Engine，或把根镜像当成整站。节点已经有 containerd。qiankun 生产 base 是 `/main/`、`/login/` 等，整站用 `configs/docker/Dockerfile.cvm`。
 
 ## 中级
 
@@ -91,7 +91,7 @@ CONTAINER-RUNTIME 是 containerd 即可。Mac 上预演用 k3d；预发和生产
 
 ## 看完你应该能
 
-- 用根 `Dockerfile` 打出 `main`，用 `Dockerfile.cvm` 打出整站
+- 用 `configs/docker/Dockerfile` 打出 `main`，用 `configs/docker/Dockerfile.cvm` 打出整站
 - 说清本仓库没有 k3s 脚本、没有 HelmChart、没有现成 YAML
 - 把 `PORT=80` 写进 Deployment，让 nginx 模板和本机 `docker run -e PORT=80` 一致
 - 在默认安装上把 IngressClass 设为 `traefik`

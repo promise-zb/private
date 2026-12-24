@@ -17,9 +17,9 @@ const SHARED_EXACT = [
   'pnpm-workspace.yaml',
   'package.json',
   'turbo.json',
-  'Dockerfile',
-  'nginx.main.conf.template',
-  'nginx.micro.conf.template',
+  'configs/docker/Dockerfile',
+  'configs/nginx/nginx.main.conf.template',
+  'configs/nginx/nginx.micro.conf.template',
 ];
 
 const SHARED_PREFIXES = ['packages/', 'api/', 'scripts/'];
@@ -27,10 +27,10 @@ const SHARED_PREFIXES = ['packages/', 'api/', 'scripts/'];
 const WORKFLOW_PATHS = ['.github/workflows/console-app.yml', '.github/workflows/console-docker.yml'];
 
 const GATEWAY_PATHS = [
-  'Dockerfile.gateway',
-  'nginx.gateway.conf',
-  'docker-compose.yml',
-  'docker-compose.prod.yml',
+  'configs/docker/Dockerfile.gateway',
+  'configs/nginx/nginx.gateway.conf',
+  'configs/docker/docker-compose.yml',
+  'configs/docker/docker-compose.prod.yml',
   ...WORKFLOW_PATHS,
 ];
 

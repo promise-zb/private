@@ -7,19 +7,19 @@
 
 ## 和现有 `Dockerfile` 的差别
 
-根目录 [`Dockerfile`](../Dockerfile) 打 **一个** console 应用，并保留 `/login/`、`/main/` 前缀，给 [按子应用部署](./console-docker.md) 用。
+[`configs/docker/Dockerfile`](../configs/docker/Dockerfile) 打 **一个** console 应用，并保留 `/login/`、`/main/` 前缀，给 [按子应用部署](./console-docker.md) 用。
 
 本仓库生产环境的 Vite `base` 是 **`/main/`、`/login/`、`/agent/` …**（与 Pages 一致）。把 `dist/main` 拷到 html **根** 会导致 JS/CSS 仍请求 `/main/assets/…` 而文件不在那。上腾讯云整站必须：
 
 1. 构建 **全部站点微前端**（`apps/console/*`），再跑 **`pnpm run postbuild`**（生成 `dist/index.html`、`404.html`）。
 2. 把 **整棵 `dist/`** 拷进 nginx。
 
-整站一个容器用 [`Dockerfile.cvm`](../Dockerfile.cvm)。要按子应用分别更新，用根 `Dockerfile` 加网关，见 [console-docker.md](./console-docker.md)。
+整站一个容器用 [`configs/docker/Dockerfile.cvm`](../configs/docker/Dockerfile.cvm)。要按子应用分别更新，用 `configs/docker/Dockerfile` 加网关，见 [console-docker.md](./console-docker.md)。
 
 ```
 本机 / CI
   pnpm build + postbuild     → dist/main dist/login … dist/index.html
-  docker build -f Dockerfile.cvm
+  docker build -f configs/docker/Dockerfile.cvm
         ↓
   推 TCR（个人版 ccr.ccs.tencentyun.com / 企业版 *.tencentcloudcr.com）
         ↓
@@ -81,12 +81,12 @@ CVM 上同样 `docker login` 一次，或把凭证放在该机器用户的 `~/.d
 SHA="$(git rev-parse --short HEAD)"
 NS=ccr.ccs.tencentyun.com/<命名空间>/web
 
-docker build -f Dockerfile.cvm -t "${NS}:${SHA}" -t "${NS}:prod" .
+docker build -f configs/docker/Dockerfile.cvm -t "${NS}:${SHA}" -t "${NS}:prod" .
 docker push "${NS}:${SHA}"
 docker push "${NS}:prod"
 ```
 
-`Dockerfile.cvm` 内是 `pnpm run build` + `pnpm run postbuild`，产物布局与 Workers 静态资源相同。构建要能访问 npm（corepack 拉 pnpm）。单应用 **`pnpm --filter <app> build`** 不够：不会跑 workspace 的 `^generate`（OpenAPI），也不生成根 `index.html`。
+`configs/docker/Dockerfile.cvm` 内是 `pnpm run build` + `pnpm run postbuild`，产物布局与 Workers 静态资源相同。构建要能访问 npm（corepack 拉 pnpm）。单应用 **`pnpm --filter <app> build`** 不够：不会跑 workspace 的 `^generate`（OpenAPI），也不生成根 `index.html`。
 
 可选：把构建丢到 GitHub Actions，Secret 里放 TCR 密码，`docker/login-action` 后 buildx push。机器只 `pull` + `run`。
 

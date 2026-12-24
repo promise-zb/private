@@ -265,7 +265,7 @@ pnpm exec oxlint --print-config -c .oxlintrc.json src
 
 ### 提交前 lint-staged 丢掉文件列表
 
-turbo 的 lint 不接受文件参数，所以 `.lintstagedrc.mjs` 用函数调用 `pnpm lint`，一次把各 app 扫完。
+turbo 的 lint 不接受文件参数，所以 `configs/lintstagedrc.mjs` 用函数调用 `pnpm lint`，一次把各 app 扫完。
 
 ```js
 '**/*.{js,jsx,ts,tsx,vue}': () => 'pnpm lint',

@@ -26,7 +26,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 
 **`deploy.yml` 里的下拉列表**由 **`pnpm run deploy:sync-workflow-options`**（脚本 `sync_deploy_workflow_options.mjs`）写入 `# deploy-workflow-options:begin`～`end` 之间；有变化才写文件，无变化则很快退出。
 
-**本地与提交**：根目录 **`.husky/pre-commit`** 会执行 **`pnpm -w lint-staged`**。**`.lintstagedrc.mjs`** 约定：当本次提交**暂存区**包含 **`apps/console/**/package.json`** 或 **`scripts/deploy/sync_deploy_workflow_options.mjs`** 时，会跑 **`pnpm deploy:sync-workflow-options`**，与手动执行相同。lint-staged 通常会把脚本改动的 **`deploy.yml`** 一并重新暂存；若你发现它未进提交，请手动 **`git add .github/workflows/deploy.yml`**。
+**本地与提交**：根目录 **`.husky/pre-commit`** 会执行 **`pnpm -w lint-staged --config configs/lintstagedrc.mjs`**。**`configs/lintstagedrc.mjs`** 约定：当本次提交**暂存区**包含 **`apps/console/**/package.json`** 或 **`scripts/deploy/sync_deploy_workflow_options.mjs`** 时，会跑 **`pnpm deploy:sync-workflow-options`**，与手动执行相同。lint-staged 通常会把脚本改动的 **`deploy.yml`** 一并重新暂存；若你发现它未进提交，请手动 **`git add .github/workflows/deploy.yml`**。
 
 **仍须把 `deploy.yml` 提交并推送**，GitHub 上「Run workflow」的下拉才会更新；CI 里单独跑构建**不会**把变更推回仓库。
 
@@ -39,7 +39,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 | 1 | Checkout | 拉取指定 `branch`。单应用合并时再去拉 `promise-zb.github.io` 的 `gh-pages`。 |
 | 2 | Setup pnpm / Node | 安装 pnpm 与 Node 20，并启用 pnpm 缓存。 |
 | 3 | Install | `pnpm install`(当前为 `-no-frozen-lockfile`)。 |
-| 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`.env.deploy.local`**。 |
+| 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`configs/.env.deploy.local`**。 |
 | 5 | Post-build(全量) | `scope == all`：`pnpm run postbuild`。 |
 | 6 | Build(单应用) | `scope != all`：**`pnpm exec turbo run build --filter=<scope>`**（同上 env；会先执行依赖的 **`^generate`**，如 **`@packages/openapi`**；勿用 `pnpm --filter` 直连 build，否则会缺 `gen/`）。 |
 | 7 | Post-build(仅 main) | `scope == main`：`postbuild`（根 `index.html` / `404.html`）。 |
@@ -79,7 +79,7 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 ## 部署标签（`VITE_DEPLOY_TAG`）
 
 - **生成与校验 scope**：**`scripts/deploy/emit_deploy_tag_env.mjs`**（根目录 **`pnpm run deploy:emit-tag-env`**）。当 **`DEPLOY_SCOPE`** 为子应用名时，须是 `apps/console/` 里的站点微前端，否则退出码 1。
-- **写入**：仓库根 **`.env.deploy.local`**（已 **gitignore**），键为 **`VITE_DEPLOY_TAG`**、**`VITE_DEPLOY_BRANCH`**（JSON 转义字符串）。
+- **写入**：**`configs/.env.deploy.local`**（已 **gitignore**），键为 **`VITE_DEPLOY_TAG`**、**`VITE_DEPLOY_BRANCH`**（JSON 转义字符串）。
 - **注入**：各应用 **`vite.config`** 通过 **`@packages/vite-build-utils/load_deploy_env`** 读取该文件，并用 **`define`** 映射到 **`import.meta.env.VITE_DEPLOY_TAG`**、**`import.meta.env.VITE_DEPLOY_BRANCH`**。
 - **打印**：各应用入口调用 **`@packages/vite-build-utils/logDeployTag`**，格式为 `【应用名】【tag】【分支名分支】`；**`pnpm dev`** 若未先执行 emit，则无 tag（静默跳过）。
 - **CI**：**`deploy.yml`** 在 Build 步骤上设置 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**，与手动触发的分支、范围一致。
@@ -104,12 +104,12 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 | ------------------------------------------------- | ----------------------------------------------------- |
 | `.github/workflows/deploy.yml`                    | GitHub Actions 部署工作流                             |
 | `.github/workflows/deploy-options-sync.yml`       | PR 时校验 scope.options 与 apps 是否一致              |
-| `scripts/deploy/emit_deploy_tag_env.mjs`          | 写入 `.env.deploy.local` / `VITE_DEPLOY_TAG`          |
+| `scripts/deploy/emit_deploy_tag_env.mjs`          | 写入 `configs/.env.deploy.local` / `VITE_DEPLOY_TAG`  |
 | `scripts/deploy/repo_apps.mjs`                    | 枚举 `apps/console/*` 子应用名                                |
 | `scripts/deploy/sync_deploy_workflow_options.mjs` | 生成/校验 deploy 下拉的 options 列表                  |
-| `packages/vite-build-utils/load_deploy_env.mjs`     | 读取 `.env.deploy.local` 并生成 Vite `define`         |
+| `packages/vite-build-utils/load_deploy_env.mjs`     | 读取 `configs/.env.deploy.local` 并生成 Vite `define` |
 | `packages/vite-build-utils/log_deploy_tag.ts`       | 运行时打印 tag                                        |
-| `.lintstagedrc.mjs` / `.husky/pre-commit`         | 提交前 lint-staged；相关路径变更时同步 **deploy.yml** |
+| `configs/lintstagedrc.mjs` / `.husky/pre-commit`  | 提交前 lint-staged；相关路径变更时同步 **deploy.yml** |
 | `scripts/postbuild.sh`                            | 全量/ main 单应用后的根入口与 `404.html`              |
 | `scripts/deploy/merge_app_dist_to_deploy.sh`      | 单应用部署时合并 gh-pages                             |
 | `package.json` → `build` / `postbuild`            | 全量构建与后处理入口                                  |

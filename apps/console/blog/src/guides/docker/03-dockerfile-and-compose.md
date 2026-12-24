@@ -1,6 +1,6 @@
 # 3. Dockerfile 与 Compose
 
-Dockerfile 是生产镜像的菜谱。Compose 是本机把多个容器一起拉起来的文件。本仓库有根 `Dockerfile` 和整站用的 `Dockerfile.cvm`，**没有** `docker-compose.yml`。开发继续本机 Node + Vite。
+Dockerfile 是生产镜像的菜谱。Compose 是本机把多个容器一起拉起来的文件。本仓库有 `configs/docker/Dockerfile`、整站用的 `configs/docker/Dockerfile.cvm`，以及 `configs/docker/docker-compose.yml`。开发继续本机 Node + Vite。
 
 菜谱里的每一条指令做一件事。下面按「构建时」和「运行时」分开记，再学会读一份 Compose 的 `services`、`volumes`、`networks`。
 
@@ -127,7 +127,7 @@ RUN pnpm exec turbo run build --filter=${APP}
 ```
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
 不传 `--build-arg` 时就是默认的 `main`。`ARG` 写在 `FROM` 之前时，只对那一行 `FROM` 可见。
@@ -140,7 +140,7 @@ docker build --build-arg APP=main -t private-main:dev .
 EXPOSE 80
 ```
 
-真正打开主机端口的是 `docker run -p 8080:80`。本仓库根 Dockerfile 没有 `EXPOSE`，端口以运行时的 `PORT` 和 `-p` 为准。
+真正打开主机端口的是 `docker run -p 8080:80`。本仓库 `configs/docker/Dockerfile` 没有 `EXPOSE`，端口以运行时的 `PORT` 和 `-p` 为准。
 
 ### ENTRYPOINT 是固定入口
 
@@ -173,7 +173,7 @@ RUN pnpm install --frozen-lockfile
 COPY apps ./apps
 ```
 
-这是常见顺序。根 `Dockerfile` 把应用目录放在 `pnpm install` 之前，那些目录变化时安装会重做，再执行 `pnpm exec turbo run build --filter=${APP}`。
+这是常见顺序。`configs/docker/Dockerfile` 把应用目录放在 `pnpm install` 之前，那些目录变化时安装会重做，再执行 `pnpm exec turbo run build --filter=${APP}`。
 
 ### shell 形式的 CMD 多包一层壳
 
@@ -220,7 +220,7 @@ COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 nginx 配置是模板，容器启动时用 `envsubst` 把 `${PORT}` 写进 `listen`，再前台运行。
 
 ```dockerfile
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY configs/nginx/nginx.conf.template /etc/nginx/templates/default.conf.template
 CMD ["/bin/sh", "-c", "envsubst '$$PORT' < /etc/nginx/templates/default.conf.template > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
 ```
 
@@ -234,7 +234,7 @@ Dockerfile 里写成 `$$PORT`，是为了把 `$PORT` 交给容器里的 shell。
 try_files $uri $uri/ /index.html;
 ```
 
-这行在 `nginx.conf.template`，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置，见 [和本仓库](./04-this-repo.md)。
+这行在 `configs/nginx/nginx.conf.template`，不在 Vite 配置里。刷新 `/main/xxx` 还能打开，靠的是整站镜像里的这份配置，见 [和本仓库](./04-this-repo.md)。
 
 ### 过滤一个子应用用 ARG
 
@@ -246,7 +246,7 @@ ENV APP=$APP
 RUN pnpm exec turbo run build --filter=${APP}
 ```
 
-整站不要用这个过滤。`Dockerfile.cvm` 跑的是 `pnpm run build` 再加 `postbuild`，然后拷贝整棵 `dist`。
+整站不要用这个过滤。`configs/docker/Dockerfile.cvm` 跑的是 `pnpm run build` 再加 `postbuild`，然后拷贝整棵 `dist`。
 
 ### BuildKit 才有缓存挂载
 
@@ -258,7 +258,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm \
     pnpm install --frozen-lockfile
 ```
 
-可选自 **≥18.09**，Engine **≥23** 默认就是 BuildKit。旧 builder 见到 `RUN --mount` 会报语法错。根 Dockerfile 目前用的是普通 `RUN`。
+可选自 **≥18.09**，Engine **≥23** 默认就是 BuildKit。旧 builder 见到 `RUN --mount` 会报语法错。`configs/docker/Dockerfile` 目前用的是普通 `RUN`。
 
 ### dockerignore 和 gitignore 各管一摊
 
@@ -287,7 +287,7 @@ services:
       PORT: "80"
 ```
 
-命令是 `docker compose up -d`，中间有空格，这是 V2。带连字符的 `docker-compose` 是 V1，**2023-07** 停更。本仓库没有这份文件，示例只为了能读别人的仓库。
+命令是 `docker compose up -d`，中间有空格，这是 V2。带连字符的 `docker-compose` 是 V1，**2023-07** 停更。本仓库的 Compose 文件在 `configs/docker/docker-compose.yml`。
 
 ### ports 才映射到你的电脑
 
@@ -417,7 +417,7 @@ services:
       retries: 3
 ```
 
-`test` 用 exec 数组，和 Dockerfile 的 `CMD` 形式一样。本仓库没有 Compose 文件，这份片段用来读别人的 `compose.yaml`。
+`test` 用 exec 数组，和 Dockerfile 的 `CMD` 形式一样。本仓库的 Compose 文件在 `configs/docker/`，这份片段用来读别人的 `compose.yaml`。
 
 ### 密钥挂载只在一次 RUN 里可见
 
@@ -452,10 +452,10 @@ services:
 
 ### 整站菜谱换文件名
 
-根目录的默认文件名是 `Dockerfile`。整站用 `-f` 指向 `Dockerfile.cvm`。
+本仓库的单应用文件是 `configs/docker/Dockerfile`，构建时用 `-f` 指向它。整站用 `-f` 指向 `configs/docker/Dockerfile.cvm`。
 
 ```bash
-docker build -f Dockerfile.cvm -t private-site:dev .
+docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
 ```
 
 这份文件同样是两阶段：builder 里 `pnpm run build && pnpm run postbuild`，runtime 把整棵 `/repo/dist` 拷进 html。腾讯云步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
@@ -468,7 +468,7 @@ docker build -f Dockerfile.cvm -t private-site:dev .
 docker compose config --services
 ```
 
-有输出就说明当前目录有 Compose 文件。本仓库这条会失败，因为没有 `docker-compose.yml`。生产集群一般也不跑 Compose，同一份镜像改用 Deployment 和 Service，见 [Kubernetes](../kubernetes/)。
+有输出就说明当前目录有 Compose 文件。本仓库的文件在 `configs/docker/docker-compose.yml`，要加 `-f`。生产集群一般也不跑 Compose，同一份镜像改用 Deployment 和 Service，见 [Kubernetes](../kubernetes/)。
 
 ## 看完你应该能
 

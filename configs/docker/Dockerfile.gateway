@@ -1,4 +1,4 @@
 # 按路径把请求转到各个子应用容器。页面刷新时子应用 404 会回主应用壳。
 FROM nginx:alpine
 
-COPY nginx.gateway.conf /etc/nginx/conf.d/default.conf
+COPY configs/nginx/nginx.gateway.conf /etc/nginx/conf.d/default.conf

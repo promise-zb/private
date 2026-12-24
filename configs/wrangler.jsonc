@@ -3,7 +3,7 @@
   "account_id": "3ce405b7362f57495e63126b1219ba3b",
   "compatibility_date": "2026-12-10",
   "assets": {
-    "directory": "./dist",
+    "directory": "../dist",
     "not_found_handling": "single-page-application"
   }
 }

@@ -80,7 +80,7 @@ Service 的组一直是 `v1`。Deployment 则要写 `apps/v1`，那是 **≥1.9*
 **1.24（2022-05）** 去掉的是 dockershim。OCI 镜像的格式没变。
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
 ```
 
 节点用 containerd 跑这份镜像。构建留在装了 Engine 的机器上，细节见 [Docker](../docker/)。k3s 的 tag 把上游补丁写在前面，读法见 [k3s 时间线](../k3s/01-version-timeline.md)。

@@ -1,1 +1,1 @@
-pnpm -w lint-staged --concurrent false
+pnpm -w lint-staged --config configs/lintstagedrc.mjs --concurrent false

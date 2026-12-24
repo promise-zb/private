@@ -130,7 +130,7 @@ jobs:
 
       - name: compile gateway
         if: inputs.app == 'gateway'
-        run: test -f Dockerfile.gateway && test -f nginx.gateway.conf
+        run: test -f configs/docker/Dockerfile.gateway && test -f configs/nginx/nginx.gateway.conf
 
   image:
     needs: [prepare, build]
@@ -159,7 +159,7 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           context: .
-          file: ${{ inputs.app == 'gateway' && 'Dockerfile.gateway' || 'Dockerfile' }}
+          file: ${{ inputs.app == 'gateway' && 'configs/docker/Dockerfile.gateway' || 'configs/docker/Dockerfile' }}
           platforms: linux/amd64,linux/arm64
           push: true
           build-args: |
@@ -209,7 +209,7 @@ jobs:
           SSH=(ssh -i ~/.ssh/id_deploy -o IdentitiesOnly=yes "${USER}@${HOST}")
           SCP=(scp -i ~/.ssh/id_deploy -o IdentitiesOnly=yes)
           "${SSH[@]}" "mkdir -p '${DIR}'"
-          "${SCP[@]}" docker-compose.prod.yml scripts/deploy/console_docker_remote.sh "${USER}@${HOST}:${DIR}/"
+          "${SCP[@]}" configs/docker/docker-compose.prod.yml scripts/deploy/console_docker_remote.sh "${USER}@${HOST}:${DIR}/"
           "${SSH[@]}" "chmod +x '${DIR}/console_docker_remote.sh'"
           OWNER="$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')"
           REPO="$(echo '${{ github.event.repository.name }}' | tr '[:upper:]' '[:lower:]')"

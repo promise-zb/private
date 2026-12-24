@@ -1,5 +1,5 @@
 /**
- * 从 monorepo 根目录读取 `.env.deploy.local`，将其中 `VITE_*` 行写入当前进程的 `process.env`（供 Vite `define` 使用）。
+ * 从 `configs/.env.deploy.local` 读取 `VITE_*` 行，写入当前进程的 `process.env`（供 Vite `define` 使用）。
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -8,7 +8,7 @@ import path from 'node:path';
  * @param {string} monorepoRoot 含 `apps/`、`scripts/` 的仓库根绝对路径
  */
 export function loadDeployEnv(monorepoRoot) {
-  const file = path.join(monorepoRoot, '.env.deploy.local');
+  const file = path.join(monorepoRoot, 'configs/.env.deploy.local');
   if (!fs.existsSync(file)) return;
   const text = fs.readFileSync(file, 'utf8');
   for (const line of text.split('\n')) {

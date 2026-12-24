@@ -3,8 +3,8 @@ name: private-console
 services:
   gateway:
     build:
-      context: .
-      dockerfile: Dockerfile.gateway
+      context: ../..
+      dockerfile: configs/docker/Dockerfile.gateway
     ports:
       - '8080:80'
     depends_on:
@@ -20,8 +20,8 @@ services:
 
   main:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: main
         IMAGE_TAG: ${IMAGE_TAG_MAIN:-}
@@ -29,8 +29,8 @@ services:
 
   agent:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: agent
         IMAGE_TAG: ${IMAGE_TAG_AGENT:-}
@@ -38,8 +38,8 @@ services:
 
   blog:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: blog
         IMAGE_TAG: ${IMAGE_TAG_BLOG:-}
@@ -47,8 +47,8 @@ services:
 
   admin:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: admin
         IMAGE_TAG: ${IMAGE_TAG_ADMIN:-}
@@ -56,8 +56,8 @@ services:
 
   skill:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: skill
         IMAGE_TAG: ${IMAGE_TAG_SKILL:-}
@@ -65,8 +65,8 @@ services:
 
   resume:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: resume
         IMAGE_TAG: ${IMAGE_TAG_RESUME:-}
@@ -74,8 +74,8 @@ services:
 
   utils:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: utils
         IMAGE_TAG: ${IMAGE_TAG_UTILS:-}
@@ -83,8 +83,8 @@ services:
 
   login:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: login
         IMAGE_TAG: ${IMAGE_TAG_LOGIN:-}
@@ -92,8 +92,8 @@ services:
 
   poetry:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..
+      dockerfile: configs/docker/Dockerfile
       args:
         APP: poetry
         IMAGE_TAG: ${IMAGE_TAG_POETRY:-}
