@@ -19,13 +19,18 @@ ENV_FILE="$COMPOSE_DIR/.env"
 LOCK_FILE="$COMPOSE_DIR/.env.lock"
 touch "$ENV_FILE" "$LOCK_FILE"
 
+escape_sed_repl() {
+  printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'
+}
+
 upsert_env() {
   local key="$1"
   local value="$2"
-  local tmp
+  local tmp escaped
   tmp="$(mktemp "${ENV_FILE}.XXXXXX")"
+  escaped="$(escape_sed_repl "$value")"
   if grep -q "^${key}=" "$ENV_FILE"; then
-    sed "s|^${key}=.*|${key}=${value}|" "$ENV_FILE" > "$tmp"
+    sed "s|^${key}=.*|${key}=${escaped}|" "$ENV_FILE" > "$tmp"
   else
     cat "$ENV_FILE" > "$tmp"
     printf '%s=%s\n' "$key" "$value" >> "$tmp"

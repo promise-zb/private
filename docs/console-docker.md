@@ -76,7 +76,7 @@ docker compose -f docker-compose.prod.yml up -d --no-deps login
 
 ## 刷新为什么还能回到主应用
 
-子应用镜像里没有 `index.html`，入口是 `entry.html`。浏览器打开 `/login/` 时，子应用容器返回 404，网关改回主应用的页面壳，再由 qiankun 去拉 `/login/entry.html`。
+子应用镜像里没有 `index.html`，入口是 `entry.html`。浏览器打开 `/login/` 时，子应用容器返回 404，网关改回主应用的页面壳，再由 qiankun 去拉 `/login/entry.html`。`/login/assets/*.js` 这类静态资源缺失时仍返回 404，不会换成主应用 HTML。
 
 ## 什么时候要重发多个应用
 
