@@ -108,6 +108,7 @@ if (shared) {
   for (const file of files) {
     const m = file.match(/^apps\/console\/([^/]+)\//);
     if (m && apps.includes(m[1])) touched.add(m[1]);
+    if (file.startsWith('utils/wechat-account-article/') && apps.includes('poetry')) touched.add('poetry');
   }
 }
 

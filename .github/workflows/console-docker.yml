@@ -15,6 +15,7 @@ on:
       - 'packages/**'
       - 'api/**'
       - 'scripts/**'
+      - 'utils/wechat-account-article/**'
       - 'Dockerfile'
       - 'Dockerfile.gateway'
       - 'nginx.main.conf.template'
