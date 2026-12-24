@@ -79,7 +79,7 @@ export const appSeoPresets = {
   main: {
     title: '张博 工作台 | 控制台',
     description:
-      '张博的个人工作台：基于 pnpm workspace 与 qiankun，主应用承载布局与微前端容器，子应用独立构建并按路由挂载。',
+      '张博的个人工作台：基于 pnpm workspace 与 qiankun，主应用承载布局与子应用挂载，线上发到 Cloudflare Workers 和 GitHub Pages。',
     keywords: 'zhangbo, 张博, 微前端, qiankun, React, Vite, 工作台, monorepo',
     pathname: '/home',
   },

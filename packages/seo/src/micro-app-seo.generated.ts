@@ -18,7 +18,7 @@ export const microAppSeoPresets = {
   },
   blog: {
     title: "从 0 到 1 | 张博",
-    description: "给新手的技术教程，从语言、构建工具到容器，按章节阅读。",
+    description: "给新手的技术教程，从语言、构建工具到 Docker、Kubernetes、k3s，按章节阅读。",
     keywords: "zhangbo, 张博, 教程, 从0到1, TypeScript, React, Vite, Docker",
   },
   utils: {

@@ -31,7 +31,7 @@ export const MICRO_APP_SUB_APPS = [
     path: '/blog',
     devPort: '9002',
     role: '子应用',
-    desc: '从 0 到 1 的技术教程：语言、构建工具和容器，按卡片进入分章阅读。',
+    desc: '从 0 到 1 的技术教程：语言、构建工具，以及 Docker、Kubernetes、k3s，按卡片进入分章阅读。',
   },
   {
     key: 'utils',
