@@ -50,10 +50,11 @@ docker buildx build -f configs/docker/Dockerfile --platform linux/amd64,linux/ar
 
 这个镜像只提供 `/login/` 下的真实文件。单独 `docker run` 它不能当整站用，前面要有网关。
 
-生产机用已推送的镜像：
+生产机用已推送的镜像。部署目录里只有流水线拷过去的 `docker-compose.prod.yml` 和 `.env`：
 
 ```bash
-docker compose -f configs/docker/docker-compose.prod.yml up -d --no-deps login
+cd "${COMPOSE_DIR:-/opt/private-console}"
+docker compose -f docker-compose.prod.yml --env-file .env up -d --no-deps login
 ```
 
 ## GitHub Actions
