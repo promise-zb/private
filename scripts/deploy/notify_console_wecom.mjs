@@ -69,48 +69,15 @@ export function notifyOutcome(env = process.env) {
   return { action, ok };
 }
 
-export function renderConsoleDeployCard(input) {
-  const ok = input.ok;
-  const action = input.action === 'image' ? '镜像构建' : '应用部署';
-  const result = input.skipped ? '未部署' : ok ? '成功' : '失败';
-  const title = input.skipped ? `[console] ${input.app} 未部署!` : `[console] ${input.app} ${action}${result}!`;
-  const pipeline = input.pipelineUrl;
-  const logUrl = input.logUrl || pipeline;
-  const actor = actorOf(input.actor);
-  return {
-    card_type: 'text_notice',
-    source: {
-      desc: input.skipped ? '未部署' : ok ? '成功' : '失败',
-      desc_color: ok ? 3 : 2,
-    },
-    main_title: {
-      title,
-      desc: actor?.name ?? '',
-    },
-    emphasis_content: {
-      title: result,
-      desc: action,
-    },
-    horizontal_content_list: [
-      { keyname: '执行时间', value: input.time },
-      { keyname: '镜像版本', value: input.tag || '-' },
-      { keyname: '当前分支', value: input.branch },
-      { keyname: '最新提交', value: firstLine(input.commit) || '-' },
-    ],
-    jump_list: [
-      { type: 1, url: pipeline, title: '查看 Pipeline' },
-      { type: 1, url: logUrl, title: '查看 JOB 日志' },
-    ],
-    card_action: { type: 1, url: pipeline },
-  };
-}
-
 export function renderConsoleDeployMarkdown(input) {
-  const card = renderConsoleDeployCard(input);
+  const action = input.action === 'image' ? '镜像构建' : '应用部署';
+  const result = input.skipped ? '未部署' : input.ok ? '成功' : '失败';
+  const title = input.skipped ? `[console] ${input.app} 未部署!` : `[console] ${input.app} ${action}${result}!`;
+  const color = input.ok && !input.skipped ? 'info' : 'warning';
   const actor = actorOf(input.actor);
   const mention = actor?.userid ? `<@${actor.userid}>` : actor?.name ? `@${actor.name}` : '';
   const lines = [
-    `## ${card.main_title.title}`,
+    `## <font color="${color}">${title}</font>`,
     '',
     `> 执行时间：${input.time}`,
     `> 镜像版本：${input.tag || '-'}`,
@@ -154,10 +121,9 @@ async function main() {
     pipelineUrl: required('PIPELINE_URL'),
     logUrl: (process.env.LOG_URL ?? '').trim(),
   };
-  const card = renderConsoleDeployCard(input);
   const markdown = renderConsoleDeployMarkdown(input);
   if ((process.env.NOTIFY_DRY_RUN ?? '').trim() === '1') {
-    process.stdout.write(`${JSON.stringify({ card, markdown }, null, 2)}\n`);
+    process.stdout.write(`${markdown}\n`);
     return;
   }
   const webhook = (process.env.WECOM_WEBHOOK_URL ?? '').trim();
@@ -166,20 +132,7 @@ async function main() {
     return;
   }
   try {
-    try {
-      await postWecom(webhook, { msgtype: 'template_card', template_card: card });
-    } catch (err) {
-      console.error(`卡片发送失败，改发 markdown：${err instanceof Error ? err.message : err}`);
-      await postWecom(webhook, { msgtype: 'markdown', markdown: { content: markdown.slice(0, 4000) } });
-    }
-    const actor = actorOf(input.actor);
-    if (actor?.userid) {
-      try {
-        await postWecom(webhook, { msgtype: 'markdown', markdown: { content: `<@${actor.userid}>` } });
-      } catch (err) {
-        console.error(`@ 通知发送失败：${err instanceof Error ? err.message : err}`);
-      }
-    }
+    await postWecom(webhook, { msgtype: 'markdown', markdown: { content: markdown.slice(0, 4000) } });
     console.error('已发送企业微信通知');
   } catch (err) {
     console.error(`企业微信通知发送失败：${err instanceof Error ? err.message : err}`);

@@ -25,9 +25,11 @@ RUN pnpm install --frozen-lockfile
 ARG APP=main
 ARG DEPLOY_SCOPE=main
 ARG BUILD_BRANCH=
+ARG IMAGE_TAG=
 ENV APP=$APP
 ENV DEPLOY_SCOPE=$DEPLOY_SCOPE
 ENV BUILD_BRANCH=$BUILD_BRANCH
+ENV IMAGE_TAG=$IMAGE_TAG
 RUN pnpm exec turbo run build --filter=${APP}
 RUN if [ "$APP" != "main" ]; then mv "dist/${APP}/index.html" "dist/${APP}/entry.html"; fi
 

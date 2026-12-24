@@ -15,7 +15,8 @@
     },
     "build": {
       "dependsOn": ["^generate", "^build"],
-      "outputs": ["dist/**", "../../../dist/**"]
+      "outputs": ["dist/**", "../../../dist/**"],
+      "env": ["IMAGE_TAG", "DEPLOY_SCOPE", "BUILD_BRANCH", "IMAGE_TIME", "GIT_SHA"]
     },
     "dev": {
       "dependsOn": ["^generate"],

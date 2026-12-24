@@ -271,7 +271,7 @@ docker run --rm -e PORT=80 -p 80:80 private-site:dev
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs login)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login -t "registry.example.com/private/console-login:${TAG}" --push .
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "registry.example.com/private/console-login:${TAG}" --push .
 ```
 
 本机的 `:dev` 可以天天覆盖。推进仓库、交给集群的那一个不要覆盖。

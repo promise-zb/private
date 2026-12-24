@@ -24,6 +24,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: main
+        IMAGE_TAG: ${IMAGE_TAG_MAIN:-}
 
   agent:
     build:
@@ -31,6 +32,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: agent
+        IMAGE_TAG: ${IMAGE_TAG_AGENT:-}
 
   blog:
     build:
@@ -38,6 +40,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: blog
+        IMAGE_TAG: ${IMAGE_TAG_BLOG:-}
 
   admin:
     build:
@@ -45,6 +48,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: admin
+        IMAGE_TAG: ${IMAGE_TAG_ADMIN:-}
 
   skill:
     build:
@@ -52,6 +56,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: skill
+        IMAGE_TAG: ${IMAGE_TAG_SKILL:-}
 
   resume:
     build:
@@ -59,6 +64,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: resume
+        IMAGE_TAG: ${IMAGE_TAG_RESUME:-}
 
   utils:
     build:
@@ -66,6 +72,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: utils
+        IMAGE_TAG: ${IMAGE_TAG_UTILS:-}
 
   login:
     build:
@@ -73,6 +80,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP: login
+        IMAGE_TAG: ${IMAGE_TAG_LOGIN:-}
 
   poetry:
     build:
@@ -80,3 +88,4 @@ services:
       dockerfile: Dockerfile
       args:
         APP: poetry
+        IMAGE_TAG: ${IMAGE_TAG_POETRY:-}

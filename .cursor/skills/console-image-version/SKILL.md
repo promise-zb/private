@@ -36,5 +36,5 @@ GitHub Actions 里，父流水线先跑 `node scripts/deploy/console_image_tag.m
 
 ```bash
 TAG="$(node scripts/deploy/console_image_tag.mjs login)"
-docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login -t "private-console-login:${TAG}" .
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "private-console-login:${TAG}" .
 ```

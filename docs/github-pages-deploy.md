@@ -79,9 +79,9 @@ bash scripts/deploy/merge_app_dist_to_deploy.sh skill
 ## 部署标签（`VITE_DEPLOY_TAG`）
 
 - **生成与校验 scope**：**`scripts/deploy/emit_deploy_tag_env.mjs`**（根目录 **`pnpm run deploy:emit-tag-env`**）。当 **`DEPLOY_SCOPE`** 为子应用名时，须是 `apps/console/` 里的站点微前端，否则退出码 1。
-- **写入**：仓库根 **`.env.deploy.local`**（已 **gitignore**），键为 **`VITE_DEPLOY_TAG`**（JSON 转义字符串）。
-- **注入**：各应用 **`vite.config`** 通过 **`@packages/vite-build-utils/load_deploy_env`** 读取该文件，并用 **`define`** 映射到 **`import.meta.env.VITE_DEPLOY_TAG`**。
-- **打印**：各应用入口调用 **`@packages/vite-build-utils/logDeployTag`**；**`pnpm dev`** 若未先执行 emit，则无 tag（静默跳过）。
+- **写入**：仓库根 **`.env.deploy.local`**（已 **gitignore**），键为 **`VITE_DEPLOY_TAG`**、**`VITE_DEPLOY_BRANCH`**（JSON 转义字符串）。
+- **注入**：各应用 **`vite.config`** 通过 **`@packages/vite-build-utils/load_deploy_env`** 读取该文件，并用 **`define`** 映射到 **`import.meta.env.VITE_DEPLOY_TAG`**、**`import.meta.env.VITE_DEPLOY_BRANCH`**。
+- **打印**：各应用入口调用 **`@packages/vite-build-utils/logDeployTag`**，格式为 `【应用名】【tag】【分支名分支】`；**`pnpm dev`** 若未先执行 emit，则无 tag（静默跳过）。
 - **CI**：**`deploy.yml`** 在 Build 步骤上设置 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**，与手动触发的分支、范围一致。
 
 ## 新增子应用时的清单
