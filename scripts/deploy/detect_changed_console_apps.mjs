@@ -87,12 +87,8 @@ if (scope === 'all') {
 const head = argValue('--head') || process.env.GITHUB_SHA || 'HEAD';
 let base = argValue('--base') || process.env.DETECT_BASE || '';
 if (!base || /^0+$/.test(base)) {
-  try {
-    base = execFileSync('git', ['rev-parse', 'HEAD~1'], { cwd: REPO_ROOT, encoding: 'utf8' }).trim();
-  } catch {
-    process.stdout.write(`${JSON.stringify({ apps, gateway: true })}\n`);
-    process.exit(0);
-  }
+  process.stdout.write(`${JSON.stringify({ apps, gateway: true })}\n`);
+  process.exit(0);
 }
 
 const files = changedFiles(base, head);
