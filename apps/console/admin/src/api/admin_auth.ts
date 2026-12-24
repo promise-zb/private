@@ -34,12 +34,31 @@ export function clearAdminToken() {
 }
 
 function apiStatus(result: unknown): number | undefined {
-  return (result as { response?: { status?: number } }).response?.status;
+  const body = result as { status?: number; response?: { status?: number } };
+  return body.response?.status ?? body.status;
+}
+
+function apiUnauthorized(result: unknown): boolean {
+  if (apiStatus(result) === 401) return true;
+  const body = result as {
+    data?: { error?: unknown };
+    error?: { error?: unknown };
+    response?: { data?: { error?: unknown } };
+  };
+  return (
+    body.data?.error === 'unauthorized' ||
+    body.error?.error === 'unauthorized' ||
+    body.response?.data?.error === 'unauthorized'
+  );
 }
 
 function apiMessage(result: unknown): string | undefined {
-  const body = result as { error?: { message?: unknown }; response?: { data?: { message?: unknown } } };
-  const message = body.error?.message ?? body.response?.data?.message;
+  const body = result as {
+    data?: { message?: unknown };
+    error?: { message?: unknown };
+    response?: { data?: { message?: unknown } };
+  };
+  const message = body.data?.message ?? body.error?.message ?? body.response?.data?.message;
   return typeof message === 'string' && message.trim() ? message : undefined;
 }
 
@@ -63,7 +82,7 @@ export async function fetchVisitors(token: string): Promise<VisitorList> {
       visitors: response.data.visitors.map(normalizeVisitor),
     };
   }
-  if (apiStatus(response) === 401) {
+  if (apiUnauthorized(response)) {
     clearAdminToken();
     throw new Error('unauthorized');
   }
@@ -76,7 +95,7 @@ export async function refreshVisitorCity(token: string, ip: string): Promise<Vis
     body: { ip },
   });
   if (response.data?.ip) return normalizeVisitor(response.data);
-  if (apiStatus(response) === 401) {
+  if (apiUnauthorized(response)) {
     clearAdminToken();
     throw new Error('unauthorized');
   }
