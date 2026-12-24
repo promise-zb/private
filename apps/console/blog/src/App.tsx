@@ -14,14 +14,21 @@ function App() {
   }, [authed, embedded]);
   if (!authed && embedded) return null;
   if (!authed) {
-    const mainBlogHref = `${window.location.protocol}//${window.location.hostname}:9000/blog`;
+    const standaloneLocal = window.location.port === '9002';
+    const mainBlogHref = standaloneLocal
+      ? `${window.location.protocol}//${window.location.hostname}:9000/blog`
+      : `${window.location.origin}/blog`;
     return (
       <I18nProvider namespaces={['blog']}>
         <AntdLocaleProvider>
           <Result
             status="info"
             title="请从主应用打开教程"
-            subTitle="独立开发端口没有登录页。请通过 http://localhost:9000/blog 访问。"
+            subTitle={
+              standaloneLocal
+                ? `独立开发端口没有登录页。请通过 ${mainBlogHref} 访问。`
+                : `请通过 ${mainBlogHref} 访问。`
+            }
             extra={
               <Button type="primary" href={mainBlogHref}>
                 打开主应用教程
