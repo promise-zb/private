@@ -25,6 +25,7 @@ services:
       args:
         APP: main
         IMAGE_TAG: ${IMAGE_TAG_MAIN:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   agent:
     build:
@@ -33,6 +34,7 @@ services:
       args:
         APP: agent
         IMAGE_TAG: ${IMAGE_TAG_AGENT:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   blog:
     build:
@@ -41,6 +43,7 @@ services:
       args:
         APP: blog
         IMAGE_TAG: ${IMAGE_TAG_BLOG:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   admin:
     build:
@@ -49,6 +52,7 @@ services:
       args:
         APP: admin
         IMAGE_TAG: ${IMAGE_TAG_ADMIN:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   skill:
     build:
@@ -57,6 +61,7 @@ services:
       args:
         APP: skill
         IMAGE_TAG: ${IMAGE_TAG_SKILL:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   resume:
     build:
@@ -65,6 +70,7 @@ services:
       args:
         APP: resume
         IMAGE_TAG: ${IMAGE_TAG_RESUME:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   utils:
     build:
@@ -73,6 +79,7 @@ services:
       args:
         APP: utils
         IMAGE_TAG: ${IMAGE_TAG_UTILS:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   login:
     build:
@@ -81,6 +88,7 @@ services:
       args:
         APP: login
         IMAGE_TAG: ${IMAGE_TAG_LOGIN:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
 
   poetry:
     build:
@@ -89,3 +97,4 @@ services:
       args:
         APP: poetry
         IMAGE_TAG: ${IMAGE_TAG_POETRY:-}
+        BUILD_BRANCH: ${COMPOSE_BUILD_BRANCH:-}
