@@ -75,12 +75,33 @@ test('按流水线结果判断通知成败', () => {
     },
   );
   assert.deepEqual(
-    notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'true', RESULT_IMAGE: 'success', RESULT_DEPLOY: 'skipped' }),
+    notifyOutcome({
+      DO_DEPLOY: 'true',
+      DO_IMAGE: 'true',
+      CAN_DEPLOY: 'false',
+      RESULT_IMAGE: 'success',
+      RESULT_DEPLOY: 'skipped',
+    }),
     {
-      action: 'image',
-      ok: true,
+      action: 'deploy',
+      ok: false,
+      skipped: true,
     },
   );
   assert.equal(notifyOutcome({ DO_DEPLOY: 'false', DO_IMAGE: 'false' }), undefined);
-  assert.equal(notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'false', RESULT_DEPLOY: 'skipped' }), undefined);
+  assert.deepEqual(notifyOutcome({ DO_DEPLOY: 'true', DO_IMAGE: 'false', RESULT_DEPLOY: 'skipped' }), {
+    action: 'deploy',
+    ok: false,
+    skipped: true,
+  });
+});
+
+test('未配置 Secret 时卡片写明未部署', () => {
+  const card = renderConsoleDeployCard({
+    ...base,
+    ok: false,
+    skipped: true,
+  });
+  assert.equal(card.main_title.title, '[console] login 未部署!');
+  assert.equal(card.emphasis_content.title, '未部署');
 });

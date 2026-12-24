@@ -38,11 +38,9 @@ upsert_env() {
   upsert_env CONSOLE_REGISTRY "${CONSOLE_REGISTRY:-private}"
   KEY="IMAGE_TAG_$(echo "$APP" | tr '[:lower:]' '[:upper:]')"
   upsert_env "$KEY" "$TAG"
+  docker pull "${IMAGE}:${TAG}"
+  docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-deps "$SERVICE"
+  if [ "$APP" != "gateway" ]; then
+    docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-deps gateway
+  fi
 ) 9>"$LOCK_FILE"
-
-docker pull "${IMAGE}:${TAG}"
-docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-deps "$SERVICE"
-
-if [ "$APP" != "gateway" ]; then
-  docker compose -f docker-compose.prod.yml --env-file "$ENV_FILE" up -d --no-deps gateway
-fi

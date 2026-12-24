@@ -82,6 +82,7 @@ jobs:
 
   build:
     needs: prepare
+    if: inputs.do_image
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -150,14 +151,19 @@ jobs:
           push: true
           build-args: |
             APP=${{ inputs.app }}
+            DEPLOY_SCOPE=${{ inputs.app }}
+            BUILD_BRANCH=${{ inputs.branch }}
           tags: |
             ${{ needs.prepare.outputs.image }}:${{ needs.prepare.outputs.tag }}
             ${{ needs.prepare.outputs.image }}:latest
 
   deploy:
     needs: [prepare, build, image]
-    if: ${{ always() && inputs.do_deploy && needs.prepare.outputs.can_deploy == 'true' && needs.prepare.result == 'success' && needs.build.result == 'success' && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
+    if: ${{ always() && inputs.do_deploy && needs.prepare.outputs.can_deploy == 'true' && needs.prepare.result == 'success' && (needs.build.result == 'success' || (!inputs.do_image && needs.build.result == 'skipped')) && (needs.image.result == 'success' || (!inputs.do_image && needs.image.result == 'skipped')) }}
     runs-on: ubuntu-latest
+    concurrency:
+      group: console-deploy
+      cancel-in-progress: false
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -223,6 +229,7 @@ jobs:
           LOG_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           DO_DEPLOY: ${{ inputs.do_deploy }}
           DO_IMAGE: ${{ inputs.do_image }}
+          CAN_DEPLOY: ${{ needs.prepare.outputs.can_deploy }}
           RESULT_PREPARE: ${{ needs.prepare.result }}
           RESULT_BUILD: ${{ needs.build.result }}
           RESULT_IMAGE: ${{ needs.image.result }}

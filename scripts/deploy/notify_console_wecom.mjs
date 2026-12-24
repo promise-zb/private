@@ -48,19 +48,20 @@ export function notifyOutcome(env = process.env) {
   if (!doDeploy && !doImage) return undefined;
   const prepareOk = (env.RESULT_PREPARE ?? 'success').trim() === 'success';
   const buildOk = (env.RESULT_BUILD ?? 'success').trim() === 'success';
-  if (!prepareOk || !buildOk) {
+  if (!prepareOk || (!buildOk && doImage)) {
     return { action: doImage ? 'image' : 'deploy', ok: false };
   }
+  const canDeploy = (env.CAN_DEPLOY ?? '').trim();
+  const deployResult = (env.RESULT_DEPLOY ?? '').trim();
+  const imageOk = (env.RESULT_IMAGE ?? '').trim() === 'success';
+  if (doImage && !imageOk) return { action: 'image', ok: false };
+  if (doDeploy && (canDeploy === 'false' || deployResult === 'skipped')) {
+    return { action: 'deploy', ok: false, skipped: true };
+  }
   if (doDeploy && doImage) {
-    const imageOk = (env.RESULT_IMAGE ?? '').trim() === 'success';
-    const deployResult = (env.RESULT_DEPLOY ?? '').trim();
-    if (!imageOk) return { action: 'image', ok: false };
-    if (deployResult === 'skipped' || deployResult === '') return { action: 'image', ok: true };
     return { action: 'deploy', ok: deployResult === 'success' };
   }
   const action = doDeploy ? 'deploy' : 'image';
-  const deployResult = (env.RESULT_DEPLOY ?? '').trim();
-  if (doDeploy && deployResult === 'skipped') return undefined;
   const ok = doDeploy ? deployResult === 'success' : (env.RESULT_IMAGE ?? '').trim() === 'success';
   return { action, ok };
 }
@@ -68,15 +69,15 @@ export function notifyOutcome(env = process.env) {
 export function renderConsoleDeployCard(input) {
   const ok = input.ok;
   const action = input.action === 'image' ? '镜像构建' : '应用部署';
-  const result = ok ? '成功' : '失败';
-  const title = `[console] ${input.app} ${action}${result}!`;
+  const result = input.skipped ? '未部署' : ok ? '成功' : '失败';
+  const title = input.skipped ? `[console] ${input.app} 未部署!` : `[console] ${input.app} ${action}${result}!`;
   const pipeline = input.pipelineUrl;
   const logUrl = input.logUrl || pipeline;
   const actor = actorOf(input.actor);
   return {
     card_type: 'text_notice',
     source: {
-      desc: ok ? '成功' : '失败',
+      desc: input.skipped ? '未部署' : ok ? '成功' : '失败',
       desc_color: ok ? 3 : 2,
     },
     main_title: {
@@ -141,6 +142,7 @@ async function main() {
     app: required('APP'),
     action: outcome.action,
     ok: outcome.ok,
+    skipped: outcome.skipped,
     time: (process.env.NOTIFY_TIME ?? '').trim() || shanghaiNow(),
     tag: (process.env.TAG ?? '').trim(),
     branch: required('BRANCH'),

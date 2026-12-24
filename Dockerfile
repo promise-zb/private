@@ -23,7 +23,11 @@ RUN pnpm install --frozen-lockfile
 
 # 须用 Turbo，才会先跑依赖包的 ^generate（如 openapi 生成 gen/）
 ARG APP=main
+ARG DEPLOY_SCOPE=main
+ARG BUILD_BRANCH=
 ENV APP=$APP
+ENV DEPLOY_SCOPE=$DEPLOY_SCOPE
+ENV BUILD_BRANCH=$BUILD_BRANCH
 RUN pnpm exec turbo run build --filter=${APP}
 RUN if [ "$APP" != "main" ]; then mv "dist/${APP}/index.html" "dist/${APP}/entry.html"; fi
 
