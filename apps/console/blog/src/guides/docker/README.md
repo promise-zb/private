@@ -17,9 +17,9 @@
 | 3 | [Dockerfile 与 Compose](./03-dockerfile-and-compose.md) | 多阶段 **≥17.05**；`docker compose` **V2** |
 | 4 | [和本仓库](./04-this-repo.md) | 根 `Dockerfile` + nginx；腾讯云整站用 `Dockerfile.cvm` |
 
-最短路径：镜像 ≠ 容器 → `Dockerfile` 多阶段 → 知道本仓库没有 Compose 文件 → 知道 **k8s 不需要 Docker Engine**（**1.24** 去掉 dockershim）。
+最短路径：镜像 ≠ 容器 → `Dockerfile` 多阶段 → 知道本仓库用 Compose 按子应用拉起 → 知道 **k8s 不需要 Docker Engine**（**1.24** 去掉 dockershim）。
 
-上腾讯云 CVM：**整站**用 [`Dockerfile.cvm`](../../Dockerfile.cvm)，步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。根 `Dockerfile` 是单应用/Render 布局，和生产 `/main/`、`/login/` 对不上。
+上腾讯云 CVM：**整站**用 [`Dockerfile.cvm`](../../Dockerfile.cvm)，步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。按子应用分别更新见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ## 和 k8s / k3s
 
@@ -213,9 +213,9 @@ try_files $uri $uri/ /index.html;
 
 这一步发生在生产镜像里，不是 Vite 开发服务器。完整模板在仓库的 `nginx.conf.template`。
 
-### 本仓库没有 Compose 文件
+### 本仓库的 Compose 文件
 
-`docker-compose.yml` 不在仓库里。别人的项目里如果有，先看 `services` 下面每个名字是一个容器。
+根目录有 `docker-compose.yml`：网关加各个 console 子应用。`services` 下面每个名字是一个容器。
 
 ```yaml
 services:
@@ -247,7 +247,7 @@ dist
 
 ### 整站用另一份菜谱
 
-qiankun 生产 base 是 `/main/`、`/login/` 等。根 `Dockerfile` 只把 `dist/${APP}` 放到站点根，路径对不上整站。
+qiankun 生产 base 是 `/main/`、`/login/` 等。整站一个容器用 `Dockerfile.cvm`；按子应用更新用根 `Dockerfile` 加网关。
 
 ```bash
 docker build -f Dockerfile.cvm -t private-site:dev .
@@ -263,15 +263,15 @@ docker build -f Dockerfile.cvm -t private-site:dev .
 docker run --rm -e PORT=80 -p 80:80 private-site:dev
 ```
 
-步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。根 `Dockerfile` 是单应用或 Render 那种布局。
+步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。按子应用部署见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ### 生产标签用不可变的名字
 
-`:latest` 会被机器缓存，看起来像更新了，跑的仍是旧层。交出去的标签用 git sha 或明确的版本号。
+`:latest` 会被机器缓存，看起来像更新了，跑的仍是旧层。交出去的标签用 `v版本-年月日时分-commit前8位-hybrid`。hybrid 只含 `linux/amd64` 和 `linux/arm64`。
 
 ```bash
-docker tag private-site:dev registry.example.com/private/site:abc1234
-docker push registry.example.com/private/site:abc1234
+TAG="$(node scripts/deploy/console_image_tag.mjs login)"
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=login -t "registry.example.com/private/console-login:${TAG}" --push .
 ```
 
 本机的 `:dev` 可以天天覆盖。推进仓库、交给集群的那一个不要覆盖。
@@ -290,7 +290,7 @@ docker build --build-arg APP=main -t private-main:dev .
 
 - 说出 Docker 只负责镜像，集群上跑容器的是 containerd
 - 用 `docker version` 分清 Engine 29.x 和 Desktop 4.x
-- 用根 `Dockerfile` 打出 `private-main:dev` 并在 8080 打开
-- 指出整站要换 `Dockerfile.cvm`，因为生产路径是 `/main/`、`/login/`
-- 读一份只有 `services` 的 Compose，并知道本仓库没有这份文件
+- 用根 `Dockerfile` 打出某一个子应用镜像
+- 指出整站一个容器用 `Dockerfile.cvm`，按子应用更新用 Compose 网关
+- 读根目录 `docker-compose.yml` 里的 `services`
 - 按上面的表决定下一篇读概念、Dockerfile 还是本仓库

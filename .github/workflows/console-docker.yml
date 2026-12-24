@@ -1,0 +1,181 @@
+# console 前端流水线：先扫描，再按子应用单独打 hybrid 镜像、单独部署。
+# 镜像 tag：v{version}-{YYYYMMDDHHmm}-{commit8}-hybrid，平台仅 linux/amd64 + linux/arm64。
+# 推 GHCR。部署机 Secret：CONSOLE_DEPLOY_HOST、CONSOLE_DEPLOY_USER、CONSOLE_DEPLOY_SSH_KEY；可选 CONSOLE_DEPLOY_PATH。
+name: Console Docker 流水线
+
+run-name: "${{ github.event_name == 'push' && github.event.head_commit.message || format('{0} · {1} · {2}', inputs.branch, inputs.scope, inputs.action) }}"
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/console/**'
+      - 'packages/**'
+      - 'api/**'
+      - 'scripts/**'
+      - 'Dockerfile'
+      - 'Dockerfile.gateway'
+      - 'nginx.main.conf.template'
+      - 'nginx.micro.conf.template'
+      - 'nginx.gateway.conf'
+      - 'docker-compose.yml'
+      - 'docker-compose.prod.yml'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/console-docker.yml'
+      - '.github/workflows/console-app.yml'
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: 要检出并构建的分支（须已推送）
+        required: true
+        default: main
+        type: string
+      scope:
+        description: 构建范围
+        required: true
+        default: all
+        type: choice
+        options:
+          # console-docker-options:begin
+          - all
+          - gateway
+          - admin
+          - agent
+          - blog
+          - login
+          - main
+          - poetry
+          - resume
+          - skill
+          - utils
+          # console-docker-options:end
+      action:
+        description: 只打镜像、只部署，或两者都做
+        required: true
+        default: image-and-deploy
+        type: choice
+        options:
+          - image-and-deploy
+          - image
+          - deploy
+      image_tag:
+        description: 只部署时必须填写已推送的 tag
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  code_scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.sha }}
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+          run_install: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: set_variables
+        run: node scripts/deploy/console_image_tag.mjs main
+
+      - name: lint
+        run: pnpm run lint
+
+      - name: typecheck
+        run: pnpm run typecheck
+
+  detect:
+    needs: code_scan
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.detect.outputs.apps }}
+      gateway: ${{ steps.detect.outputs.gateway }}
+      branch: ${{ steps.detect.outputs.branch }}
+      do_image: ${{ steps.detect.outputs.do_image }}
+      do_deploy: ${{ steps.detect.outputs.do_deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: 判断要单独处理的应用
+        id: detect
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.scope || '' }}
+          ACTION: ${{ github.event_name == 'workflow_dispatch' && inputs.action || 'image-and-deploy' }}
+          BEFORE: ${{ github.event.before }}
+          BRANCH: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            JSON="$(node scripts/deploy/detect_changed_console_apps.mjs --scope "$SCOPE")"
+          else
+            JSON="$(DETECT_BASE="$BEFORE" node scripts/deploy/detect_changed_console_apps.mjs)"
+          fi
+          APPS="$(node -e "const j=JSON.parse(process.argv[1]); process.stdout.write(JSON.stringify(j.apps))" "$JSON")"
+          GATEWAY="$(node -e "const j=JSON.parse(process.argv[1]); process.stdout.write(j.gateway ? 'true' : 'false')" "$JSON")"
+          DO_IMAGE=true
+          DO_DEPLOY=true
+          if [ "$ACTION" = "image" ]; then DO_DEPLOY=false; fi
+          if [ "$ACTION" = "deploy" ]; then DO_IMAGE=false; fi
+          echo "apps=${APPS}" >> "$GITHUB_OUTPUT"
+          echo "gateway=${GATEWAY}" >> "$GITHUB_OUTPUT"
+          echo "branch=${BRANCH}" >> "$GITHUB_OUTPUT"
+          echo "do_image=${DO_IMAGE}" >> "$GITHUB_OUTPUT"
+          echo "do_deploy=${DO_DEPLOY}" >> "$GITHUB_OUTPUT"
+          echo "$JSON"
+
+  trigger_apps:
+    needs: detect
+    if: needs.detect.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.detect.outputs.apps) }}
+    uses: ./.github/workflows/console-app.yml
+    with:
+      app: ${{ matrix.app }}
+      branch: ${{ needs.detect.outputs.branch }}
+      do_image: ${{ needs.detect.outputs.do_image == 'true' }}
+      do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
+      image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
+    secrets: inherit
+
+  trigger_gateway:
+    needs: detect
+    if: needs.detect.outputs.gateway == 'true'
+    uses: ./.github/workflows/console-app.yml
+    with:
+      app: gateway
+      branch: ${{ needs.detect.outputs.branch }}
+      do_image: ${{ needs.detect.outputs.do_image == 'true' }}
+      do_deploy: ${{ needs.detect.outputs.do_deploy == 'true' }}
+      image_tag: ${{ github.event_name == 'workflow_dispatch' && inputs.image_tag || '' }}
+    secrets: inherit

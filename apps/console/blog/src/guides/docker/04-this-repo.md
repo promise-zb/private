@@ -1,8 +1,8 @@
 # 4. 和本仓库
 
-本仓库是前端 monorepo，**用 Docker 只做生产镜像**，开发仍是本机 Node + Vite。没有 `docker-compose.yml`，也没有 k8s 清单。
+本仓库是前端 monorepo，**用 Docker 只做生产镜像**，开发仍是本机 Node + Vite。按子应用一起拉起用根目录 `docker-compose.yml`，没有 k8s 清单。
 
-根目录 `Dockerfile` 打**一个**子应用。整站用 [`Dockerfile.cvm`](../../Dockerfile.cvm)：全量构建，拷贝整棵 `dist`，路径才是 qiankun 的 `/main/`、`/login/` 等。镜像、层和 Compose 的读法在 [概念](./02-concepts.md) 与 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
+根目录 `Dockerfile` 打**一个**子应用，并保留 `/login/`、`/main/` 前缀。整站一个容器用 [`Dockerfile.cvm`](../../Dockerfile.cvm)：全量构建，拷贝整棵 `dist`。镜像、层和 Compose 的读法在 [概念](./02-concepts.md) 与 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
 
 ## 入门
 
@@ -57,7 +57,7 @@ pnpm exec turbo run build --filter=main
 docker run --rm -e PORT=80 -p 8080:80 private-main:dev
 ```
 
-浏览器打开 `http://localhost:8080`。这是该应用自己的页面，地址栏里还没有 `/main/` 前缀。
+浏览器打开 `http://localhost:8080`。main 镜像带站点根入口；子应用镜像只提供 `/login/` 这类前缀，整站要走 Compose 网关。
 
 ### 整站换一份文件名
 
@@ -67,7 +67,7 @@ qiankun 生产 base 是 `/main/`、`/login/` 等，发布物是整棵 `dist/`。
 docker build -f Dockerfile.cvm -t private-site:dev .
 ```
 
-根 `Dockerfile` 只把 `dist/${APP}` 放到站点根，用它发整站时路径对不上。
+按子应用分别更新时，用根 `Dockerfile` 加 `docker compose`，见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ## 初级
 
@@ -234,10 +234,11 @@ docker run --rm -e PORT=80 -p 8080:80 private-site:dev
 
 ### 什么时候用根 Dockerfile
 
-只发布一个应用，或 Render 那种单应用、端口由平台注入的布局，用根文件。
+只构建某一个 console 应用时用根文件。
 
 ```bash
-docker build --build-arg APP=main -t private-main:dev .
+TAG="$(node scripts/deploy/console_image_tag.mjs main)"
+docker buildx build --platform linux/amd64,linux/arm64 --build-arg APP=main -t "private-console-main:${TAG}" .
 ```
 
 `APP` 默认 `main`。平台注入的 `PORT` 由同一条 `envsubst` 写进 `listen`。
@@ -252,15 +253,15 @@ docker run --rm -e PORT=80 -p 80:80 private-site:dev
 
 推 TCR、在 CVM 上这样映射的步骤见 **[docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)**。
 
-### 仓库里没有 Compose
+### 按子应用用 Compose
 
-多个进程一起拉起的文件没有放进仓库。单页生产镜像用一条 `docker run` 就够。
+根目录 `docker-compose.yml` 拉起网关和各个子应用。改了哪个，就 `docker compose up -d --build <服务名>`。镜像 tag 用 `v版本-年月日时分-commit前8位-hybrid`，hybrid 只含 `linux/amd64` 和 `linux/arm64`。GitHub Actions 按应用单独打镜像、单独部署，见 [docs/console-docker.md](../../docs/console-docker.md)。
 
 ```bash
-ls docker-compose.yml compose.yaml
+docker compose up -d --build
 ```
 
-这两条路径都不存在。读别人的 Compose 时看 `services`、`volumes`、`networks`，写法在 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
+读 `services`、`volumes`、`networks` 的写法在 [Dockerfile 与 Compose](./03-dockerfile-and-compose.md)。
 
 ### 仓库里也没有集群清单
 
@@ -387,10 +388,10 @@ pnpm 版本、`frozen-lockfile`、`envsubst` 和 `try_files … /index.html` 两
 
 ## 看完你应该能
 
-- 用 `docker build --build-arg APP=main -t private-main:dev .` 打出单应用镜像
-- 用 `-e PORT=80 -p 8080:80` 在本机打开，并知道刷新靠 `try_files … /index.html`
+- 用 `docker build --build-arg APP=login -t private-login:dev .` 打出单应用镜像
+- 用 `docker compose up -d --build` 拉起网关和全部子应用
 - 说清 builder 用 `node:20-bookworm-slim`、`pnpm@10.13.1` 和 Turbo，runtime 只有 nginx
-- 读懂启动命令里的 `envsubst '$$PORT'`
-- 整站改打 `Dockerfile.cvm`，因为生产 base 是 `/main/`、`/login/`
-- 指出本仓库没有 Compose，也还没有 k8s 清单
+- 读懂启动命令里的 `envsubst`
+- 整站一个容器改打 `Dockerfile.cvm`，因为生产 base 是 `/main/`、`/login/`
+- 指出本仓库有按子应用部署的 Compose，还没有 k8s 清单
 - 把同一份镜像交给 containerd 来跑，构建仍留在 Docker Engine

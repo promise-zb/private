@@ -1,0 +1,82 @@
+name: private-console
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile.gateway
+    ports:
+      - '8080:80'
+    depends_on:
+      - main
+      - agent
+      - blog
+      - admin
+      - skill
+      - resume
+      - utils
+      - login
+      - poetry
+
+  main:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: main
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: agent
+
+  blog:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: blog
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: admin
+
+  skill:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: skill
+
+  resume:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: resume
+
+  utils:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: utils
+
+  login:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: login
+
+  poetry:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP: poetry
