@@ -75,7 +75,7 @@ export const TECH_STACK = {
     'vite-plugin-qiankun',
     'Sass',
   ],
-  build: ['Vite 8', 'TypeScript 5.9', 'Rolldown', 'openapi-axios-sdk（自研 openapi-gen）'],
+  build: ['Vite 8', 'TypeScript ~6.0.3', 'Rolldown', 'openapi-axios-sdk（自研 openapi-gen）'],
   workspace: ['pnpm 10 workspace', 'Turbo 2.x', 'apps/console/* + packages/* + backend/* + api/*.yaml'],
   backend: ['Deno', 'Hono', 'PostgreSQL（Neon）', 'Cloudflare Workers'],
   quality: ['oxlint', 'stylelint', 'oxfmt', 'husky', 'lint-staged', 'commitlint'],

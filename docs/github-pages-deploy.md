@@ -37,7 +37,7 @@ GitHub Actions 在展示 **Run workflow** 表单时**不会执行**仓库里的�
 | 顺序 | 步骤 | 说明 |
 | --- | --- | --- |
 | 1 | Checkout | 拉取指定 `branch`。单应用合并时再去拉 `promise-zb.github.io` 的 `gh-pages`。 |
-| 2 | Setup pnpm / Node | 安装 pnpm 与 Node 20，并启用 pnpm 缓存。 |
+| 2 | Setup pnpm / Node | 安装 pnpm 与 Node 24，并启用 pnpm 缓存。 |
 | 3 | Install | `pnpm install`(当前为 `-no-frozen-lockfile`)。 |
 | 4 | Build(全量) | `scope == all`：`pnpm run build`；step 注入 **`BUILD_BRANCH`**、**`DEPLOY_SCOPE`**；各应用 **`build`** 内 **`emit_deploy_tag_env.mjs`** 会校验 scope 并写入 **`configs/.env.deploy.local`**。 |
 | 5 | Post-build(全量) | `scope == all`：`pnpm run postbuild`。 |

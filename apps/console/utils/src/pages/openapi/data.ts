@@ -63,7 +63,7 @@ export const MONOREPO_INTRO = [
 /** 仅展示 OpenAPI 链路相关目录，非完整仓库树。 */
 export const REPO_DIR_TREE = `private/                          # Monorepo 根（pnpm workspace）
 ├── api/                          # ★ OpenAPI / Swagger 文档（输入）
-│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock + Visit）
+│   ├── api-server.yaml           #     本页演示的后端 API（Blog + Stock + Visit + Admin + Agent）
 │   ├── blog.yaml                 #     其它业务 API 文档
 │   └── login.yaml
 ├── packages/
@@ -79,7 +79,9 @@ export const REPO_DIR_TREE = `private/                          # Monorepo 根�
 │   ├── main/                     #     基座，注册子应用
 │   ├── utils/                    #     本工具箱；stockServer 使用 OpenApiApiServer
 │   ├── blog/                     #     从 0 到 1 教程（本地 Markdown）
-│   └── resume/                   #     示例：OpenApiBlog
+│   ├── login/                    #     登录走 OpenApiApiServer.adminLogin
+│   ├── admin/                    #     访客列表走 OpenApiApiServer
+│   └── agent/                    #     对话走 /agent/gate 与 /agent/chat
 ├── backend/
 │   └── api-server/               #     Deno 实现 api-server.yaml 中的 HTTP 路由
 ├── turbo.json                    #     dev/build 依赖 ^generate
@@ -109,7 +111,10 @@ export const OPENAPI_CONSUMERS = [
     desc: 'OpenApiApiServer + api-server-gen-types（持仓成本工具）',
   },
   { path: 'apps/console/blog/', desc: '从 0 到 1 教程站，正文是本地 Markdown，不调用 Blog 接口' },
-  { path: 'apps/console/resume/src/utils/request.ts', desc: 'OpenApiBlog，示例另一份 spec' },
+  { path: 'apps/console/login/src/api/admin_auth.ts', desc: 'OpenApiApiServer.adminLogin' },
+  { path: 'apps/console/admin/src/api/admin_auth.ts', desc: 'OpenApiApiServer 访客列表与城市刷新' },
+  { path: 'apps/console/agent/src/api/index.ts', desc: 'OpenApiApiServer 领取门牌并代理流式对话' },
+  { path: 'apps/console/main/src/api/visit_server.ts', desc: 'OpenApiApiServer 访问统计' },
 ] as const;
 export const FACTORY_NAME = 'OpenApiApiServer';
 export const PROD_BASE = 'https://api-server.promise-zb.workers.dev';

@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@packages/i18n": "workspace:*",
+    "@packages/openapi": "workspace:*",
     "@packages/seo": "workspace:*",
     "antd": "^6.3.0",
     "react": "19.2.4",
@@ -20,7 +21,6 @@
     "vite-plugin-qiankun": "^1.0.15"
   },
   "devDependencies": {
-    "@packages/openapi": "workspace:*",
     "@packages/style-config": "workspace:*",
     "@packages/ts-config": "workspace:*",
     "@packages/vite-build-utils": "workspace:*"

@@ -3,6 +3,10 @@ import { readEnv } from "./runtime-env.ts";
 
 const DEFAULT_SERVER_PORT = 8787;
 
+export function getRuntimeName(): "cloudflare-workers" | "deno" {
+  return readEnv("RUNTIME") === "cloudflare-workers" ? "cloudflare-workers" : "deno";
+}
+
 /** 本地 HTTP 端口；默认 8787，避免与常见 8000（uvicorn 等）冲突。 */
 export function getServerPort(): number {
   const raw = readEnv("BOT_SERVER_PORT");

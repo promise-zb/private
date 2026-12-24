@@ -38,7 +38,7 @@
       "description": "对话式 AI 工作台：流式 LLM 经 api-server 代理（服务端配置 XAI_API_KEY，模型 grok-4.7），Markdown 渲染(@ant-design/x-markdown)。",
       "seo": {
         "title": "AI 工作台 | 张博",
-        "description": "对话式 AI 工作台：流式对话经 api-server 代理，Markdown 渲染。",
+        "description": "对话式 AI 工作台：流式对话经 api-server 代理，模型 grok-4.7，Markdown 渲染。",
         "keywords": "zhangbo, 张博, AI, LLM, Markdown, 对话, Agent"
       }
     },

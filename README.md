@@ -28,7 +28,7 @@
 
 ## 环境要求
 
-- **Node.js**：建议与 CI 一致，使用 **20**（见 `.github/workflows`）。
+- **Node.js**：GitHub Pages 构建用 **24**，Cloudflare 部署用 **22**（见 `.github/workflows`）。本地建议 22 及以上。
 - **pnpm**：使用根 `packageManager` 指定版本（见根 `package.json`）。
 
 ## 快速开始

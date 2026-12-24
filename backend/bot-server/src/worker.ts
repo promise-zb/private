@@ -19,6 +19,7 @@ interface WorkerContext {
 
 function bindingsToEnv(env: WorkerBindings): Record<string, string | undefined> {
   return {
+    RUNTIME: "cloudflare-workers",
     WECOM_OFF_WORK_WEBHOOK_URL: env.WECOM_OFF_WORK_WEBHOOK_URL,
     WECOM_ON_WORK_WEBHOOK_URL: env.WECOM_ON_WORK_WEBHOOK_URL,
     BOT_TRIGGER_TOKEN: env.BOT_TRIGGER_TOKEN,

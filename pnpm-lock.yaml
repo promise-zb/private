@@ -71,6 +71,9 @@ importers:
       '@packages/i18n':
         specifier: workspace:*
         version: link:../../../packages/i18n
+      '@packages/openapi':
+        specifier: workspace:*
+        version: link:../../../packages/openapi
       '@packages/seo':
         specifier: workspace:*
         version: link:../../../packages/seo
@@ -96,9 +99,6 @@ importers:
         specifier: ^1.0.15
         version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
-      '@packages/openapi':
-        specifier: workspace:*
-        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
         version: link:../../../packages/style-config
@@ -132,9 +132,6 @@ importers:
       antd:
         specifier: ^6.3.0
         version: 6.3.5(react-dom@19.2.4(react@19.2.4))(react@19.2.4)
-      axios:
-        specifier: ^1.13.6
-        version: 1.14.0
       oxlint:
         specifier: ^1.57.0
         version: 1.57.0
@@ -218,6 +215,9 @@ importers:
       '@packages/i18n':
         specifier: workspace:*
         version: link:../../../packages/i18n
+      '@packages/openapi':
+        specifier: workspace:*
+        version: link:../../../packages/openapi
       '@packages/seo':
         specifier: workspace:*
         version: link:../../../packages/seo
@@ -378,9 +378,6 @@ importers:
         specifier: ^1.0.15
         version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
-      '@packages/openapi':
-        specifier: workspace:*
-        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
         version: link:../../../packages/style-config
@@ -427,9 +424,6 @@ importers:
         specifier: ^1.0.15
         version: 1.0.15(typescript@6.0.3)(vite@8.0.3(@emnapi/core@1.9.1)(@emnapi/runtime@1.11.3)(@types/node@24.12.0)(jiti@2.6.1)(sass@1.98.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.8.3))
     devDependencies:
-      '@packages/openapi':
-        specifier: workspace:*
-        version: link:../../../packages/openapi
       '@packages/style-config':
         specifier: workspace:*
         version: link:../../../packages/style-config

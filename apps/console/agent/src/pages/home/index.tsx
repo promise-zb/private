@@ -136,7 +136,6 @@ export default function Home() {
         stream.flushTail();
         setMessages((prev) => fillEmptyAssistantReply(prev, botId));
       } catch (err) {
-        antdMessage.error(err instanceof Error ? err.message : String(err));
         setMessages((prev) => patchAssistantOnError(prev, botId, err));
       } finally {
         setBusy(false);
@@ -292,7 +291,7 @@ export default function Home() {
           value={input}
           loading={busy}
           submitType="enter"
-          placeholder="输入问题,Enter 发送 · Shift+Enter 换行 · 可粘贴图片或文件"
+          placeholder="输入问题，Enter 发送 · Shift+Enter 换行 · 可粘贴图片或文件"
           autoSize={{ minRows: 1, maxRows: 6 }}
           header={senderHeader}
           onChange={(v) => setInput(v)}

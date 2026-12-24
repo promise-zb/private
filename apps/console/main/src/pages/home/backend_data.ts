@@ -20,6 +20,7 @@ export const BACKEND_DIR_TREE = `backend/
 │   │   ├── stock/              # Stock 路由 + store + price
 │   │   ├── visit/              # 访问次数 + IP + 城市
 │   │   ├── admin/              # 登录校验与访客列表
+│   │   ├── agent/              # 门牌与 Grok 流式代理
 │   │   └── system/             # /health 等
 │   ├── sql/console/            # 在 Neon SQL 编辑器手动执行的 DDL
 │   ├── tools/                  # 本地调试（如 inspect-stock-table.ts）
@@ -71,8 +72,13 @@ export const BACKEND_API_ROWS = [
   },
   {
     module: 'Admin',
-    routes: 'POST /admin/login · GET /admin/visitors',
+    routes: 'POST /admin/login · GET /admin/visitors · POST /admin/visitors/city',
     table: '登录不入库；列表读 visit_total / visit_ip',
+  },
+  {
+    module: 'Agent',
+    routes: 'GET /agent/gate · POST /agent/chat',
+    table: '不入库；服务端用 XAI_API_KEY 代理 grok-4.7',
   },
   { module: 'System', routes: 'GET / · GET /health', table: '—' },
 ] as const;
@@ -84,4 +90,5 @@ export const BACKEND_ENV_ROWS = [
   { name: 'VISIT_TOTAL_TABLE', desc: '可选，默认 visit_total；总数从 987 起' },
   { name: 'VISIT_IP_TABLE', desc: '可选，默认 visit_ip；按 IP 记次数' },
   { name: 'CORS_ALLOWED_ORIGINS', desc: '额外允许的浏览器 Origin（完整 URL）' },
+  { name: 'XAI_API_KEY', desc: 'Grok API Key；只放服务端 .env.local 或 Workers Secret' },
 ] as const;

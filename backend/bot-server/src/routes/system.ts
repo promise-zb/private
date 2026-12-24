@@ -1,10 +1,11 @@
 /** 网络层：系统路由。 */
 import { Hono } from "hono";
+import { getRuntimeName } from "../utils/env.ts";
 
 const health = () => ({
   name: "bot-server",
   status: "ok" as const,
-  runtime: "deno" as const,
+  runtime: getRuntimeName(),
   timestamp: new Date().toISOString(),
 });
 

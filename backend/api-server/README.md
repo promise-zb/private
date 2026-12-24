@@ -43,9 +43,9 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 | --- | --- | --- |
 | Blog | `GET /getBlogList` `GET /getBlog` `POST /updateBlogName` | `blogs`（`BLOG_TABLE`） |
 | Stock | `GET /getStockList` `GET /getStock` `POST /createStock` `POST /deleteStock` | `stock`（`STOCK_TABLE`） |
-| Visit | `GET /getVisitTotal` `POST /recordVisit` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
-| Admin | `POST /admin/login` `GET /admin/visitors` | 登录不入库；访客列表读上面两张表 |
-| Agent | `GET /agent/gate` `POST /agent/chat` | 不入库；服务端用 `XAI_API_KEY` 代理 Grok 4.7 流式对话。校验 Origin 和短期门牌，并按 IP 限流 |
+| Visit | `GET /getVisitTotal` `POST /recordVisit` `POST /recordAppView` | `visit_total`（`VISIT_TOTAL_TABLE`）、`visit_ip`（`VISIT_IP_TABLE`） |
+| Admin | `POST /admin/login` `GET /admin/visitors` `POST /admin/visitors/city` | 登录不入库；访客列表读上面两张表 |
+| Agent | `GET /agent/gate` `POST /agent/chat` | 不入库；服务端用 `XAI_API_KEY` 代理 Grok 4.7 流式对话。校验 Origin 和短期门牌，并按 IP 限流（每 IP 每分钟 30 次） |
 
 前端通过 `VITE_API_SERVER_BASE` 指向本服务（生产默认 `https://api-server.promise-zb.workers.dev`）。
 
@@ -94,4 +94,5 @@ deno run --allow-net --allow-env --env-file=.env.local tools/inspect-stock-table
 - 生产 URL：<https://api-server.promise-zb.workers.dev>
 - Secret：`XAI_API_KEY`（Agent 对话）
 - 部署时 `ratelimits` 与 Worker 代码一起发布；缺少 `AGENT_RATE_LIMITER` 时 `/agent/gate` 与 `/agent/chat` 返回 503
+- Agent 限流：生产与本地都是每个 IP 每分钟 30 次。轮换 `XAI_API_KEY` 后，尚未过期的对话门牌会全部失效
 - 本地开发仍用上面的 `deno task`，不要卸 Deno
