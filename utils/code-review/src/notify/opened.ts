@@ -176,17 +176,15 @@ async function previousNotifyAttempt(
 }
 
 async function markOpenedNotice(number: number): Promise<boolean> {
+  if (await addOpenedLabel(number)) return true;
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const commented = await githubJson(`/issues/${number}/comments`, 'POST', {
-      body: `已发送企业微信新 PR 通知。\n${OPENED_NOTICE_MARKER}`,
+      body: OPENED_NOTICE_MARKER,
     });
-    if (commented || (await hasOpenedComment(number)) === true) {
-      await addOpenedLabel(number);
-      return true;
-    }
+    if (commented || (await hasOpenedComment(number)) === true) return true;
     await wait(200 * (attempt + 1));
   }
-  return addOpenedLabel(number);
+  return false;
 }
 
 async function addOpenedLabel(number: number): Promise<boolean> {
