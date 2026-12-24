@@ -8,6 +8,8 @@ packages/openapi/gen/
 .turbo/
 configs/.env.deploy.local
 configs/.env.compose.local
+.env.deploy.local
+.env.compose.local
 **/.expo/
 apps/mobile/local-utils/android/
 apps/mobile/local-utils/ios/
