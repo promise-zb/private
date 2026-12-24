@@ -18,12 +18,6 @@ const WORKFLOWS = [
     end: '# deploy-workflow-options:end',
     names: () => ['all', ...listWorkspaceAppNames()],
   },
-  {
-    path: path.join(REPO_ROOT, '.github/workflows/console-docker.yml'),
-    begin: '# console-docker-options:begin',
-    end: '# console-docker-options:end',
-    names: () => ['all', 'gateway', ...listWorkspaceAppNames()],
-  },
 ];
 
 function buildOptionsBlock(workflow) {

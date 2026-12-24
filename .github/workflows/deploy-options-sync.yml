@@ -6,7 +6,6 @@ on:
     paths:
       - 'apps/console/**'
       - '.github/workflows/deploy.yml'
-      - '.github/workflows/console-docker.yml'
       - 'scripts/deploy/sync_deploy_workflow_options.mjs'
       - 'scripts/deploy/repo_apps.mjs'
 

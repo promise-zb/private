@@ -1,50 +1,33 @@
 # 4. 和本仓库
 
-本 monorepo **不包含** Deployment/Service YAML，也没有 Helm chart。和集群相关的只有：**能打出可调度的 OCI 镜像**。
+本 monorepo **不包含** Deployment/Service YAML，也没有 Helm chart。线上前端走 Cloudflare Workers 和 GitHub Pages，产物是 `dist/`。
 
-开发仍是本机 Node + Vite。Docker 只做生产镜像。集群侧的清单还没写进仓库。
+开发仍是本机 Node + Vite。集群侧的清单还没写进仓库。
 
 ## 入门
 
-上集群之前，本仓库已经能交出的是镜像，不是 YAML。单应用用 [`configs/docker/Dockerfile`](../../configs/docker/Dockerfile)，整站用 [`configs/docker/Dockerfile.cvm`](../../configs/docker/Dockerfile.cvm)（全量 `dist/`，和生产静态资源布局一致）。
-
-先确认打的是哪一种：
+上集群之前，先确认本仓库现在交出的是静态资源，不是镜像，也不是 YAML。
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+pnpm run build
+pnpm run postbuild
 ```
 
-这是单应用。`APP` 默认 `main`。qiankun 的 `/main/`、`/login/` 整站不要用这条，改 `-f configs/docker/Dockerfile.cvm`。概念见 [Docker · 本仓库](../docker/04-this-repo.md)。
+qiankun 生产路径是 `/main/`、`/login/` 等。概念见 [Docker · 本仓库](../docker/04-this-repo.md)。
 
 ## 初级
 
-镜像要进集群，每天就核对这几件已经存在的事实。清单可以先写在仓库外练习。
+镜像要进集群，每天就核对这几件事实。清单可以先写在仓库外练习。
 
-运行时端口和构建是分开的。容器启动时读 `PORT`：
-
-```bash
-docker run --rm -e PORT=80 -p 8080:80 private-main:dev
-```
-
-同一机制用在 Pod 的 `env` 里。nginx 模板用 `envsubst` 写 `listen`，SPA 用 `try_files … /index.html`。
-
-整站镜像：
+本机确认 Turbo 能编过：
 
 ```bash
-docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
+pnpm exec turbo run build --filter=main
 ```
 
-`configs/docker/Dockerfile.cvm` 跑 `pnpm run build` 和 `postbuild`，拷贝整棵 `dist`。腾讯云单机步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
+开发继续本机。不要为了在集群里看热更新，把 `vite dev` 写进 Pod。
 
-换一个子应用仍然用 `configs/docker/Dockerfile`，只改 `APP`：
-
-```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=login -t private-login:dev .
-```
-
-产物是 `dist/login`。仓库里没有 Deployment 文件，不要假设某条 `deploy.yaml` 已经写好。
-
-最常见的一个错：为了在集群里看热更新，把 `vite dev` 写进 Pod。开发继续本机。集群只跑已经构建好的 nginx 镜像。
+仓库里没有 Deployment 文件，不要假设某条 `deploy.yaml` 已经写好。
 
 ## 中级
 
@@ -64,11 +47,11 @@ spec:
     spec:
       containers:
         - name: nginx
-          image: registry.example.com/private-main:abc1234
+          image: registry.example.com/private-site:abc1234
           env: [{ name: PORT, value: "80" }]
 ```
 
-什么时候用：镜像已经推上去，tag 是 git sha，集群 Server 认 `apps/v1`。什么时候别用：还在改组件；或要发整站却推了只含 `dist/main` 的根镜像。整站推 `configs/docker/Dockerfile.cvm` 的产物，页面路径才是 `/main/`、`/login/`。上 k8s 时最少还有：Service（ClusterIP）、Ingress 或 Gateway（Host / TLS）、私有仓的 `imagePullSecrets`。写法见 [工作负载与流量](./03-workloads-and-network.md)。
+什么时候用：镜像已经推上去，tag 是 git sha，集群 Server 认 `apps/v1`。什么时候别用：还在改组件。上 k8s 时最少还有：Service（ClusterIP）、Ingress 或 Gateway（Host / TLS）、私有仓的 `imagePullSecrets`。写法见 [工作负载与流量](./03-workloads-and-network.md)。
 
 ## 高级
 
@@ -104,8 +87,6 @@ CONTAINER-RUNTIME 是 containerd 就够。**≥1.24** 不必把 Docker Engine �
 
 ## 看完你应该能
 
-- 分清 `configs/docker/Dockerfile` 的单应用镜像和 `configs/docker/Dockerfile.cvm` 的整站镜像
-- 用 `-e PORT=80` 在本机验证，再把同一个变量写进 Pod
-- 指出仓库里还没有 Deployment / Service / Helm chart
+- 指出本仓库线上走 Workers 和 Pages，还没有 Deployment / Service / Helm chart
 - 写出带不可变 tag 和 `PORT` 的一份 `apps/v1` Deployment
 - 选定练习环境（k3s、k3d 或 kind），并确认节点用 containerd

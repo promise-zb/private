@@ -1,12 +1,12 @@
 # Docker
 
-**定位：** 把应用打成 **镜像**、在本机/CI 里 **跑容器**。本仓库有 `configs/docker/Dockerfile`：多阶段构建前端静态资源，再用 nginx 提供 SPA。集群里真正拉起容器的通常是 **containerd**（k8s / k3s），不一定再经过 Docker Engine。
+**定位：** 把应用打成 **镜像**、在本机/CI 里 **跑容器**。集群里真正拉起容器的通常是 **containerd**（k8s / k3s），不一定再经过 Docker Engine。
 
 官方：[docs.docker.com](https://docs.docker.com/) · Engine 发行说明 [28](https://docs.docker.com/engine/release-notes/28/) / [29](https://docs.docker.com/engine/release-notes/29/)
 
 当前主线（2026-08）：**Docker Engine 29.x**（29.0 起于 **2025-11**）。很多 Linux 发行版包、旧文档仍写 24–28，概念通用。
 
-开发仍是本机 Node + Vite。Docker 在这个仓库里只做生产镜像。
+开发仍是本机 Node + Vite。线上站点走 Cloudflare Workers 和 GitHub Pages。
 
 ## 怎么读
 
@@ -15,18 +15,16 @@
 | 1 | [版本时间线](./01-version-timeline.md) | 1.0 → **29** |
 | 2 | [镜像、容器、网络、存储](./02-concepts.md) | 全程；BuildKit **≥18.09**、默认 **≥23** |
 | 3 | [Dockerfile 与 Compose](./03-dockerfile-and-compose.md) | 多阶段 **≥17.05**；`docker compose` **V2** |
-| 4 | [和本仓库](./04-this-repo.md) | `configs/docker/Dockerfile` + nginx；腾讯云整站用 `configs/docker/Dockerfile.cvm` |
+| 4 | [和本仓库](./04-this-repo.md) | 本仓库线上走 Workers 和 Pages，没有 Dockerfile |
 
-最短路径：镜像 ≠ 容器 → `Dockerfile` 多阶段 → 知道本仓库用 Compose 按子应用拉起 → 知道 **k8s 不需要 Docker Engine**（**1.24** 去掉 dockershim）。
-
-上腾讯云 CVM：**整站**用 [`configs/docker/Dockerfile.cvm`](../../configs/docker/Dockerfile.cvm)，步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。按子应用分别更新见 [docs/console-docker.md](../../docs/console-docker.md)。
+最短路径：镜像 ≠ 容器 → `Dockerfile` 多阶段 → 知道 **k8s 不需要 Docker Engine**（**1.24** 去掉 dockershim）。
 
 ## 和 k8s / k3s
 
 | 步骤 | 谁来做 |
 | --- | --- |
 | `Dockerfile` / `docker build` | 打出 OCI 镜像 |
-| Docker Engine | 本机与 CI 构建（本仓库这条） |
+| Docker Engine | 本机与 CI 构建 |
 | containerd / CRI-O | k8s、k3s 节点上跑 Pod（**≥1.24** 默认不再走 Docker） |
 
 继续：[Kubernetes](../kubernetes/) · [k3s](../k3s/)
@@ -45,7 +43,7 @@ Kubernetes 负责「跑几份、挂了重启」，k3s 是轻量的那一版 Kube
 docker image ls
 ```
 
-`nginx:alpine` 和 `node:24-bookworm-slim` 都是这种标签。本仓库构建阶段用后者，跑起来的阶段用前者。
+`nginx:alpine` 和 `node:24-bookworm-slim` 都是这种标签。前端镜像常见写法是构建阶段用后者，跑起来的阶段用前者。
 
 ### 容器是包跑起来的进程
 
@@ -85,14 +83,14 @@ docker version --format 'engine={{.Server.Version}}'
 pnpm exec turbo run build --filter=main
 ```
 
-这条和镜像里的构建是同一条路径。只有要看生产包长什么样时，才需要 `docker build`。
+这条和线上构建是同一条路径。只有要把生产包打进镜像时，才需要 `docker build`。
 
 ### 打出来的是 OCI 镜像
 
 2015 年的 OCI 把镜像格式定成了公共标准，所以这份镜像可以交给别的运行时。
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+docker build -t private-main:dev .
 ```
 
 标签 `private-main:dev` 是你在本机起的名字。集群节点上用 containerd 拉同一份镜像即可，不必再装一套 Docker Engine。
@@ -106,10 +104,10 @@ docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:d
 当前目录是构建上下文，Dockerfile 在这个上下文里执行。
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+docker build -t private-main:dev .
 ```
 
-`APP` 默认就是 `main`，这条和默认值相同。产物镜像里是 nginx 和 `dist/main`。
+产物镜像里通常是 nginx 和静态文件。
 
 ### 把容器端口送到本机
 
@@ -166,7 +164,7 @@ docker run --rm private-main:dev wget -q -O- http://127.0.0.1/
 
 这一层把「编译」和「对外提供页面」拆开，并学会读一份别人写的 Compose。
 
-### configs/docker/Dockerfile 是两阶段
+### 前端镜像常见的是两阶段
 
 builder 用 `node:24-bookworm-slim` 编页面，runtime 用 `nginx:alpine` 只接收静态文件。
 
@@ -181,7 +179,7 @@ FROM nginx:alpine
 COPY --from=builder /repo/dist/${APP} /usr/share/nginx/html
 ```
 
-这是结构缩略。锁文件拷贝、`ENV APP` 和 `configs/nginx/nginx.conf.template` 以仓库里的文件为准，细节在[和本仓库](./04-this-repo.md)。
+这是结构缩略。锁文件拷贝、`ENV APP` 和 nginx 模板以具体项目里的文件为准，细节在[和本仓库](./04-this-repo.md)。
 
 ### 最终镜像里没有 Node
 
@@ -195,7 +193,7 @@ docker run --rm private-main:dev nginx -v
 
 ### 端口写在启动时
 
-`configs/docker/Dockerfile` 的启动命令用 `envsubst` 把 `${PORT}` 写进 nginx 配置，再前台跑 nginx。
+启动命令可以用 `envsubst` 把 `${PORT}` 写进 nginx 配置，再前台跑 nginx。
 
 ```bash
 docker run --rm -e PORT=8081 -p 8081:8081 private-main:dev
@@ -211,11 +209,11 @@ docker run --rm -e PORT=8081 -p 8081:8081 private-main:dev
 try_files $uri $uri/ /index.html;
 ```
 
-这一步发生在生产镜像里，不是 Vite 开发服务器。完整模板在仓库的 `configs/nginx/nginx.conf.template`。
+这一步发生在生产镜像里，不是 Vite 开发服务器。完整模板写在项目自己的 nginx 配置里。
 
-### 本仓库的 Compose 文件
+### Compose 文件
 
-`configs/docker/docker-compose.yml` 拉起网关和各个 console 子应用。`services` 下面每个名字是一个容器。
+`services` 下面每个名字是一个容器。
 
 ```yaml
 services:
@@ -245,33 +243,22 @@ dist
 
 这一层把镜像交出去：整站布局、不可变标签、以及节点上谁来跑。
 
-### 整站用另一份菜谱
+### 整站镜像要把路径前缀一起拷进去
 
-qiankun 生产 base 是 `/main/`、`/login/` 等。整站一个容器用 `configs/docker/Dockerfile.cvm`；按子应用更新用 `configs/docker/Dockerfile` 加网关。
-
-```bash
-docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
-```
-
-`configs/docker/Dockerfile.cvm` 执行 `pnpm run build` 和 `postbuild`，把整棵 `dist` 拷进 html。单应用继续用 `configs/docker/Dockerfile` 和 `APP`。
-
-### 腾讯云单机按那份文档走
-
-推 TCR、在 CVM 上映射 80 的步骤写在仓库文档里，这篇只保留命令的形状。
+qiankun 生产 base 是 `/main/`、`/login/` 等。整站一个容器时，构建要跑 `pnpm run build` 和 `postbuild`，再把整棵 `dist` 拷进 html。
 
 ```bash
-docker run --rm -e PORT=80 -p 80:80 private-site:dev
+docker build -t private-site:dev .
 ```
 
-步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。按子应用部署见 [docs/console-docker.md](../../docs/console-docker.md)。
+本仓库当前不打这份镜像，线上走 Cloudflare Workers 和 GitHub Pages。
 
 ### 生产标签用不可变的名字
 
-`:latest` 会被机器缓存，看起来像更新了，跑的仍是旧层。交出去的标签用 `v版本-年月日时分-commit前8位-hybrid`。hybrid 只含 `linux/amd64` 和 `linux/arm64`。
+`:latest` 会被机器缓存，看起来像更新了，跑的仍是旧层。交出去的标签用 git sha 这类不会被下一次构建悄悄换掉的名字。
 
 ```bash
-TAG="$(node scripts/deploy/console_image_tag.mjs login)"
-docker buildx build -f configs/docker/Dockerfile --platform linux/amd64,linux/arm64 --build-arg APP=login --build-arg IMAGE_TAG="$TAG" -t "registry.example.com/private/console-login:${TAG}" --push .
+docker buildx build --platform linux/amd64,linux/arm64 -t "registry.example.com/private/console-login:abc1234" --push .
 ```
 
 本机的 `:dev` 可以天天覆盖。推进仓库、交给集群的那一个不要覆盖。
@@ -281,7 +268,7 @@ docker buildx build -f configs/docker/Dockerfile --platform linux/amd64,linux/ar
 **1.24** 去掉的是 kubelet 里的 dockershim。节点上拉起容器的是 containerd 或 CRI-O。
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+docker build -t private-main:dev .
 ```
 
 构建留在装了 Docker Engine 的本机或 CI。节点不必为了跑这个 nginx 镜像再装 Docker。副本和入口见 [Kubernetes](../kubernetes/) 与 [k3s](../k3s/)。
@@ -290,7 +277,7 @@ docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:d
 
 - 说出 Docker 只负责镜像，集群上跑容器的是 containerd
 - 用 `docker version` 分清 Engine 29.x 和 Desktop 4.x
-- 用 `configs/docker/Dockerfile` 打出某一个子应用镜像
-- 指出整站一个容器用 `configs/docker/Dockerfile.cvm`，按子应用更新用 Compose 网关
-- 读 `configs/docker/docker-compose.yml` 里的 `services`
+- 用 `docker build` 打出一份前端镜像
+- 指出整站镜像要把 `/main/`、`/login/` 这类路径一起拷进去
+- 读 Compose 文件里的 `services`
 - 按上面的表决定下一篇读概念、Dockerfile 还是本仓库

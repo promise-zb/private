@@ -9,7 +9,7 @@ interface DeployImportMeta extends ImportMeta {
 
 /**
  * 在应用入口调用一次；无 `VITE_DEPLOY_TAG` 时静默跳过。
- * 打印格式：`【main】【v1.0.0-202612241004-123asdas-hybrid】【main分支】`
+ * 打印格式：`【main】【📦 全量构建 · 时间 · 分支 main · 范围 all】【main分支】`
  * @param appName 子应用 / 主应用标识（如 main、login、skill），会显示在日志前缀
  */
 export function logDeployTag(appName: string, style = 'color:#0f766e;font-size:14px;font-weight:600'): void {

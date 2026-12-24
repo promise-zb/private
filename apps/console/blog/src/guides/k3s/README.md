@@ -13,7 +13,7 @@
 | 1 | [版本时间线](./01-version-timeline.md) | 2019 → 跟 k8s **1.36** |
 | 2 | [相对上游精简了什么](./02-what-and-why.md) | 组件对照 |
 | 3 | [安装与日常](./03-install-and-ops.md) | Linux 安装；Mac 用 k3d |
-| 4 | [和本仓库](./04-this-repo.md) | 先有镜像，再 apply YAML |
+| 4 | [和本仓库](./04-this-repo.md) | 本仓库线上走 Workers 和 Pages，没有 k3s 清单 |
 
 最短路径：k3s **就是** k8s → 默认 SQLite + Traefik + containerd → Mac 上用 **k3d** 或 Linux 虚机 → 工作负载 YAML 与 [Kubernetes 笔记](../kubernetes/) 相同。
 
@@ -63,13 +63,14 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_CHANNEL=v1.36 sh -
 
 读[本仓库](./04-this-repo.md) 时再把镜像接进去。仓库里没有 k3s 安装脚本，也没有 HelmChart。现在只是看懂发行版的话，用不上也没关系。
 
-单应用镜像仍是：
+本仓库当前交出的是 `dist/`：
 
 ```bash
-docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:dev .
+pnpm run build
+pnpm run postbuild
 ```
 
-推上仓库之后，再 apply Deployment、Service、Ingress。整站用 `configs/docker/Dockerfile.cvm`。节点上不必再装 Docker。
+如果以后打成镜像并推上仓库，再 apply Deployment、Service、Ingress。节点上不必再装 Docker。
 
 ## 看完你应该能
 
@@ -77,4 +78,4 @@ docker build -f configs/docker/Dockerfile --build-arg APP=main -t private-main:d
 - 说出默认是 SQLite、Traefik、containerd，API 与 Kubernetes 相同
 - 在 Linux 上用 `v1.36` 通道安装，或在 Mac 上改用 k3d
 - 用 `k3s kubectl get pods -A` 看到 Traefik 已经在
-- 按上表去读时间线、组件对照、安装，或本仓库怎么接镜像
+- 按上表去读时间线、组件对照、安装，或本仓库现在交出什么

@@ -1,6 +1,6 @@
 # 3. 工作负载与流量
 
-镜像进仓库之后，集群要回答三件事：跑几份、集群里怎么找到它、集群外的 HTTP 怎么进来。本仓库还没有这些清单。Docker 只负责把镜像打出来。
+镜像进仓库之后，集群要回答三件事：跑几份、集群里怎么找到它、集群外的 HTTP 怎么进来。本仓库还没有这些清单。Docker 只负责把镜像打出来。线上站点走 Cloudflare Workers 和 GitHub Pages。
 
 ## 入门
 
@@ -124,7 +124,7 @@ readinessProbe:
     port: 80
 ```
 
-放在容器字段里即可。静态 nginx 探 `/` 就够。本仓库的镜像不做 TLS，证书放在 Ingress 或 Gateway 的控制器上，容器继续只听 HTTP。`PORT` 仍由 Pod 的环境变量注入，和本机 `docker run -e PORT=80` 是同一件事。
+放在容器字段里即可。静态 nginx 探 `/` 就够。前端镜像通常不做 TLS，证书放在 Ingress 或 Gateway 的控制器上，容器继续只听 HTTP。`PORT` 仍由 Pod 的环境变量注入，和本机 `docker run -e PORT=80` 是同一件事。
 
 Ingress 表达不了的多协议、共享网关、角色分开，用 Gateway API（`GatewayClass`、`Gateway`、`HTTPRoute` 等 CRD）。它和 k8s 核心版本分开安装。新集群可以直接学 Gateway，现有集群里 Ingress 仍然到处都是。
 
@@ -135,5 +135,5 @@ Ingress 表达不了的多协议、共享网关、角色分开，用 Gateway API
 - 写出 ClusterIP Service，让集群内用名字 `web` 访问 nginx
 - 改镜像 sha 之后 `kubectl apply`，并用 `rollout status` / `rollout undo` 看结果
 - 避开 `:latest`，确认 `endpoints` 不是空的
-- 用一份 `apps/v1` Deployment 加上 `PORT=80` 跑本仓库这种镜像
+- 用一份 `apps/v1` Deployment 加上 `PORT=80` 跑静态 nginx 镜像
 - 需要域名时写 `networking.k8s.io/v1` Ingress，k3s 上把 class 设为 `traefik`

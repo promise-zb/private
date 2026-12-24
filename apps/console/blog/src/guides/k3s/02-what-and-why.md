@@ -53,7 +53,7 @@ CoreDNS 负责集群内域名。Traefik 负责进站 HTTP。local-path 负责以
 k3s kubectl get nodes -o wide
 ```
 
-CONTAINER-RUNTIME 为 containerd，就和 **k8s ≥1.24** 去掉 dockershim 的方向一致。本仓库 `docker build` 的 nginx 镜像可以直接给这个运行时用。
+CONTAINER-RUNTIME 为 containerd，就和 **k8s ≥1.24** 去掉 dockershim 的方向一致。OCI 镜像可以直接给这个运行时用。
 
 不要默认入口时，安装时关掉它：
 
@@ -67,7 +67,7 @@ curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="--disable traefik" sh -
 
 和上游比，你少装的是这些进程的安装步骤，不是少了对象。Deployment 仍然是 `apps/v1`，Ingress 仍然是 `networking.k8s.io/v1`。k3s 自带的 `k3s kubectl` 只是包装，系统里的 `kubectl` 连上同一份 kubeconfig 也能用。CNCF 认证的意思是：这套 API 和上游同一张考卷，不是 Rancher 另写的一种 YAML。
 
-节点上的 containerd 直接拉 OCI 镜像。本仓库在开发机上用 Docker 构建，推到仓库后，k3s 不用安装 Docker Engine 也能运行。镜像里的 nginx 听 `PORT`，和这份发行版无关，那是镜像启动脚本的事。
+节点上的 containerd 直接拉 OCI 镜像。开发机上用 Docker 构建并推到仓库后，k3s 不用安装 Docker Engine 也能运行。镜像里的 nginx 听 `PORT`，和这份发行版无关，那是镜像启动脚本的事。
 
 ## 中级
 
@@ -131,7 +131,7 @@ k3s 能 apply `HelmChart` 这种 CRD，由 helm-controller 去装。适合 Traef
 | microk8s | Canonical，snap 包 |
 | minikube / kind | 本机学习；kind 用 Docker 套上游节点 |
 
-本仓库的静态镜像先放 k3s。要合规加固再看 RKE2。只在笔记本里点一下，用 k3d、kind 或 Desktop，那是练习，不是这张默认组件表。
+静态站点镜像可以先放 k3s。要合规加固再看 RKE2。只在笔记本里点一下，用 k3d、kind 或 Desktop，那是练习，不是这张默认组件表。
 
 ## 看完你应该能
 

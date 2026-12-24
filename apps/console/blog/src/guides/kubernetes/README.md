@@ -1,6 +1,6 @@
 # Kubernetes
 
-**定位：** 在多台机器上 **声明式** 跑容器：要几个副本、怎么暴露服务、挂哪块盘、挂了谁重启。本仓库 **没有** k8s 清单；生产前端镜像见 [Docker 笔记](../docker/)。本机/边缘单节点常用发行版是 [k3s](../k3s/)（API 与这里相同）。
+**定位：** 在多台机器上 **声明式** 跑容器：要几个副本、怎么暴露服务、挂哪块盘、挂了谁重启。本仓库 **没有** k8s 清单；线上前端走 Cloudflare Workers 和 GitHub Pages。本机/边缘单节点常用发行版是 [k3s](../k3s/)（API 与这里相同）。
 
 官方：[kubernetes.io](https://kubernetes.io/) · [发行版与支持窗口](https://kubernetes.io/releases/)
 
@@ -15,7 +15,7 @@
 | 1 | [版本时间线](./01-version-timeline.md) | 1.0 → **1.36**；dockershim 移除 **1.24** |
 | 2 | [对象模型](./02-concepts.md) | Pod / 控制器 / 声明式 API |
 | 3 | [工作负载与流量](./03-workloads-and-network.md) | `apps/v1`、`networking.k8s.io/v1` |
-| 4 | [和本仓库](./04-this-repo.md) | 镜像已有，集群侧尚未落地 |
+| 4 | [和本仓库](./04-this-repo.md) | 静态产物已有，集群侧尚未落地 |
 
 最短路径：Pod 是最小调度单位 → 长期运行的前端用 **Deployment** → Service 给稳定 DNS → 对外用 Ingress 或 Gateway API → 运行时是 **containerd**，不是 Docker Engine。
 
@@ -252,15 +252,16 @@ kubectl config current-context
 
 名字不是你想练的那一个时，用 `kubectl config use-context` 换。管理员 kubeconfig 不要打进前端镜像。
 
-### 本仓库有镜像，没有清单
+### 本仓库有静态产物，没有清单
 
-单应用看 `configs/docker/Dockerfile`，整站看 `configs/docker/Dockerfile.cvm`。Deployment、Service、Helm chart 都还没进仓库。
+线上走 Cloudflare Workers 和 GitHub Pages。Deployment、Service、Helm chart 都还没进仓库。
 
 ```bash
-docker build -f configs/docker/Dockerfile.cvm -t private-site:dev .
+pnpm run build
+pnpm run postbuild
 ```
 
-qiankun 生产 base 是 `/main/`、`/login/` 等，整站用这一份。私有仓库在 Pod 上写 `imagePullSecrets`。腾讯云单机步骤见 [docs/tencent-cvm-docker.md](../../docs/tencent-cvm-docker.md)。
+qiankun 生产 base 是 `/main/`、`/login/` 等。私有仓库在 Pod 上写 `imagePullSecrets`。
 
 ### 资源请求告诉调度该留多少
 
